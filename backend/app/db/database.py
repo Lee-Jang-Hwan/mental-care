@@ -1,0 +1,66 @@
+"""SQLite 연결 및 스키마.
+
+- 감정 데이터는 로컬에만 보관 (프라이버시 = 세일즈포인트)
+- 민감 텍스트 컬럼(*_enc)은 crypto.vault로 암호화된 BLOB
+- 스키마 근거: docs/감정체크인_설계.md §10 (체크인 1건 스키마)
+"""
+import sqlite3
+from pathlib import Path
+
+from app.config import settings
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    nickname      TEXT,                          -- 펫이 부르는 호칭 (온보딩)
+    pet_name      TEXT,                          -- 펫 이름 (사용자가 설정)
+    speech_style  TEXT DEFAULT '반말',            -- 펫 말투: 반말/존댓말
+    created_at    TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS checkins (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER NOT NULL REFERENCES users(id),
+    created_at    TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    emotion       TEXT NOT NULL,                 -- 격자에서 선택한 감정 (예: 무기력)
+    valence       REAL,                          -- 정서가 좌표 (-1~1)
+    arousal       REAL,                          -- 각성 좌표 (-1~1)
+    intensity     INTEGER DEFAULT 3,             -- 강도 1~5
+    context_tag   TEXT,                          -- 맥락 태그 (학교/일, 관계, 나 자신...)
+    free_text_enc BLOB,                          -- 🔒 자유 한 줄 (암호화)
+    signals       TEXT,                          -- 감지신호 JSON (Phase 2: 자기비하/위기)
+    pet_reply_enc BLOB,                          -- 🔒 펫 응답 (암호화, Phase 3)
+    entered_chat  INTEGER DEFAULT 0              -- 대화 진입 여부
+);
+CREATE INDEX IF NOT EXISTS idx_checkins_user_time ON checkins(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS user_context (
+    user_id          INTEGER PRIMARY KEY REFERENCES users(id),
+    persona_enc      BLOB,                       -- 🔒 말투프로파일 (암호화)
+    summary_enc      BLOB,                       -- 🔒 최근 흐름 요약 (암호화)
+    correction_level INTEGER NOT NULL DEFAULT 1, -- 교정 수위 1~3 (씨앗/비춤/제시)
+    checkin_count    INTEGER NOT NULL DEFAULT 0,
+    updated_at       TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+"""
+
+
+def get_conn(db_path: Path | None = None) -> sqlite3.Connection:
+    path = db_path or settings.DB_PATH
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")
+    return conn
+
+
+def init_db(db_path: Path | None = None) -> None:
+    conn = get_conn(db_path)
+    try:
+        conn.executescript(SCHEMA)
+        conn.commit()
+    finally:
+        conn.close()

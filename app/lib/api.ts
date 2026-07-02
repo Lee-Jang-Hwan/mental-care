@@ -1,0 +1,83 @@
+/**
+ * 위미(Wemii) API 클라이언트.
+ *
+ * BASE_URL: 개발 중엔 백엔드가 도는 Mac의 LAN IP.
+ *  - Mac에서 확인: `ipconfig getifaddr en0`
+ *  - iOS 시뮬레이터는 localhost도 가능하지만, 실기기(Expo Go)는 LAN IP 필수.
+ *  - 백엔드는 0.0.0.0:8000 바인딩으로 실행할 것.
+ */
+export const BASE_URL = "http://110.8.85.125:8000";
+
+let accessToken: string | null = null;
+
+export function setToken(token: string | null) {
+  accessToken = token;
+}
+
+export function getToken(): string | null {
+  return accessToken;
+}
+
+async function request<T>(
+  method: "GET" | "POST" | "PATCH",
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail =
+      typeof data?.detail === "string" ? data.detail : `요청 실패 (${res.status})`;
+    throw new Error(detail);
+  }
+  return data as T;
+}
+
+// ── 타입 ──────────────────────────────────────────────
+export interface HealthResponse {
+  status: string;
+  service: string;
+  llm: "ready" | "model_missing" | "unreachable";
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+}
+
+export interface Profile {
+  id: number;
+  username: string;
+  nickname: string | null;
+  pet_name: string | null;
+  speech_style: "반말" | "존댓말";
+  created_at: string;
+}
+
+// ── 엔드포인트 ─────────────────────────────────────────
+export const api = {
+  health: () => request<HealthResponse>("GET", "/health"),
+
+  signup: (body: {
+    username: string;
+    password: string;
+    nickname?: string;
+    pet_name?: string;
+    speech_style?: "반말" | "존댓말";
+  }) => request<TokenResponse>("POST", "/auth/signup", body),
+
+  login: (body: { username: string; password: string }) =>
+    request<TokenResponse>("POST", "/auth/login", body),
+
+  me: () => request<Profile>("GET", "/auth/me"),
+
+  updateMe: (body: Partial<Pick<Profile, "nickname" | "pet_name" | "speech_style">>) =>
+    request<Profile>("PATCH", "/auth/me", body),
+};

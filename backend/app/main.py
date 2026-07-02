@@ -1,0 +1,39 @@
+"""위미(Wemii) 백엔드 — FastAPI 엔트리포인트.
+
+실행 (backend/ 에서):
+    .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+(0.0.0.0 바인딩: 같은 LAN의 폰/Expo Go에서 접근하기 위함)
+"""
+from contextlib import asynccontextmanager
+
+import httpx
+from fastapi import FastAPI
+
+from app.api.auth import router as auth_router
+from app.config import settings
+from app.db.database import init_db
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="Wemii API", version="0.1.0", lifespan=lifespan)
+app.include_router(auth_router)
+
+
+@app.get("/health")
+async def health() -> dict:
+    """앱 연결 확인용 + LLM(Ollama) 도달 여부."""
+    llm = "unreachable"
+    try:
+        async with httpx.AsyncClient(timeout=2) as client:
+            r = await client.get(f"{settings.OLLAMA_URL}/api/tags")
+            if r.status_code == 200:
+                models = [m["name"] for m in r.json().get("models", [])]
+                llm = "ready" if settings.LLM_MODEL in models else "model_missing"
+    except httpx.HTTPError:
+        pass
+    return {"status": "ok", "service": settings.SERVICE_NAME, "llm": llm}

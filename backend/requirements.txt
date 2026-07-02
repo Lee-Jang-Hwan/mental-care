@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+pydantic
+httpx
+argon2-cffi
+pyjwt
+cryptography
+python-dotenv
+python-multipart
+pytest
