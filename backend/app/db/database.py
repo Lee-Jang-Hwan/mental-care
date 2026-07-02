@@ -50,7 +50,9 @@ CREATE TABLE IF NOT EXISTS user_context (
 def get_conn(db_path: Path | None = None) -> sqlite3.Connection:
     path = db_path or settings.DB_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path)
+    # check_same_thread=False: FastAPI는 sync 의존성을 threadpool에서 만들고
+    # async 엔드포인트는 이벤트 루프에서 사용한다. 커넥션은 요청당 1개라 안전.
+    conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")

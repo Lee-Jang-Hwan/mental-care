@@ -10,6 +10,7 @@ import httpx
 from fastapi import FastAPI
 
 from app.api.auth import router as auth_router
+from app.api.checkin import router as checkin_router
 from app.config import settings
 from app.db.database import init_db
 
@@ -22,6 +23,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Wemii API", version="0.1.0", lifespan=lifespan)
 app.include_router(auth_router)
+app.include_router(checkin_router)
 
 
 @app.get("/health")

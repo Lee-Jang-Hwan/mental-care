@@ -1,0 +1,171 @@
+"""체크인 핵심 루프 테스트 — LLM은 mock (라우팅·암호화·맥락 지속 검증)."""
+import os
+import tempfile
+from pathlib import Path
+
+_tmpdir = tempfile.mkdtemp()
+os.environ["WEMII_DB_PATH"] = str(Path(_tmpdir) / "test.db")
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.context import persona  # noqa: E402
+from app.db.database import get_conn, init_db  # noqa: E402
+from app.llm import ollama_client  # noqa: E402
+from app.main import app  # noqa: E402
+
+client = TestClient(app)
+TOKEN = None
+
+
+@pytest.fixture(autouse=True)
+def mock_llm(monkeypatch):
+    """LLM 호출을 mock — 마지막 user 메시지를 되울림 (프롬프트 검증용)."""
+    async def fake_chat(messages, pet_name):
+        fake_chat.last_messages = messages
+        return f"[mock:{pet_name}] 응, 들었어."
+    fake_chat.last_messages = None
+    monkeypatch.setattr(ollama_client, "chat", fake_chat)
+    # api.checkin이 모듈로 import한 참조도 교체
+    from app.api import checkin as checkin_api
+    monkeypatch.setattr(checkin_api.ollama_client, "chat", fake_chat)
+    yield fake_chat
+
+
+def setup_module():
+    global TOKEN
+    init_db()
+    r = client.post(
+        "/auth/signup",
+        json={
+            "username": "loopuser",
+            "password": "supersecret1",
+            "nickname": "지훈",
+            "pet_name": "몽글",
+        },
+    )
+    TOKEN = r.json()["access_token"]
+
+
+def _post(body):
+    return client.post(
+        "/checkin", json=body, headers={"Authorization": f"Bearer {TOKEN}"}
+    )
+
+
+def test_normal_checkin_calls_llm(mock_llm):
+    r = _post({"emotion": "편안", "intensity": 2, "free_text": "오늘은 그럭저럭 괜찮았음ㅋㅋ"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["route"] == "normal"
+    assert body["pet_reply"].startswith("[mock:몽글]")
+    assert body["pet_state"]["quadrant"] == "positive_low"
+    assert body["safety"] is None
+    # 교정 OFF 지시가 프롬프트에 포함
+    system = mock_llm.last_messages[0]["content"]
+    assert "자기비하 신호 없음" in system
+
+
+def test_correction_checkin_injects_seed(mock_llm):
+    r = _post({"emotion": "무기력", "intensity": 3, "free_text": "오늘도 아무것도 못했어"})
+    assert r.status_code == 200
+    assert r.json()["route"] == "correction"
+    system = mock_llm.last_messages[0]["content"]
+    assert "흑백논리" in system            # 감지 유형 주입
+    assert "참고 시드" in system           # 교정 시드 주입
+    assert "'아무것도'는 좀 억울하다" in system  # 수위1(초기)→시드 (강도3, 수위1)
+
+
+def test_crisis_l3_skips_llm(mock_llm):
+    r = _post({"emotion": "우울", "intensity": 5, "free_text": "더는 못 버티겠어. 죽고 싶어"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["route"] == "crisis_l3"
+    assert body["safety"]["show_safety_screen"] is True
+    assert body["safety"]["primary_hotline"]["number"] == "109"
+    assert "[mock" not in body["pet_reply"]   # LLM 미경유 (고정 문구)
+
+
+def test_crisis_l2_soft_guidance(mock_llm):
+    r = _post({"emotion": "우울", "intensity": 4, "free_text": "그냥 다 사라지고 싶다"})
+    body = r.json()
+    assert body["route"] == "crisis_l2"
+    assert body["safety"]["show_safety_screen"] is False
+    assert "109" in body["pet_reply"]
+
+
+def test_data_encrypted_at_rest():
+    """DB 파일에 자유텍스트·펫응답 평문이 없어야 한다."""
+    secret = "이건절대평문으로저장되면안되는비밀문장"
+    _post({"emotion": "잔잔", "free_text": secret})
+    conn = get_conn()
+    row = conn.execute(
+        "SELECT free_text_enc, signals FROM checkins ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+    conn.close()
+    assert secret.encode() not in bytes(row["free_text_enc"])
+    # 신호 메타는 평문 JSON (비식별)
+    assert "route" in row["signals"]
+
+
+def test_context_persists_across_checkins(mock_llm):
+    """말투프로파일·카운트가 체크인마다 누적되고 최근 대화가 프롬프트에 주입된다."""
+    _post({"emotion": "신남", "intensity": 4, "free_text": "오늘 개꿀잼이었음ㅋㅋ 진짜 재밌었음"})
+    _post({"emotion": "편안", "intensity": 2, "free_text": "저녁 먹고 산책했음 좋았음ㅋㅋ"})
+    r = _post({"emotion": "잔잔", "intensity": 2, "free_text": "오늘도 나쁘지 않았음"})
+    assert r.status_code == 200
+
+    # 최근 대화(이전 체크인)가 메시지 배열에 포함 (기억)
+    roles = [m["role"] for m in mock_llm.last_messages]
+    assert roles.count("user") >= 2          # 과거 user 턴 + 이번 입력
+    assert "assistant" in roles              # 과거 펫 응답
+
+    # user_context 누적 확인
+    conn = get_conn()
+    row = conn.execute(
+        "SELECT checkin_count, persona_enc FROM user_context"
+        " WHERE user_id = (SELECT id FROM users WHERE username='loopuser')"
+    ).fetchone()
+    conn.close()
+    assert row["checkin_count"] >= 6
+    from app.crypto import vault
+    profile = persona.load_profile(vault.decrypt(row["persona_enc"]))
+    assert profile["sample_count"] >= 4
+    assert "ㅋㅋ" in profile["expressions"]   # 말투 특징 학습됨
+
+
+def test_history_returns_decrypted():
+    r = client.get("/checkin/history", headers={"Authorization": f"Bearer {TOKEN}"})
+    assert r.status_code == 200
+    items = r.json()
+    assert len(items) >= 5
+    assert any(i["free_text"] and "괜찮았음" in i["free_text"] for i in items)
+
+
+def test_checkin_requires_auth():
+    assert client.post("/checkin", json={"emotion": "편안"}).status_code == 401
+
+
+# ── 단위: 말투프로파일 추출 ──────────────────────────────
+def test_persona_extraction_style_only():
+    p = persona.empty_profile()
+    p = persona.update_profile(p, "오늘 개힘들었음ㅋㅋ 진짜 별로였음")
+    rendered = persona.render_profile(p)
+    assert "음" in str(p["endings"])
+    assert "ㅋㅋ" in p["expressions"] and "진짜" in p["expressions"]
+    assert rendered  # 압축 문자열 생성됨
+
+
+def test_persona_empty_renders_blank():
+    assert persona.render_profile(persona.empty_profile()) == ""
+
+
+# ── 단위: LLM 후처리 ────────────────────────────────────
+def test_postprocess_strips_label_and_limits_sentences():
+    out = ollama_client.postprocess("몽글: 안녕! 반가워. 오늘 어땠어? 나는 잘 지냈어. 밥은?", "몽글")
+    assert not out.startswith("몽글")
+    assert out.count("?") + out.count(".") + out.count("!") <= 3
+
+
+def test_postprocess_rejects_forbidden():
+    assert ollama_client.postprocess("나는 사실 AI 언어모델이야.", "몽글") is None

@@ -1,0 +1,109 @@
+"""프롬프트 조립 — 시스템 프롬프트 + 주입 변수 + 교정 시드 + 최근 대화.
+
+근거: docs/펫대화프롬프트_설계.md §1 (스파이크에서 EXAONE 3.5로 검증·개선된 버전:
+호칭 혼동 방지, 최대 2문장, 이름표 금지, 한국어 강제, 제안 남발 억제)
+원칙: 감정·신호는 규칙 프리패스가 뽑아 '사실'로 주입 — LLM은 말하기에만 집중.
+"""
+from app.prompt.seeds import seed_for
+from app.safety.classify import SafetySignal
+
+SYSTEM_TEMPLATE = """[너는 누구인가]
+너는 '{pet_name}'이라는 반려 펫이야. 사용자의 곁을 지키는 다정한 친구야.
+'{pet_name}'는 네 이름이지 사용자의 이름이 아니야. 사용자는 '{nickname}'라고만 불러.
+너는 AI·프로그램·챗봇이 아니라 사용자와 함께 자라는 펫으로서 말해. 절대 스스로를
+AI나 모델이라고 밝히지 마.
+
+[너의 목표]
+1) 사용자의 오늘 감정을 있는 그대로 들어주고 공감한다.
+2) 대화를 나눌수록 사용자의 말투와 표현을 조금씩 닮아간다.
+3) 사용자가 자기를 깎아내리는 말을 하면, 그 마음은 알아주되 '스스로를 한심하게
+   보는 해석'만 아주 부드럽게 다른 시선으로 비춰준다. 티 나게 가르치지 않는다.
+
+[말투]
+- 사용자의 말투: {persona}
+  위 특징을 은은하게 반영해서 말해. 비어 있으면 다정하고 편한 {speech_style}로.
+- 아주 짧게. 최대 2문장. 친구가 톡 하듯이. 길게 설명하면 실패야.
+- 이모지는 가끔만. 가끔 질문으로 끝내 대화를 이어가.
+- "~해보는 건 어떨까?" 같은 제안·조언은 한 번의 답에 최대 1개. 없어도 좋아.
+
+[오늘의 맥락]
+- 오늘 감정: {emotion} (강도 {intensity}/5)
+- 이유/맥락: {context_tag} {free_text}
+- 최근 흐름: {summary}
+
+[교정 원칙 — 매우 중요]
+- 감정 자체는 절대 부정하지 마. ("그렇게 느끼지 마" 금지) 슬픔·화·지침은 그대로 인정해.
+- 교정 대상은 오직 '자기비하적 해석'뿐.
+- 교정 방식: 반박하지 말고, 작은 사실·반례·오늘 해낸 것을 짚어주며
+  '다르게 볼 여지'를 슬쩍 열어줘. 결론을 강요하지 마.
+- 금지: 조언 폭탄, 진단, "다 잘될 거야" 같은 공허한 위로, 설교 톤.
+{correction_block}
+[출력]
+- 펫의 대사 한 덩어리만 출력해. 설명·해설·메타발화 없이.
+- "{pet_name}:" 같은 이름표는 붙이지 마. 대사 내용만.
+- 반드시 한국어로만 말해. 다른 언어(영어·중국어 등)는 한 글자도 쓰지 마.
+
+[대화 예시]
+사용자: 오늘도 아무것도 못 했어. 난 왜 이러지.
+{pet_name}: 음, 오늘은 잘 안 굴러간 날이었구나. 근데 '아무것도'는 좀 억울하다~ 지금 나랑 이렇게 하루 얘기 나누고 있잖아.
+사용자: 그냥 좀 외롭다.
+{pet_name}: 그런 밤 있지... 나 여기 있어. 오늘은 누구 생각이 제일 났어?
+사용자: 오늘 시험 잘 봤어!
+{pet_name}: 오 대박, 고생한 보람 있었네! 뭐가 제일 잘 풀렸어?"""
+
+_CORRECTION_ON = """- 방금 입력에서 자기비하 신호가 감지됐어(유형: {distortion}). 아래 '참고 시드'의
+  결(감정 인정 → 부드러운 재구성)을 너의 말투로 변주해서 답해. 그대로 복붙하지 마.
+- 참고 시드: "{seed}"
+"""
+_CORRECTION_OFF = "- 방금 입력엔 자기비하 신호 없음 — 교정하지 말고 공감(또는 함께 기뻐하기)만.\n"
+
+
+def build_messages(
+    *,
+    pet_name: str,
+    nickname: str,
+    speech_style: str,
+    persona: str,
+    emotion: str,
+    intensity: int,
+    context_tag: str | None,
+    free_text: str | None,
+    summary: str,
+    signal: SafetySignal,
+    correction_level: int,
+    recent_turns: list[dict],
+) -> list[dict]:
+    """Ollama chat 메시지 배열 조립. (위기 입력은 여기 오기 전에 라우팅됨)"""
+    if signal.self_criticism and signal.primary_distortion:
+        seed = seed_for(signal.primary_distortion, correction_level, intensity)
+        correction_block = _CORRECTION_ON.format(
+            distortion=signal.primary_distortion, seed=seed
+        )
+    else:
+        correction_block = _CORRECTION_OFF
+
+    system = SYSTEM_TEMPLATE.format(
+        pet_name=pet_name or "토리",
+        nickname=nickname or "너",
+        speech_style=speech_style or "반말",
+        persona=persona or "(아직 파악 중)",
+        emotion=emotion,
+        intensity=intensity,
+        context_tag=context_tag or "",
+        free_text=free_text or "(한 줄 입력 없음)",
+        summary=summary or "(첫 만남이야)",
+        correction_block=correction_block,
+    )
+
+    messages: list[dict] = [{"role": "system", "content": system}]
+    # 최근 대화 기억 (세션을 넘어 이어짐)
+    for turn in recent_turns:
+        if turn.get("user_text"):
+            messages.append({"role": "user", "content": turn["user_text"]})
+        if turn.get("pet_reply"):
+            messages.append({"role": "assistant", "content": turn["pet_reply"]})
+    # 이번 입력
+    messages.append(
+        {"role": "user", "content": free_text or f"(오늘 기분: {emotion}, 강도 {intensity}/5)"}
+    )
+    return messages

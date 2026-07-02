@@ -62,8 +62,47 @@ export interface Profile {
 }
 
 // ── 엔드포인트 ─────────────────────────────────────────
+// ── 체크인 ─────────────────────────────────────────────
+export interface PetState {
+  expression: string;
+  color: string;
+  energy: string;
+  emoji: string;
+  quadrant: string;
+  intensity: number;
+}
+
+export interface Hotline {
+  name: string;
+  number: string;
+  note: string;
+}
+
+export interface SafetyPayload {
+  type: "crisis_l2" | "crisis_l3";
+  show_safety_screen: boolean;
+  message: string;
+  hotlines: Hotline[];
+  primary_hotline?: Hotline;
+}
+
+export interface CheckinResponse {
+  checkin_id: number;
+  route: "normal" | "correction" | "crisis_l2" | "crisis_l3";
+  pet_reply: string;
+  pet_state: PetState;
+  safety: SafetyPayload | null;
+}
+
 export const api = {
   health: () => request<HealthResponse>("GET", "/health"),
+
+  checkin: (body: {
+    emotion: string;
+    intensity: number;
+    context_tag?: string;
+    free_text?: string;
+  }) => request<CheckinResponse>("POST", "/checkin", body),
 
   signup: (body: {
     username: string;
