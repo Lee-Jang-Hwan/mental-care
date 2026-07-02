@@ -1,0 +1,37 @@
+# === 비밀/환경 ===
+.env
+.env.*
+*.key
+*.pem
+secrets/
+
+# === 로컬 LLM 모델 파일 (용량 큼 — 커밋 금지) ===
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.onnx
+models/
+
+# === 감정/개인 데이터 (프라이버시 — 절대 커밋 금지) ===
+data/
+*.sqlite
+*.db
+user_data/
+emotion_logs/
+
+# === 의존성/빌드 ===
+node_modules/
+dist/
+build/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# === OS/에디터 ===
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
