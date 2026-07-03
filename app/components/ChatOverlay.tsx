@@ -1,6 +1,6 @@
 /**
  * 홈 위 대화 오버레이 — 숲과 펫이 그대로 보이는 채팅 (무디 스타일).
- * 배경 막 없음. 말풍선과 입력 필드만 불투명하게 떠 있다.
+ * 배경 막 없음. 말풍선·입력 필드는 숲이 살짝 비치는 불투명(~88%)으로 떠 있다.
  */
 import { useEffect, useRef, useState } from "react";
 import {
@@ -177,12 +177,12 @@ const s = StyleSheet.create({
   },
   userBubble: {
     alignSelf: "flex-end",
-    backgroundColor: "#F2E3C2", // 불투명
+    backgroundColor: "#F2E3C2E0", // 숲이 살짝 비치는 불투명 (~88%)
     borderBottomRightRadius: 6,
   },
   petBubble: {
     alignSelf: "flex-start",
-    backgroundColor: "#FFFFFF", // 불투명
+    backgroundColor: "#FFFFFFE0", // 숲이 살짝 비치는 불투명 (~88%)
     borderBottomLeftRadius: 6,
   },
   bubbleText: { fontSize: 15, lineHeight: 22, color: colors.text },
@@ -199,7 +199,7 @@ const s = StyleSheet.create({
   },
   input: {
     flex: 1,
-    backgroundColor: "#FFFFFF", // 필드 자체만 불투명
+    backgroundColor: "#FFFFFFE0", // 숲이 살짝 비치는 불투명 (~88%)
     ...shadow,
     borderRadius: radius.card,
     paddingHorizontal: 16,
