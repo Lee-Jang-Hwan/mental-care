@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS users (
     pet_species   TEXT NOT NULL DEFAULT 'hamster', -- 펫 종류 (hamster/cat/dog/rabbit/penguin/chick)
     pet_costume   TEXT NOT NULL DEFAULT 'none',    -- 코스튬 (none/straw_hat/ribbon/scarf/crown)
     speech_style  TEXT DEFAULT '반말',            -- 펫 말투: 반말/존댓말
+    provider      TEXT NOT NULL DEFAULT 'local',  -- local/kakao/google
+    provider_uid  TEXT,                           -- 소셜 제공자 사용자 ID
     created_at    TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
@@ -93,6 +95,10 @@ _MIGRATIONS = [
     "ALTER TABLE users ADD COLUMN pet_costume TEXT NOT NULL DEFAULT 'none'",
     "ALTER TABLE checkins ADD COLUMN route TEXT",
     "ALTER TABLE messages ADD COLUMN route TEXT",
+    "ALTER TABLE users ADD COLUMN provider TEXT NOT NULL DEFAULT 'local'",
+    "ALTER TABLE users ADD COLUMN provider_uid TEXT",
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_provider"
+    " ON users(provider, provider_uid) WHERE provider_uid IS NOT NULL",
 ]
 
 # 과거 행 보정 (best-effort — signals JSON에서 route 복원, 위기 히스토리 필터가 소급 적용되게)

@@ -3,7 +3,7 @@ import datetime as dt
 
 import jwt
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError
+from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
 from app.config import settings
 
@@ -17,7 +17,8 @@ def hash_password(password: str) -> str:
 def verify_password(password_hash: str, password: str) -> bool:
     try:
         return _ph.verify(password_hash, password)
-    except VerifyMismatchError:
+    except (VerifyMismatchError, InvalidHashError):
+        # InvalidHash: 소셜 전용 계정(비밀번호 없음) — 항상 실패 처리
         return False
 
 

@@ -1,5 +1,6 @@
 /** 로그인 / 가입 + 온보딩 (펫 이름·호칭). */
-import { useRef, useState } from "react";
+import * as WebBrowser from "expo-web-browser";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -9,7 +10,7 @@ import {
   View,
 } from "react-native";
 import PetSprite from "../components/PetSprite";
-import { api, setToken } from "../lib/api";
+import { BASE_URL, api, setToken } from "../lib/api";
 import { SPECIES, Species } from "../lib/pets";
 import { colors, radius, shadow } from "../lib/theme";
 
@@ -23,6 +24,45 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false); // 더블탭 가드
   const [error, setError] = useState<string | null>(null);
+  const [socialAvail, setSocialAvail] = useState<{ kakao: boolean; google: boolean }>({
+    kakao: false,
+    google: false,
+  });
+
+  useEffect(() => {
+    // 서버에 키가 설정된 제공자만 버튼 노출
+    fetch(`${BASE_URL}/auth/social/status`)
+      .then((r) => r.json())
+      .then(setSocialAvail)
+      .catch(() => {});
+  }, []);
+
+  const socialLogin = async (provider: "kakao" | "google") => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await WebBrowser.openAuthSessionAsync(
+        `${BASE_URL}/auth/${provider}/start`,
+        "wemii://auth",
+      );
+      if (result.type === "success" && result.url.includes("token=")) {
+        const token = result.url.split("token=")[1].split(/[&#]/)[0];
+        setToken(token);
+        onLoggedIn();
+        return;
+      }
+      if (result.type !== "cancel" && result.type !== "dismiss") {
+        setError("로그인이 완료되지 않았어요. 다시 시도해주세요.");
+      }
+    } catch {
+      setError("소셜 로그인 중 문제가 생겼어요.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
 
   const submit = async () => {
     if (busyRef.current) return;
@@ -115,6 +155,24 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
             {mode === "login" ? "처음이야? 가입하기" : "계정 있어? 로그인"}
           </Text>
         </Pressable>
+
+        {(socialAvail.kakao || socialAvail.google) && (
+          <View style={s.socialDividerRow}>
+            <View style={s.socialDivider} />
+            <Text style={s.socialDividerText}>또는</Text>
+            <View style={s.socialDivider} />
+          </View>
+        )}
+        {socialAvail.kakao && (
+          <Pressable style={s.kakaoBtn} onPress={() => socialLogin("kakao")} disabled={busy}>
+            <Text style={s.kakaoText}>💬 카카오로 시작하기</Text>
+          </Pressable>
+        )}
+        {socialAvail.google && (
+          <Pressable style={s.googleBtn} onPress={() => socialLogin("google")} disabled={busy}>
+            <Text style={s.googleText}>G  Google로 시작하기</Text>
+          </Pressable>
+        )}
         {busy && <ActivityIndicator color={colors.subtext} />}
         {error && <Text style={s.error}>{error}</Text>}
       </View>
@@ -175,4 +233,23 @@ const s = StyleSheet.create({
   speciesChipOn: { borderColor: colors.primary, backgroundColor: colors.chip },
   speciesName: { fontSize: 11, color: colors.subtext },
   speciesNameOn: { color: colors.text, fontWeight: "700" },
+  socialDividerRow: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 4 },
+  socialDivider: { flex: 1, height: 1, backgroundColor: colors.line },
+  socialDividerText: { fontSize: 11, color: colors.subtext },
+  kakaoBtn: {
+    backgroundColor: "#FEE500",
+    borderRadius: radius.input,
+    paddingVertical: 13,
+    alignItems: "center",
+  },
+  kakaoText: { color: "#191919", fontWeight: "700", fontSize: 14.5 },
+  googleBtn: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: radius.input,
+    paddingVertical: 13,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#DADCE0",
+  },
+  googleText: { color: "#3C4043", fontWeight: "700", fontSize: 14.5 },
 });

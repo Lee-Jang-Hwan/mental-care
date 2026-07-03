@@ -31,13 +31,15 @@
         {
           "color": "#F0C96C"
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "extra": {
       "eas": {
         "projectId": "03d196a9-b8a2-4097-80ae-26fac27637ba"
       }
     },
-    "owner": "menomosso"
+    "owner": "menomosso",
+    "scheme": "wemii"
   }
 }
