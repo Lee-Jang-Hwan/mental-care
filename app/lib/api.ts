@@ -6,7 +6,10 @@
  *  - iOS 시뮬레이터는 localhost도 가능하지만, 실기기(Expo Go)는 LAN IP 필수.
  *  - 백엔드는 0.0.0.0:8000 바인딩으로 실행할 것.
  */
-export const BASE_URL = "http://110.8.85.125:8000";
+// 기관망(클라이언트 격리)이라 LAN 직결 불가 → cloudflared 터널 경유 (개발용)
+// LAN 직결이 되면: "http://<Mac LAN IP>:8000" 으로 교체
+// ⚠️ 터널 URL은 cloudflared 재시작 때마다 바뀜 — /tmp/wemii-cf-tunnel.log 에서 확인
+export const BASE_URL = "https://works-leslie-martin-weighted.trycloudflare.com";
 
 let accessToken: string | null = null;
 
