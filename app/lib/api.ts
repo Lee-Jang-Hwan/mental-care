@@ -60,8 +60,21 @@ export interface Profile {
   username: string;
   nickname: string | null;
   pet_name: string | null;
+  pet_species: string;
   speech_style: "반말" | "존댓말";
   created_at: string;
+}
+
+export interface CheckinHistoryItem {
+  id: number;
+  created_at: string;
+  emotion: string;
+  valence: number;
+  arousal: number;
+  intensity: number;
+  context_tag: string | null;
+  free_text: string | null;
+  pet_reply: string | null;
 }
 
 // ── 엔드포인트 ─────────────────────────────────────────
@@ -113,6 +126,7 @@ export interface ChatMessage {
 
 export interface PetHome {
   pet_name: string;
+  pet_species: string;
   nickname: string | null;
   emotion: string | null;
   pet_state: PetState;
@@ -134,12 +148,15 @@ export const api = {
   chat: (text: string) => request<ChatResponse>("POST", "/chat", { text }),
   chatHistory: () => request<ChatMessage[]>("GET", "/chat/history"),
   petHome: () => request<PetHome>("GET", "/pet"),
+  checkinHistory: (limit = 30) =>
+    request<CheckinHistoryItem[]>("GET", `/checkin/history?limit=${limit}`),
 
   signup: (body: {
     username: string;
     password: string;
     nickname?: string;
     pet_name?: string;
+    pet_species?: string;
     speech_style?: "반말" | "존댓말";
   }) => request<TokenResponse>("POST", "/auth/signup", body),
 

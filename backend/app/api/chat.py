@@ -178,6 +178,7 @@ def pet_home(
     intensity = (row["intensity"] or 3) if row else 3
     return {
         "pet_name": user["pet_name"] or "토리",
+        "pet_species": user["pet_species"],
         "nickname": user["nickname"],
         "emotion": emotion,
         "pet_state": pet_state_for(emotion or "그냥그럼", intensity),

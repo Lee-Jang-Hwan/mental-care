@@ -103,3 +103,21 @@ def test_pet_home_state(mock_llm):
 
 def test_chat_requires_auth():
     assert client.post("/chat", json={"text": "hi"}).status_code == 401
+
+
+def test_pet_species_in_signup_and_home():
+    r = client.post(
+        "/auth/signup",
+        json={"username": "catowner", "password": "supersecret1",
+              "pet_name": "나비", "pet_species": "cat"},
+    )
+    assert r.status_code == 201
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    assert client.get("/auth/me", headers=h).json()["pet_species"] == "cat"
+    assert client.get("/pet", headers=h).json()["pet_species"] == "cat"
+    # 종류 변경
+    r = client.patch("/auth/me", json={"pet_species": "penguin"}, headers=h)
+    assert r.json()["pet_species"] == "penguin"
+    # 잘못된 종류 거부
+    r = client.patch("/auth/me", json={"pet_species": "dragon"}, headers=h)
+    assert r.status_code == 422

@@ -9,6 +9,7 @@ import {
   View,
 } from "react-native";
 import { api, setToken } from "../lib/api";
+import { SPECIES, Species } from "../lib/pets";
 import { colors, radius, shadow } from "../lib/theme";
 
 export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
@@ -17,6 +18,7 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
   const [password, setPassword] = useState("");
   const [petName, setPetName] = useState("");
   const [nickname, setNickname] = useState("");
+  const [species, setSpecies] = useState<Species>("hamster");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,6 +34,7 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
               password,
               pet_name: petName || undefined,
               nickname: nickname || undefined,
+              pet_species: species,
             })
           : await api.login({ username, password });
       setToken(access_token);
@@ -67,6 +70,21 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
         />
         {mode === "signup" && (
           <>
+            <Text style={s.label}>함께할 펫을 골라줘</Text>
+            <View style={s.speciesRow}>
+              {SPECIES.map((sp) => (
+                <Pressable
+                  key={sp.key}
+                  style={[s.speciesChip, species === sp.key && s.speciesChipOn]}
+                  onPress={() => setSpecies(sp.key)}
+                >
+                  <Text style={{ fontSize: 26 }}>{sp.emoji}</Text>
+                  <Text style={[s.speciesName, species === sp.key && s.speciesNameOn]}>
+                    {sp.name}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
             <TextInput
               style={s.input}
               placeholder="펫 이름 (예: 몽글)"
@@ -138,4 +156,19 @@ const s = StyleSheet.create({
   primaryBtnText: { color: colors.primaryText, fontWeight: "700", fontSize: 15 },
   link: { color: colors.subtext, textAlign: "center", paddingVertical: 6 },
   error: { color: colors.danger, textAlign: "center" },
+  label: { fontSize: 13, color: colors.subtext, marginTop: 2 },
+  speciesRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  speciesChip: {
+    alignItems: "center",
+    backgroundColor: colors.bg,
+    borderRadius: radius.input,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    paddingVertical: 8,
+    width: "30.5%",
+    gap: 2,
+  },
+  speciesChipOn: { borderColor: colors.primary, backgroundColor: colors.chip },
+  speciesName: { fontSize: 11, color: colors.subtext },
+  speciesNameOn: { color: colors.text, fontWeight: "700" },
 });

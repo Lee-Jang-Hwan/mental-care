@@ -15,6 +15,7 @@ class SignupRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     nickname: str | None = Field(default=None, max_length=20)  # 펫이 부르는 호칭
     pet_name: str | None = Field(default=None, max_length=20)  # 펫 이름 (사용자 설정)
+    pet_species: str = Field(default="hamster", pattern=r"^(hamster|cat|dog|rabbit|penguin|chick)$")
     speech_style: str = Field(default="반말", pattern=r"^(반말|존댓말)$")
 
 
@@ -33,6 +34,7 @@ class ProfileResponse(BaseModel):
     username: str
     nickname: str | None
     pet_name: str | None
+    pet_species: str
     speech_style: str
     created_at: str
 
@@ -40,6 +42,7 @@ class ProfileResponse(BaseModel):
 class ProfileUpdate(BaseModel):
     nickname: str | None = Field(default=None, max_length=20)
     pet_name: str | None = Field(default=None, max_length=20)
+    pet_species: str | None = Field(default=None, pattern=r"^(hamster|cat|dog|rabbit|penguin|chick)$")
     speech_style: str | None = Field(default=None, pattern=r"^(반말|존댓말)$")
 
 
@@ -49,6 +52,7 @@ def _profile(user: sqlite3.Row) -> ProfileResponse:
         username=user["username"],
         nickname=user["nickname"],
         pet_name=user["pet_name"],
+        pet_species=user["pet_species"],
         speech_style=user["speech_style"],
         created_at=user["created_at"],
     )
@@ -58,13 +62,14 @@ def _profile(user: sqlite3.Row) -> ProfileResponse:
 def signup(body: SignupRequest, db: sqlite3.Connection = Depends(get_db)):
     try:
         cur = db.execute(
-            "INSERT INTO users (username, password_hash, nickname, pet_name, speech_style)"
-            " VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO users (username, password_hash, nickname, pet_name, pet_species, speech_style)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
             (
                 body.username,
                 hash_password(body.password),
                 body.nickname,
                 body.pet_name,
+                body.pet_species,
                 body.speech_style,
             ),
         )

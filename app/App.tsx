@@ -9,8 +9,9 @@ import AuthScreen from "./screens/AuthScreen";
 import CheckinScreen from "./screens/CheckinScreen";
 import ChatScreen from "./screens/ChatScreen";
 import HomeScreen from "./screens/HomeScreen";
+import TrendScreen from "./screens/TrendScreen";
 
-type Screen = "auth" | "home" | "checkin" | "chat";
+type Screen = "auth" | "home" | "checkin" | "chat" | "trend";
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("auth");
@@ -38,8 +39,10 @@ export default function App() {
           speech={speech}
           onCheckin={() => setScreen("checkin")}
           onChat={() => setScreen("chat")}
+          onTrend={() => setScreen("trend")}
         />
       )}
+      {screen === "trend" && <TrendScreen onBack={() => setScreen("home")} />}
       {screen === "checkin" && (
         <CheckinScreen
           petName={petName}

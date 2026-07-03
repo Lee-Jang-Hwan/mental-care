@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
+import PetAvatar from "../components/PetAvatar";
 import SafetyCard from "../components/SafetyCard";
 import { api, PetHome, SafetyPayload } from "../lib/api";
 import { colors, radius, shadow } from "../lib/theme";
@@ -17,6 +18,7 @@ import { colors, radius, shadow } from "../lib/theme";
 interface Props {
   onCheckin: () => void;
   onChat: () => void;
+  onTrend: () => void;
   speech?: { text: string; safety: SafetyPayload | null } | null;
 }
 
@@ -28,7 +30,7 @@ const STATE_COMMENT: Record<string, string> = {
   neutral: "무던하게 당신을 기다리고 있어요",
 };
 
-export default function HomeScreen({ onCheckin, onChat, speech }: Props) {
+export default function HomeScreen({ onCheckin, onChat, onTrend, speech }: Props) {
   const [home, setHome] = useState<PetHome | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,9 +62,13 @@ export default function HomeScreen({ onCheckin, onChat, speech }: Props) {
             <Text style={s.speechText}>{speech.text}</Text>
           </View>
         )}
-        <View style={[s.petCircle, { backgroundColor: st.color + "44" }]}>
-          <Text style={{ fontSize: 72 }}>{st.emoji}</Text>
-        </View>
+        <PetAvatar
+          species={home.pet_species}
+          quadrant={st.quadrant}
+          intensity={st.intensity}
+          size={72}
+          bg={st.color + "44"}
+        />
         <Text style={s.petName}>{home.pet_name}</Text>
         <Text style={s.stateComment}>{STATE_COMMENT[st.quadrant]}</Text>
       </View>
@@ -100,6 +106,9 @@ export default function HomeScreen({ onCheckin, onChat, speech }: Props) {
       <Pressable style={s.secondaryBtn} onPress={onChat}>
         <Text style={s.secondaryBtnText}>💬 {home.pet_name}에게 말 걸기</Text>
       </Pressable>
+      <Pressable style={s.secondaryBtn} onPress={onTrend}>
+        <Text style={s.secondaryBtnText}>🌤️ 마음 기록 보기</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -125,13 +134,6 @@ const s = StyleSheet.create({
     ...shadow,
   },
   speechText: { fontSize: 15, lineHeight: 22, color: colors.text },
-  petCircle: {
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   petName: { fontSize: 19, fontWeight: "700", color: colors.text, marginTop: 4 },
   stateComment: { fontSize: 13, color: colors.subtext },
   statRow: { flexDirection: "row", gap: 12 },

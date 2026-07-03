@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash TEXT NOT NULL,
     nickname      TEXT,                          -- 펫이 부르는 호칭 (온보딩)
     pet_name      TEXT,                          -- 펫 이름 (사용자가 설정)
+    pet_species   TEXT NOT NULL DEFAULT 'hamster', -- 펫 종류 (hamster/cat/dog/rabbit/penguin/chick)
     speech_style  TEXT DEFAULT '반말',            -- 펫 말투: 반말/존댓말
     created_at    TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
@@ -69,10 +70,21 @@ def get_conn(db_path: Path | None = None) -> sqlite3.Connection:
     return conn
 
 
+# 기존 DB에 컬럼 추가하는 경량 마이그레이션 (이미 있으면 무시)
+_MIGRATIONS = [
+    "ALTER TABLE users ADD COLUMN pet_species TEXT NOT NULL DEFAULT 'hamster'",
+]
+
+
 def init_db(db_path: Path | None = None) -> None:
     conn = get_conn(db_path)
     try:
         conn.executescript(SCHEMA)
+        for stmt in _MIGRATIONS:
+            try:
+                conn.execute(stmt)
+            except sqlite3.OperationalError:
+                pass  # duplicate column = 이미 적용됨
         conn.commit()
     finally:
         conn.close()
