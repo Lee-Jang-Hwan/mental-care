@@ -2,7 +2,7 @@
  * 홈 — 숲에 사는 펫 (무디 레퍼런스: 고정 단일 화면, 팝업 구조).
  *  풀스크린 숲 씬 / 왼쪽 세로 아이콘 / 미션·안전은 팝업 / 하단 체크인 CTA
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -51,12 +51,15 @@ export default function HomeScreen({ onCheckin, onChat, onTrend, onSettings, spe
   useEffect(refresh, [refresh, speech]);
   useEffect(() => setSpeechVisible(true), [speech]);
 
+  const missionBusyRef = useRef(false); // 더블탭 가드
   const completeMission = async () => {
-    if (missionBusy || mission?.status === "done") return;
+    if (missionBusyRef.current || mission?.status === "done") return;
+    missionBusyRef.current = true;
     setMissionBusy(true);
     try {
       setMission(await api.missionComplete());
     } catch {}
+    missionBusyRef.current = false;
     setMissionBusy(false);
   };
 

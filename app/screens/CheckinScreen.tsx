@@ -1,5 +1,5 @@
 /** 감정 격자 체크인 (설계 §3) — 완료하면 홈으로 돌아가 펫이 응답한다. */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -35,10 +35,12 @@ export default function CheckinScreen({
   const [contextTag, setContextTag] = useState<string | null>(null);
   const [freeText, setFreeText] = useState("");
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false); // 더블탭 가드
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
-    if (!emotion || busy) return;
+    if (!emotion || busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -51,6 +53,7 @@ export default function CheckinScreen({
       onDone(res);
     } catch (e) {
       setError(e instanceof Error ? e.message : "오류가 발생했어요");
+      busyRef.current = false;
       setBusy(false);
     }
   };

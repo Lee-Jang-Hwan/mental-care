@@ -31,6 +31,7 @@ export default function ChatScreen({
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false); // 더블탭 가드 (state는 같은 프레임 내 stale)
   const scrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
@@ -42,7 +43,8 @@ export default function ChatScreen({
 
   const send = async () => {
     const text = input.trim();
-    if (!text || busy) return;
+    if (!text || busyRef.current) return;
+    busyRef.current = true;
     setInput("");
     setBusy(true);
     setBubbles((b) => [...b, { role: "user", content: text }]);
@@ -58,6 +60,7 @@ export default function ChatScreen({
         { role: "pet", content: "앗, 잠깐 연결이 흔들렸어. 다시 말해줄래?" },
       ]);
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };

@@ -19,15 +19,6 @@ import { colors, radius, shadow } from "../lib/theme";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
-// 감정 → 사분면 (백엔드 emotions.py와 동기)
-const EMOTION_QUAD: Record<string, string> = {
-  신남: "positive_high", 설렘: "positive_high", 뿌듯: "positive_high", 자신감: "positive_high",
-  편안: "positive_low", 감사: "positive_low", 잔잔: "positive_low", 나른: "positive_low",
-  불안: "negative_high", 짜증: "negative_high", 화남: "negative_high", 초조: "negative_high",
-  우울: "negative_low", 무기력: "negative_low", 외로움: "negative_low", 지침: "negative_low",
-  그냥그럼: "neutral", 무덤덤: "neutral",
-};
-
 interface DaySummary {
   quadrant: string;
   intensity: number;
@@ -58,7 +49,7 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
     (history ?? []).forEach((item) => {
       const date = item.created_at.slice(0, 10);
       const cur = map.get(date);
-      const quadrant = EMOTION_QUAD[item.emotion] ?? "neutral";
+      const quadrant = item.quadrant ?? "neutral"; // 매핑의 진실의 원천 = 서버
       if (!cur) {
         map.set(date, { quadrant, intensity: item.intensity, emotion: item.emotion, entries: [item] });
       } else {

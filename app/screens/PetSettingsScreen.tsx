@@ -1,5 +1,5 @@
 /** 펫 설정 — 종류·이름·호칭·말투를 앱 안에서 변경. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -67,23 +67,29 @@ export default function PetSettingsScreen({
 
   const setReminder = async (hour: number | null) => {
     setReminderMsg(null);
-    if (hour === null) {
-      await cancelReminder();
-      setReminderHour(null);
-      setReminderMsg("알림을 껐어요");
-      return;
-    }
-    const ok = await scheduleDaily(hour, petName.trim() || "펫");
-    if (ok) {
-      setReminderHour(hour);
-      setReminderMsg(`매일 ${hour}시에 ${petName.trim() || "펫"}가 살짝 부를게요`);
-    } else {
-      setReminderMsg("알림 권한이 필요해요 — 폰 설정에서 허용해주세요");
+    try {
+      if (hour === null) {
+        await cancelReminder();
+        setReminderHour(null);
+        setReminderMsg("알림을 껐어요");
+        return;
+      }
+      const ok = await scheduleDaily(hour, petName.trim() || "펫");
+      if (ok) {
+        setReminderHour(hour);
+        setReminderMsg(`매일 ${hour}시에 ${petName.trim() || "펫"}가 살짝 부를게요`);
+      } else {
+        setReminderMsg("알림 권한이 필요해요 — 폰 설정에서 허용해주세요");
+      }
+    } catch {
+      setReminderMsg("알림 설정 중 문제가 생겼어요 — 다시 시도해주세요");
     }
   };
 
+  const busyRef = useRef(false); // 더블탭 가드
   const save = async () => {
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -97,6 +103,7 @@ export default function PetSettingsScreen({
       onDone(me.pet_name ?? "토리");
     } catch (e) {
       setError(e instanceof Error ? e.message : "저장에 실패했어요");
+      busyRef.current = false;
       setBusy(false);
     }
   };

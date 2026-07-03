@@ -9,7 +9,11 @@
 // 기관망(클라이언트 격리)이라 LAN 직결 불가 → cloudflared 터널 경유 (개발용)
 // LAN 직결이 되면: "http://<Mac LAN IP>:8000" 으로 교체
 // ⚠️ 터널 URL은 cloudflared 재시작 때마다 바뀜 — /tmp/wemii-cf-tunnel.log 에서 확인
-export const BASE_URL = "https://works-leslie-martin-weighted.trycloudflare.com";
+// EXPO_PUBLIC_API_URL 환경변수가 있으면 우선 사용 (터널 재시작 시 코드 수정 불필요):
+//   EXPO_PUBLIC_API_URL=https://<새터널> npx expo start --tunnel
+export const BASE_URL =
+  process.env.EXPO_PUBLIC_API_URL ??
+  "https://works-leslie-martin-weighted.trycloudflare.com";
 
 import * as SecureStore from "expo-secure-store";
 
@@ -115,6 +119,7 @@ export interface CheckinHistoryItem {
   id: number;
   created_at: string;
   emotion: string;
+  quadrant: string;
   valence: number;
   arousal: number;
   intensity: number;
