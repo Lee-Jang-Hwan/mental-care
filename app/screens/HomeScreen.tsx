@@ -14,6 +14,7 @@ import {
 import ForestScene from "../components/ForestScene";
 import PetAvatar from "../components/PetAvatar";
 import SafetyCard from "../components/SafetyCard";
+import { ErrorView, LoadingView } from "../components/StatusViews";
 import { api, Mission, PetHome, SafetyPayload } from "../lib/api";
 import { colors, radius, shadow, timeTheme } from "../lib/theme";
 
@@ -60,11 +61,18 @@ export default function HomeScreen({ onCheckin, onChat, onTrend, onSettings, spe
   };
 
   if (!home) {
-    return (
-      <View style={[s.center, { backgroundColor: t.bg }]}>
-        {error ? <Text style={s.error}>{error}</Text> : <ActivityIndicator />}
-      </View>
-    );
+    if (error) {
+      return (
+        <ErrorView
+          message={error}
+          onRetry={() => {
+            setError(null);
+            refresh();
+          }}
+        />
+      );
+    }
+    return <LoadingView message="숲으로 가는 중…" />;
   }
 
   const st = home.pet_state;

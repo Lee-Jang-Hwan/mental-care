@@ -3,10 +3,9 @@
  * 홈(펫 공간) ⇄ 체크인 ⇄ 채팅. 체크인 결과는 홈의 펫 말풍선으로 나타난다.
  */
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Text, View } from "react-native";
-import { CheckinResponse, SafetyPayload, api, restoreToken, setToken } from "./lib/api";
-import { colors } from "./lib/theme";
+import { useCallback, useEffect, useState } from "react";
+import { ErrorView, LoadingView } from "./components/StatusViews";
+import { ApiError, CheckinResponse, SafetyPayload, api, restoreToken, setToken } from "./lib/api";
 import AuthScreen from "./screens/AuthScreen";
 import CheckinScreen from "./screens/CheckinScreen";
 import ChatScreen from "./screens/ChatScreen";
@@ -18,25 +17,36 @@ type Screen = "auth" | "home" | "checkin" | "chat" | "trend" | "settings";
 
 export default function App() {
   const [booting, setBooting] = useState(true);
+  const [bootError, setBootError] = useState<string | null>(null);
   const [screen, setScreen] = useState<Screen>("auth");
   const [petName, setPetName] = useState("토리");
   const [speech, setSpeech] = useState<{ text: string; safety: SafetyPayload | null } | null>(null);
 
   // 앱 시작 시 저장된 토큰으로 자동 로그인
-  useEffect(() => {
-    (async () => {
-      if (await restoreToken()) {
-        try {
-          const me = await api.me();
-          setPetName(me.pet_name ?? "토리");
-          setScreen("home");
-        } catch {
-          // 토큰 만료/서버 문제 → 로그인 화면으로 (토큰은 재로그인 시 갱신됨)
+  const boot = useCallback(async () => {
+    setBooting(true);
+    setBootError(null);
+    if (await restoreToken()) {
+      try {
+        const me = await api.me();
+        setPetName(me.pet_name ?? "토리");
+        setScreen("home");
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) {
+          // 토큰 만료 → 조용히 로그인 화면으로
+          setToken(null);
+        } else {
+          // 서버·네트워크 문제 → 로그인 강요 대신 재시도 화면
+          setBootError(e instanceof Error ? e.message : "연결에 문제가 있어요");
         }
       }
-      setBooting(false);
-    })();
+    }
+    setBooting(false);
   }, []);
+
+  useEffect(() => {
+    boot();
+  }, [boot]);
 
   const handleLoggedIn = async () => {
     try {
@@ -53,11 +63,19 @@ export default function App() {
   };
 
   if (booting) {
+    return <LoadingView message="숲으로 가는 중…" />;
+  }
+  if (bootError) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", gap: 12 }}>
-        <Text style={{ fontSize: 44 }}>🐹</Text>
-        <ActivityIndicator color={colors.subtext} />
-      </View>
+      <ErrorView
+        message={bootError}
+        onRetry={boot}
+        secondaryLabel="다른 계정으로 로그인"
+        onSecondary={() => {
+          setBootError(null);
+          setScreen("auth");
+        }}
+      />
     );
   }
 

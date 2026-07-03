@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import EmotionSticker, { QUAD_COLORS } from "../components/EmotionSticker";
+import { ErrorView } from "../components/StatusViews";
 import { api, CheckinHistoryItem } from "../lib/api";
 import { colors, radius, shadow } from "../lib/theme";
 
@@ -42,12 +43,14 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<{ date: string; day: DaySummary } | null>(null);
 
-  useEffect(() => {
+  const load = () => {
+    setError(null);
     api
       .checkinHistory(500, 92) // 최근 3개월 커버
       .then(setHistory)
       .catch((e: Error) => setError(e.message));
-  }, []);
+  };
+  useEffect(load, []);
 
   // 날짜(YYYY-MM-DD) → 그날 요약
   const byDate = useMemo(() => {
@@ -122,7 +125,11 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
       </View>
 
       {!history && !error && <ActivityIndicator style={{ marginTop: 40 }} />}
-      {error && <Text style={s.error}>{error}</Text>}
+      {error && (
+        <View style={{ height: 420 }}>
+          <ErrorView message={error} onRetry={load} />
+        </View>
+      )}
 
       {history && (
         <>

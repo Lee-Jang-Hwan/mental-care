@@ -43,26 +43,49 @@ export async function restoreToken(): Promise<boolean> {
   return false;
 }
 
+/** API 에러 — status로 인증(401)과 네트워크(0)를 구분해 UX 분기. */
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function request<T>(
   method: "GET" | "POST" | "PATCH",
   path: string,
   body?: unknown,
+  timeoutMs = 15000, // LLM 경유 요청은 호출부에서 90초로 늘림
 ): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-  const res = await fetch(`${BASE_URL}${path}`, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const detail =
-      typeof data?.detail === "string" ? data.detail : `요청 실패 (${res.status})`;
-    throw new Error(detail);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${BASE_URL}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const detail =
+        typeof data?.detail === "string" ? data.detail : `요청 실패 (${res.status})`;
+      throw new ApiError(detail, res.status);
+    }
+    return data as T;
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    if (e instanceof Error && e.name === "AbortError") {
+      throw new ApiError("응답이 너무 늦어지고 있어요. 잠시 후 다시 시도해주세요.", 0);
+    }
+    throw new ApiError("서버에 연결할 수 없어요. 네트워크를 확인해주세요.", 0);
+  } finally {
+    clearTimeout(timer);
   }
-  return data as T;
 }
 
 // ── 타입 ──────────────────────────────────────────────
@@ -174,14 +197,15 @@ export const api = {
   missionToday: () => request<Mission>("GET", "/mission/today"),
   missionComplete: () => request<Mission>("POST", "/mission/complete"),
 
+  // LLM 경유 — 로컬 모델 생성 시간 고려해 타임아웃 90초
   checkin: (body: {
     emotion: string;
     intensity: number;
     context_tag?: string;
     free_text?: string;
-  }) => request<CheckinResponse>("POST", "/checkin", body),
+  }) => request<CheckinResponse>("POST", "/checkin", body, 90000),
 
-  chat: (text: string) => request<ChatResponse>("POST", "/chat", { text }),
+  chat: (text: string) => request<ChatResponse>("POST", "/chat", { text }, 90000),
   chatHistory: () => request<ChatMessage[]>("GET", "/chat/history"),
   petHome: () => request<PetHome>("GET", "/pet"),
   checkinHistory: (limit = 30, days?: number) =>
