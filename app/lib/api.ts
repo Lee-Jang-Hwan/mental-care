@@ -165,6 +165,7 @@ export const api = {
 
   me: () => request<Profile>("GET", "/auth/me"),
 
-  updateMe: (body: Partial<Pick<Profile, "nickname" | "pet_name" | "speech_style">>) =>
-    request<Profile>("PATCH", "/auth/me", body),
+  updateMe: (
+    body: Partial<Pick<Profile, "nickname" | "pet_name" | "pet_species" | "speech_style">>,
+  ) => request<Profile>("PATCH", "/auth/me", body),
 };

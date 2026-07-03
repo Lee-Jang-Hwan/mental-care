@@ -19,6 +19,7 @@ interface Props {
   onCheckin: () => void;
   onChat: () => void;
   onTrend: () => void;
+  onSettings: () => void;
   speech?: { text: string; safety: SafetyPayload | null } | null;
 }
 
@@ -30,7 +31,7 @@ const STATE_COMMENT: Record<string, string> = {
   neutral: "무던하게 당신을 기다리고 있어요",
 };
 
-export default function HomeScreen({ onCheckin, onChat, onTrend, speech }: Props) {
+export default function HomeScreen({ onCheckin, onChat, onTrend, onSettings, speech }: Props) {
   const [home, setHome] = useState<PetHome | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,9 +52,14 @@ export default function HomeScreen({ onCheckin, onChat, onTrend, speech }: Props
   const st = home.pet_state;
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={s.page}>
-      <Text style={s.greeting}>
-        {home.nickname ? `${home.nickname}, 안녕` : "안녕"} 🌿
-      </Text>
+      <View style={s.topRow}>
+        <Text style={s.greeting}>
+          {home.nickname ? `${home.nickname}, 안녕` : "안녕"} 🌿
+        </Text>
+        <Pressable onPress={onSettings} hitSlop={10} style={s.gearBtn}>
+          <Text style={{ fontSize: 20 }}>⚙️</Text>
+        </Pressable>
+      </View>
 
       {/* 펫 공간 */}
       <View style={[s.petSpace, { backgroundColor: st.color + "26" }]}>
@@ -116,7 +122,9 @@ export default function HomeScreen({ onCheckin, onChat, onTrend, speech }: Props
 const s = StyleSheet.create({
   page: { padding: 20, paddingTop: 70, paddingBottom: 50, gap: 14 },
   center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
+  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   greeting: { fontSize: 22, fontWeight: "700", color: colors.text },
+  gearBtn: { padding: 4 },
   petSpace: {
     borderRadius: radius.card,
     alignItems: "center",

@@ -1,0 +1,203 @@
+/** 펫 설정 — 종류·이름·호칭·말투를 앱 안에서 변경. */
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import PetAvatar from "../components/PetAvatar";
+import { api } from "../lib/api";
+import { SPECIES, Species } from "../lib/pets";
+import { colors, radius, shadow } from "../lib/theme";
+
+export default function PetSettingsScreen({
+  onDone,
+  onBack,
+}: {
+  onDone: (petName: string) => void;
+  onBack: () => void;
+}) {
+  const [species, setSpecies] = useState<Species>("hamster");
+  const [petName, setPetName] = useState("");
+  const [nickname, setNickname] = useState("");
+  const [speechStyle, setSpeechStyle] = useState<"반말" | "존댓말">("반말");
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .me()
+      .then((me) => {
+        setSpecies((me.pet_species as Species) ?? "hamster");
+        setPetName(me.pet_name ?? "");
+        setNickname(me.nickname ?? "");
+        setSpeechStyle(me.speech_style);
+        setLoaded(true);
+      })
+      .catch((e: Error) => setError(e.message));
+  }, []);
+
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const me = await api.updateMe({
+        pet_species: species,
+        pet_name: petName.trim() || undefined,
+        nickname: nickname.trim() || undefined,
+        speech_style: speechStyle,
+      });
+      onDone(me.pet_name ?? "토리");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "저장에 실패했어요");
+      setBusy(false);
+    }
+  };
+
+  if (!loaded) {
+    return (
+      <View style={s.center}>
+        {error ? <Text style={s.error}>{error}</Text> : <ActivityIndicator />}
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={s.page}>
+      <Pressable onPress={onBack} hitSlop={12}>
+        <Text style={s.back}>‹ 홈</Text>
+      </Pressable>
+      <Text style={s.title}>펫 설정 🪺</Text>
+
+      {/* 미리보기 */}
+      <View style={s.preview}>
+        <PetAvatar species={species} quadrant="positive_low" size={54} bg={colors.chip} />
+        <Text style={s.previewName}>{petName.trim() || "이름을 지어줘"}</Text>
+      </View>
+
+      <Text style={s.label}>펫 종류</Text>
+      <View style={s.speciesRow}>
+        {SPECIES.map((sp) => (
+          <Pressable
+            key={sp.key}
+            style={[s.speciesChip, species === sp.key && s.speciesChipOn]}
+            onPress={() => setSpecies(sp.key)}
+          >
+            <Text style={{ fontSize: 28 }}>{sp.emoji}</Text>
+            <Text style={[s.speciesName, species === sp.key && s.speciesNameOn]}>
+              {sp.name}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Text style={s.label}>펫 이름</Text>
+      <TextInput
+        style={s.input}
+        placeholder="예: 몽글"
+        placeholderTextColor={colors.subtext}
+        value={petName}
+        onChangeText={setPetName}
+        maxLength={20}
+      />
+
+      <Text style={s.label}>펫이 나를 부르는 호칭</Text>
+      <TextInput
+        style={s.input}
+        placeholder="예: 지훈아"
+        placeholderTextColor={colors.subtext}
+        value={nickname}
+        onChangeText={setNickname}
+        maxLength={20}
+      />
+
+      <Text style={s.label}>펫 말투</Text>
+      <View style={s.toggleRow}>
+        {(["반말", "존댓말"] as const).map((style) => (
+          <Pressable
+            key={style}
+            style={[s.toggle, speechStyle === style && s.toggleOn]}
+            onPress={() => setSpeechStyle(style)}
+          >
+            <Text style={[s.toggleText, speechStyle === style && s.toggleTextOn]}>
+              {style}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Pressable style={s.primaryBtn} onPress={save} disabled={busy}>
+        <Text style={s.primaryBtnText}>{busy ? "저장 중..." : "저장하기"}</Text>
+      </Pressable>
+      {error && <Text style={s.error}>{error}</Text>}
+    </ScrollView>
+  );
+}
+
+const s = StyleSheet.create({
+  page: { padding: 20, paddingTop: 62, paddingBottom: 60, gap: 10 },
+  center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
+  back: { fontSize: 16, color: colors.subtext },
+  title: { fontSize: 24, fontWeight: "700", color: colors.text, marginBottom: 4 },
+  preview: {
+    alignItems: "center",
+    backgroundColor: colors.card,
+    borderRadius: radius.card,
+    paddingVertical: 18,
+    gap: 8,
+    ...shadow,
+  },
+  previewName: { fontSize: 16, fontWeight: "700", color: colors.text },
+  label: { fontSize: 13, fontWeight: "600", color: colors.subtext, marginTop: 10 },
+  speciesRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  speciesChip: {
+    alignItems: "center",
+    backgroundColor: colors.card,
+    borderRadius: radius.input,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    paddingVertical: 10,
+    width: "31%",
+    gap: 2,
+  },
+  speciesChipOn: { borderColor: colors.primary, backgroundColor: colors.chip },
+  speciesName: { fontSize: 12, color: colors.subtext },
+  speciesNameOn: { color: colors.text, fontWeight: "700" },
+  input: {
+    backgroundColor: colors.card,
+    borderRadius: radius.input,
+    borderWidth: 1,
+    borderColor: colors.line,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
+    color: colors.text,
+  },
+  toggleRow: { flexDirection: "row", gap: 8 },
+  toggle: {
+    flex: 1,
+    backgroundColor: colors.card,
+    borderRadius: radius.input,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  toggleOn: { borderColor: colors.primary, backgroundColor: colors.chip },
+  toggleText: { color: colors.subtext, fontSize: 14 },
+  toggleTextOn: { color: colors.text, fontWeight: "700" },
+  primaryBtn: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.card,
+    paddingVertical: 15,
+    alignItems: "center",
+    marginTop: 16,
+  },
+  primaryBtnText: { color: colors.primaryText, fontWeight: "700", fontSize: 16 },
+  error: { color: colors.danger, textAlign: "center" },
+});

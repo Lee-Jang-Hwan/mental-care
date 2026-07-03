@@ -9,9 +9,10 @@ import AuthScreen from "./screens/AuthScreen";
 import CheckinScreen from "./screens/CheckinScreen";
 import ChatScreen from "./screens/ChatScreen";
 import HomeScreen from "./screens/HomeScreen";
+import PetSettingsScreen from "./screens/PetSettingsScreen";
 import TrendScreen from "./screens/TrendScreen";
 
-type Screen = "auth" | "home" | "checkin" | "chat" | "trend";
+type Screen = "auth" | "home" | "checkin" | "chat" | "trend" | "settings";
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("auth");
@@ -40,9 +41,20 @@ export default function App() {
           onCheckin={() => setScreen("checkin")}
           onChat={() => setScreen("chat")}
           onTrend={() => setScreen("trend")}
+          onSettings={() => setScreen("settings")}
         />
       )}
       {screen === "trend" && <TrendScreen onBack={() => setScreen("home")} />}
+      {screen === "settings" && (
+        <PetSettingsScreen
+          onBack={() => setScreen("home")}
+          onDone={(name) => {
+            setPetName(name);
+            setSpeech(null); // 이전 말풍선은 이전 펫의 것 — 새 펫으로 리셋
+            setScreen("home");
+          }}
+        />
+      )}
       {screen === "checkin" && (
         <CheckinScreen
           petName={petName}
