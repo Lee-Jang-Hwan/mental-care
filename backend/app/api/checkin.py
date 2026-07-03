@@ -127,16 +127,25 @@ async def create_checkin(
 @router.get("/history")
 def history(
     limit: int = 14,
+    days: int | None = None,
     user: sqlite3.Row = Depends(get_current_user),
     db: sqlite3.Connection = Depends(get_db),
 ):
-    """감정 추이용 최근 기록 (복호화된 본문 포함 — 본인만)."""
-    rows = db.execute(
+    """감정 추이용 최근 기록 (복호화된 본문 포함 — 본인만).
+
+    days 지정 시 해당 기간(오늘부터 N일 전까지)으로 필터링.
+    """
+    query = (
         "SELECT id, created_at, emotion, valence, arousal, intensity, context_tag,"
-        " free_text_enc, pet_reply_enc FROM checkins"
-        " WHERE user_id = ? ORDER BY id DESC LIMIT ?",
-        (user["id"], min(limit, 100)),
-    ).fetchall()
+        " free_text_enc, pet_reply_enc FROM checkins WHERE user_id = ?"
+    )
+    params: list = [user["id"]]
+    if days is not None:
+        query += " AND created_at >= datetime('now', 'localtime', ?)"
+        params.append(f"-{min(days, 365)} days")
+    query += " ORDER BY id DESC LIMIT ?"
+    params.append(min(limit, 500))
+    rows = db.execute(query, params).fetchall()
     return [
         {
             "id": r["id"],

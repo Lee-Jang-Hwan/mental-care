@@ -160,8 +160,11 @@ export const api = {
   chat: (text: string) => request<ChatResponse>("POST", "/chat", { text }),
   chatHistory: () => request<ChatMessage[]>("GET", "/chat/history"),
   petHome: () => request<PetHome>("GET", "/pet"),
-  checkinHistory: (limit = 30) =>
-    request<CheckinHistoryItem[]>("GET", `/checkin/history?limit=${limit}`),
+  checkinHistory: (limit = 30, days?: number) =>
+    request<CheckinHistoryItem[]>(
+      "GET",
+      `/checkin/history?limit=${limit}${days != null ? `&days=${days}` : ""}`,
+    ),
 
   signup: (body: {
     username: string;

@@ -169,3 +169,16 @@ def test_postprocess_strips_label_and_limits_sentences():
 
 def test_postprocess_rejects_forbidden():
     assert ollama_client.postprocess("나는 사실 AI 언어모델이야.", "몽글") is None
+
+
+def test_history_days_filter():
+    """days 파라미터 — 기간 내 기록만 반환."""
+    r = client.get(
+        "/checkin/history?limit=100&days=7", headers={"Authorization": f"Bearer {TOKEN}"}
+    )
+    assert r.status_code == 200
+    assert len(r.json()) >= 1  # 방금 만든 기록은 7일 안
+    r0 = client.get(
+        "/checkin/history?limit=100&days=0", headers={"Authorization": f"Bearer {TOKEN}"}
+    )
+    assert r0.status_code == 200  # 0일 = 오늘 이후만 (빈 배열 가능, 에러는 아님)
