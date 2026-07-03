@@ -8,6 +8,7 @@
 - 실패해도 죄책감 주지 않기 (스트릭 강요 금지)
 """
 import random
+import zlib
 
 MISSION_BANK: dict[str, list[dict]] = {
     "positive_high": [
@@ -55,4 +56,5 @@ def pick_mission(quadrant: str, exclude_keys: set[str] | None = None) -> dict:
 
 
 def celebration_for(mission_key: str) -> str:
-    return CELEBRATIONS[hash(mission_key) % len(CELEBRATIONS)]
+    # hash()는 실행마다 달라짐(PYTHONHASHSEED) → crc32로 결정적 선택
+    return CELEBRATIONS[zlib.crc32(mission_key.encode()) % len(CELEBRATIONS)]

@@ -19,7 +19,7 @@ from app.emotions import pet_state_for
 from app.llm import ollama_client
 from app.prompt.assemble import build_messages
 from app.safety.classify import classify, route
-from app.safety.responses import crisis_l2_response, crisis_l3_response
+from app.safety.responses import crisis_response_for
 
 router = APIRouter(tags=["chat"])
 
@@ -46,9 +46,13 @@ def _latest_emotion(db: sqlite3.Connection, user_id: int) -> tuple[str, int]:
 
 
 def _chat_turns(db: sqlite3.Connection, user_id: int, n: int) -> list[dict]:
+    """최근 대화 N턴 — ⚠️ 위기(crisis) 턴은 user·pet 쌍째로 제외 (안전 불변식:
+    위기 원문·핫라인 고정문구를 LLM 컨텍스트로 재주입하지 않는다)."""
     rows = db.execute(
-        "SELECT role, content_enc FROM messages"
-        " WHERE user_id = ? ORDER BY id DESC LIMIT ?",
+        "SELECT role, content_enc, route FROM messages"
+        " WHERE user_id = ?"
+        " AND COALESCE(route, '') NOT LIKE 'crisis%'"
+        " ORDER BY id DESC LIMIT ?",
         (user_id, n * 2),
     ).fetchall()
     turns: list[dict] = []
@@ -73,12 +77,9 @@ async def chat(
     signal = classify(body.text)
     decision = route(signal)
 
-    safety_payload = None
-    if decision == "crisis_l3":
-        safety_payload = crisis_l3_response(pet_name)
-        reply = safety_payload["message"]
-    elif decision == "crisis_l2":
-        safety_payload = crisis_l2_response(pet_name)
+    context = None
+    safety_payload = crisis_response_for(decision, pet_name)
+    if safety_payload:
         reply = safety_payload["message"]
     else:
         context = ctx.load_context(db, user["id"])
@@ -107,9 +108,10 @@ async def chat(
             expect_banmal=(user["speech_style"] or "반말") == "반말",
         )
 
-    # 저장 (암호화) — 사용자 턴 + 펫 턴
+    # 저장 (암호화) — 사용자 턴 + 펫 턴 (route는 쌍 모두 기록 → 위기쌍 필터 가능)
     db.execute(
-        "INSERT INTO messages (user_id, role, content_enc, signals) VALUES (?, 'user', ?, ?)",
+        "INSERT INTO messages (user_id, role, content_enc, signals, route)"
+        " VALUES (?, 'user', ?, ?, ?)",
         (
             user["id"],
             vault.encrypt(body.text),
@@ -118,16 +120,17 @@ async def chat(
                  "self_criticism": signal.self_criticism, "distortions": signal.distortions},
                 ensure_ascii=False,
             ),
+            decision,
         ),
     )
     db.execute(
-        "INSERT INTO messages (user_id, role, content_enc) VALUES (?, 'pet', ?)",
-        (user["id"], vault.encrypt(reply)),
+        "INSERT INTO messages (user_id, role, content_enc, route) VALUES (?, 'pet', ?, ?)",
+        (user["id"], vault.encrypt(reply), decision),
     )
 
-    # 말투 학습 (위기 턴 제외 — 스타일만)
+    # 말투 학습 (위기 턴 제외 — 스타일만, context는 로드된 경우 재사용)
     if not signal.is_crisis:
-        context = ctx.load_context(db, user["id"])
+        context = context or ctx.load_context(db, user["id"])
         profile = persona_mod.update_profile(context["profile"], body.text)
         ctx.save_context(
             db, user["id"], profile, context["summary"], context["count"]

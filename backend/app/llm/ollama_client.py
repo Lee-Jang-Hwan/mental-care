@@ -104,21 +104,24 @@ async def chat(
     """Ollama 호출 → 후처리. 금칙어/전량 권유/존댓말 혼입 시 재시도, 실패 시 폴백."""
     async with httpx.AsyncClient(timeout=90) as client:
         for attempt in range(2):
-            r = await client.post(
-                f"{settings.OLLAMA_URL}/api/chat",
-                json={
-                    "model": settings.LLM_MODEL,
-                    "messages": messages,
-                    "stream": False,
-                    "keep_alive": _KEEP_ALIVE,
-                    "options": {
-                        "temperature": 0.7 if attempt == 0 else 0.4,
-                        "num_predict": 120,
+            try:
+                r = await client.post(
+                    f"{settings.OLLAMA_URL}/api/chat",
+                    json={
+                        "model": settings.LLM_MODEL,
+                        "messages": messages,
+                        "stream": False,
+                        "keep_alive": _KEEP_ALIVE,
+                        "options": {
+                            "temperature": 0.7 if attempt == 0 else 0.4,
+                            "num_predict": 120,
+                        },
                     },
-                },
-            )
-            r.raise_for_status()
-            raw = r.json()["message"]["content"]
+                )
+                r.raise_for_status()
+                raw = r.json()["message"]["content"]
+            except httpx.HTTPError:
+                continue  # ollama 미기동·타임아웃·5xx → 재시도 후 폴백 (500 금지)
             cleaned = postprocess(raw, pet_name, allow_suggestion, expect_banmal)
             if cleaned:
                 return cleaned

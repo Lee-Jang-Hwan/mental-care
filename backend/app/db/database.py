@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS checkins (
     context_tag   TEXT,                          -- 맥락 태그 (학교/일, 관계, 나 자신...)
     free_text_enc BLOB,                          -- 🔒 자유 한 줄 (암호화)
     signals       TEXT,                          -- 감지신호 JSON (Phase 2: 자기비하/위기)
+    route         TEXT,                          -- normal|correction|crisis_l2|crisis_l3 (히스토리 필터용)
     pet_reply_enc BLOB,                          -- 🔒 펫 응답 (암호화, Phase 3)
     entered_chat  INTEGER DEFAULT 0              -- 대화 진입 여부
 );
@@ -44,6 +45,7 @@ CREATE TABLE IF NOT EXISTS messages (
     role        TEXT NOT NULL CHECK (role IN ('user','pet')),
     content_enc BLOB NOT NULL,                 -- 🔒 대화 내용 (암호화)
     signals     TEXT,                          -- 사용자 턴의 감지신호 JSON
+    route       TEXT,                          -- 위기 턴 필터용 (user·pet 쌍 모두 기록)
     created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 CREATE INDEX IF NOT EXISTS idx_messages_user_time ON messages(user_id, id);
@@ -85,10 +87,20 @@ def get_conn(db_path: Path | None = None) -> sqlite3.Connection:
     return conn
 
 
-# 기존 DB에 컬럼 추가하는 경량 마이그레이션 (이미 있으면 무시)
+# 기존 DB에 컬럼 추가하는 경량 마이그레이션 (duplicate column만 무시 — 그 외 오류는 표면화)
 _MIGRATIONS = [
     "ALTER TABLE users ADD COLUMN pet_species TEXT NOT NULL DEFAULT 'hamster'",
     "ALTER TABLE users ADD COLUMN pet_costume TEXT NOT NULL DEFAULT 'none'",
+    "ALTER TABLE checkins ADD COLUMN route TEXT",
+    "ALTER TABLE messages ADD COLUMN route TEXT",
+]
+
+# 과거 행 보정 (best-effort — signals JSON에서 route 복원, 위기 히스토리 필터가 소급 적용되게)
+_BACKFILLS = [
+    "UPDATE checkins SET route = json_extract(signals, '$.route')"
+    " WHERE route IS NULL AND signals IS NOT NULL",
+    "UPDATE messages SET route = json_extract(signals, '$.route')"
+    " WHERE route IS NULL AND signals IS NOT NULL",
 ]
 
 
@@ -99,8 +111,14 @@ def init_db(db_path: Path | None = None) -> None:
         for stmt in _MIGRATIONS:
             try:
                 conn.execute(stmt)
+            except sqlite3.OperationalError as e:
+                if "duplicate column" not in str(e).lower():
+                    raise  # 진짜 오류는 삼키지 않는다
+        for stmt in _BACKFILLS:
+            try:
+                conn.execute(stmt)
             except sqlite3.OperationalError:
-                pass  # duplicate column = 이미 적용됨
+                pass  # json_extract 미지원 등 — 신규 행부터는 route 직접 기록됨
         conn.commit()
     finally:
         conn.close()

@@ -38,10 +38,17 @@ def load_context(db: sqlite3.Connection, user_id: int) -> dict:
 
 
 def recent_turns(db: sqlite3.Connection, user_id: int, n: int = 3) -> list[dict]:
-    """최근 체크인/펫응답 N개 — 대화 기억으로 프롬프트에 주입."""
+    """최근 체크인/펫응답 N개 — 대화 기억으로 프롬프트에 주입.
+
+    ⚠️ 안전 불변식: 위기(crisis_l2/l3) 턴은 절대 LLM 컨텍스트로 재주입하지 않는다.
+    (원문 위기 텍스트가 우회로로 LLM에 도달하거나, 고정 핫라인 응답을
+    펫이 '말투'로 학습하는 것을 방지)
+    """
     rows = db.execute(
         "SELECT emotion, intensity, free_text_enc, pet_reply_enc, created_at"
-        " FROM checkins WHERE user_id = ? ORDER BY id DESC LIMIT ?",
+        " FROM checkins WHERE user_id = ?"
+        " AND COALESCE(route, '') NOT LIKE 'crisis%'"
+        " ORDER BY id DESC LIMIT ?",
         (user_id, n),
     ).fetchall()
     turns = []

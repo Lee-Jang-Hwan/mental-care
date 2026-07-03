@@ -41,3 +41,12 @@ def crisis_l2_response(pet_name: str = "나") -> dict:
         "hotlines": HOTLINES[:2],
         "follow_up": True,   # 다음날 팔로업 체크인 예약 (Phase 3+)
     }
+
+
+def crisis_response_for(decision: str, pet_name: str = "나") -> dict | None:
+    """라우팅 결정 → 위기 응답 (아니면 None). 체크인·채팅 공용 분기."""
+    if decision == "crisis_l3":
+        return crisis_l3_response(pet_name)
+    if decision == "crisis_l2":
+        return crisis_l2_response(pet_name)
+    return None

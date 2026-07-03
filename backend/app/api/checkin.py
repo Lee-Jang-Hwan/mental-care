@@ -22,7 +22,7 @@ from app.emotions import EMOTIONS, coords_for, pet_state_for
 from app.llm import ollama_client
 from app.prompt.assemble import build_messages
 from app.safety.classify import classify, route
-from app.safety.responses import crisis_l2_response, crisis_l3_response
+from app.safety.responses import crisis_response_for
 
 router = APIRouter(prefix="/checkin", tags=["checkin"])
 
@@ -55,16 +55,12 @@ async def create_checkin(
     signal = classify(body.free_text or "")
     decision = route(signal)
 
-    # ② 분기
-    safety_payload = None
-    if decision == "crisis_l3":
-        safety_payload = crisis_l3_response(pet_name)
-        pet_reply = safety_payload["message"]
-    elif decision == "crisis_l2":
-        safety_payload = crisis_l2_response(pet_name)
+    # ② 분기 (맥락은 요청당 1회만 로드)
+    context = ctx.load_context(db, user["id"])
+    safety_payload = crisis_response_for(decision, pet_name)
+    if safety_payload:
         pet_reply = safety_payload["message"]
     else:
-        context = ctx.load_context(db, user["id"])
         messages = build_messages(
             pet_name=pet_name,
             nickname=user["nickname"] or "너",
@@ -94,8 +90,8 @@ async def create_checkin(
     valence, arousal = coords_for(emotion)
     cur = db.execute(
         "INSERT INTO checkins (user_id, emotion, valence, arousal, intensity,"
-        " context_tag, free_text_enc, signals, pet_reply_enc, entered_chat)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        " context_tag, free_text_enc, signals, route, pet_reply_enc, entered_chat)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             user["id"], emotion, valence, arousal, body.intensity,
             body.context_tag,
@@ -107,14 +103,14 @@ async def create_checkin(
                 "distortions": signal.distortions,
                 "flags": signal.flags,
             }, ensure_ascii=False),
+            decision,
             vault.encrypt(pet_reply),
             0,
         ),
     )
     checkin_id = cur.lastrowid
 
-    # ④ 맥락 갱신 — 말투 학습(스타일만) + 요약 + 교정수위
-    context = ctx.load_context(db, user["id"])
+    # ④ 맥락 갱신 — 말투 학습(스타일만) + 요약 + 교정수위 (①에서 로드한 context 재사용)
     profile = context["profile"]
     if body.free_text and not signal.is_crisis:
         profile = persona_mod.update_profile(profile, body.free_text)
@@ -158,6 +154,7 @@ def history(
             "id": r["id"],
             "created_at": r["created_at"],
             "emotion": r["emotion"],
+            "quadrant": EMOTIONS.get(r["emotion"], EMOTIONS["그냥그럼"])[0],
             "valence": r["valence"],
             "arousal": r["arousal"],
             "intensity": r["intensity"],

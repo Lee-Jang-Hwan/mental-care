@@ -166,3 +166,61 @@ def test_pet_costume_update():
     assert r.json()["pet_costume"] == "straw_hat"
     assert client.get("/pet", headers=h).json()["pet_costume"] == "straw_hat"
     assert client.patch("/auth/me", json={"pet_costume": "cape"}, headers=h).status_code == 422
+
+
+def test_crisis_turns_never_reinjected_into_llm_context(mock_llm):
+    """🔴 안전 불변식: 과거 위기 턴(원문+핫라인 응답)은 LLM 컨텍스트에 재주입되지 않는다."""
+    r = client.post(
+        "/auth/signup",
+        json={"username": "safetyhist", "password": "supersecret1", "pet_name": "솜"},
+    )
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+    # ① 채팅에서 위기 발화 → 안전 라우팅 (LLM 미경유)
+    crisis_text = "그냥 다 사라지고 싶다"
+    r = client.post("/chat", json={"text": crisis_text}, headers=h)
+    assert r.json()["route"] == "crisis_l2"
+
+    # ② 다음 일반 채팅 → 프롬프트 어디에도 위기 원문·핫라인 문구가 없어야 함
+    client.post("/chat", json={"text": "오늘 날씨 좋더라"}, headers=h)
+    joined = " ".join(m["content"] for m in mock_llm.last_messages)
+    assert crisis_text not in joined, "위기 원문이 LLM 컨텍스트로 재주입됨"
+    assert "109" not in joined, "핫라인 고정문구가 LLM 컨텍스트로 재주입됨"
+
+    # ③ 체크인 경로도 동일 검증
+    client.post(
+        "/checkin",
+        json={"emotion": "우울", "intensity": 5, "free_text": "정말 다 사라지고 싶어"},
+        headers=h,
+    )
+    client.post(
+        "/checkin",
+        json={"emotion": "잔잔", "intensity": 2, "free_text": "오늘은 좀 나았음"},
+        headers=h,
+    )
+    joined = " ".join(m["content"] for m in mock_llm.last_messages)
+    assert "사라지고 싶어" not in joined
+    assert "109" not in joined
+
+    # ④ 단, 사용자에게 보이는 히스토리에는 남아 있어야 함 (기록 보존)
+    hist = client.get("/chat/history", headers=h).json()
+    assert any(crisis_text in m["content"] for m in hist)
+
+
+def test_ollama_failure_returns_fallback(monkeypatch):
+    """Ollama 미기동/오류 시 500이 아니라 폴백 문구."""
+    import asyncio
+
+    from app.config import settings as cfg
+    from app.llm import ollama_client as oc
+
+    monkeypatch.undo()  # autouse mock_llm이 바꿔둔 chat을 원본으로 복원
+    monkeypatch.setattr(cfg, "OLLAMA_URL", "http://127.0.0.1:9")  # 연결 불가 포트
+    reply = asyncio.run(oc.chat([{"role": "user", "content": "hi"}], "몽글"))
+    assert reply == oc.FALLBACK_REPLY
+
+
+def test_celebration_deterministic():
+    from app.missions import celebration_for
+
+    assert celebration_for("nl1") == celebration_for("nl1")
