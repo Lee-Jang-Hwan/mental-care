@@ -11,8 +11,18 @@ import {
 } from "react-native";
 import PetAvatar from "../components/PetAvatar";
 import { api } from "../lib/api";
+import { cancelReminder, getReminderHour, scheduleDaily } from "../lib/notifications";
 import { SPECIES, Species } from "../lib/pets";
 import { colors, radius, shadow } from "../lib/theme";
+
+// 알림 시간 선택지 (설계: 저녁 기본)
+const REMINDER_HOURS = [
+  { hour: 8, label: "아침 8시" },
+  { hour: 12, label: "낮 12시" },
+  { hour: 19, label: "저녁 7시" },
+  { hour: 21, label: "밤 9시" },
+  { hour: 22, label: "밤 10시" },
+];
 
 export default function PetSettingsScreen({
   onDone,
@@ -28,6 +38,8 @@ export default function PetSettingsScreen({
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reminderHour, setReminderHour] = useState<number | null>(null);
+  const [reminderMsg, setReminderMsg] = useState<string | null>(null);
 
   useEffect(() => {
     api
@@ -40,7 +52,25 @@ export default function PetSettingsScreen({
         setLoaded(true);
       })
       .catch((e: Error) => setError(e.message));
+    getReminderHour().then(setReminderHour).catch(() => {});
   }, []);
+
+  const setReminder = async (hour: number | null) => {
+    setReminderMsg(null);
+    if (hour === null) {
+      await cancelReminder();
+      setReminderHour(null);
+      setReminderMsg("알림을 껐어요");
+      return;
+    }
+    const ok = await scheduleDaily(hour, petName.trim() || "펫");
+    if (ok) {
+      setReminderHour(hour);
+      setReminderMsg(`매일 ${hour}시에 ${petName.trim() || "펫"}가 살짝 부를게요`);
+    } else {
+      setReminderMsg("알림 권한이 필요해요 — 폰 설정에서 허용해주세요");
+    }
+  };
 
   const save = async () => {
     if (busy) return;
@@ -132,6 +162,28 @@ export default function PetSettingsScreen({
         ))}
       </View>
 
+      <Text style={s.label}>체크인 알림 — {petName.trim() || "펫"}가 기다리는 시간</Text>
+      <View style={s.reminderRow}>
+        <Pressable
+          style={[s.reminderChip, reminderHour === null && s.reminderChipOn]}
+          onPress={() => setReminder(null)}
+        >
+          <Text style={[s.reminderText, reminderHour === null && s.reminderTextOn]}>끔</Text>
+        </Pressable>
+        {REMINDER_HOURS.map((r) => (
+          <Pressable
+            key={r.hour}
+            style={[s.reminderChip, reminderHour === r.hour && s.reminderChipOn]}
+            onPress={() => setReminder(r.hour)}
+          >
+            <Text style={[s.reminderText, reminderHour === r.hour && s.reminderTextOn]}>
+              {r.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {reminderMsg && <Text style={s.reminderMsg}>{reminderMsg}</Text>}
+
       <Pressable style={s.primaryBtn} onPress={save} disabled={busy}>
         <Text style={s.primaryBtnText}>{busy ? "저장 중..." : "저장하기"}</Text>
       </Pressable>
@@ -191,6 +243,19 @@ const s = StyleSheet.create({
   toggleOn: { borderColor: colors.primary, backgroundColor: colors.chip },
   toggleText: { color: colors.subtext, fontSize: 14 },
   toggleTextOn: { color: colors.text, fontWeight: "700" },
+  reminderRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  reminderChip: {
+    backgroundColor: colors.card,
+    borderRadius: radius.chip,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+  },
+  reminderChipOn: { backgroundColor: colors.chipSelected, borderColor: colors.chipSelected },
+  reminderText: { fontSize: 13, color: colors.subtext, fontWeight: "600" },
+  reminderTextOn: { color: colors.primaryText },
+  reminderMsg: { fontSize: 12, color: colors.subtext, marginTop: 2 },
   primaryBtn: {
     backgroundColor: colors.primary,
     borderRadius: radius.card,
