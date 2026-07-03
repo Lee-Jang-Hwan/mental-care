@@ -8,19 +8,17 @@ import { ErrorView, LoadingView } from "./components/StatusViews";
 import { ApiError, CheckinResponse, SafetyPayload, api, restoreToken, setToken } from "./lib/api";
 import AuthScreen from "./screens/AuthScreen";
 import CheckinScreen from "./screens/CheckinScreen";
-import ChatScreen from "./screens/ChatScreen";
 import HomeScreen from "./screens/HomeScreen";
 import PetSettingsScreen from "./screens/PetSettingsScreen";
 import CalendarScreen from "./screens/CalendarScreen";
 
-type Screen = "auth" | "home" | "checkin" | "chat" | "trend" | "settings";
+type Screen = "auth" | "home" | "checkin" | "trend" | "settings";
 
 export default function App() {
   const [booting, setBooting] = useState(true);
   const [bootError, setBootError] = useState<string | null>(null);
   const [screen, setScreen] = useState<Screen>("auth");
   const [petName, setPetName] = useState("토리");
-  const [petSpecies, setPetSpecies] = useState("hamster");
   const [speech, setSpeech] = useState<{ text: string; safety: SafetyPayload | null } | null>(null);
 
   // 앱 시작 시 저장된 토큰으로 자동 로그인
@@ -31,7 +29,6 @@ export default function App() {
       try {
         const me = await api.me();
         setPetName(me.pet_name ?? "토리");
-        setPetSpecies(me.pet_species ?? "hamster");
         setScreen("home");
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) {
@@ -54,7 +51,6 @@ export default function App() {
     try {
       const me = await api.me();
       setPetName(me.pet_name ?? "토리");
-      setPetSpecies(me.pet_species ?? "hamster");
     } catch {}
     setScreen("home");
   };
@@ -94,7 +90,6 @@ export default function App() {
         <HomeScreen
           speech={speech}
           onCheckin={() => setScreen("checkin")}
-          onChat={() => setScreen("chat")}
           onTrend={() => setScreen("trend")}
           onSettings={() => setScreen("settings")}
         />
@@ -115,13 +110,6 @@ export default function App() {
         <CheckinScreen
           petName={petName}
           onDone={handleCheckinDone}
-          onBack={() => setScreen("home")}
-        />
-      )}
-      {screen === "chat" && (
-        <ChatScreen
-          petName={petName}
-          petSpecies={petSpecies}
           onBack={() => setScreen("home")}
         />
       )}

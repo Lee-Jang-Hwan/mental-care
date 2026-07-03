@@ -11,6 +11,7 @@ import {
   Text,
   View,
 } from "react-native";
+import ChatOverlay from "../components/ChatOverlay";
 import ForestScene from "../components/ForestScene";
 import PetAvatar from "../components/PetAvatar";
 import SafetyCard from "../components/SafetyCard";
@@ -20,7 +21,6 @@ import { colors, radius, shadow, timeTheme } from "../lib/theme";
 
 interface Props {
   onCheckin: () => void;
-  onChat: () => void;
   onTrend: () => void;
   onSettings: () => void;
   speech?: { text: string; safety: SafetyPayload | null } | null;
@@ -34,10 +34,11 @@ const STATE_COMMENT: Record<string, string> = {
   neutral: "무던하게 숲을 거니는 중",
 };
 
-export default function HomeScreen({ onCheckin, onChat, onTrend, onSettings, speech }: Props) {
+export default function HomeScreen({ onCheckin, onTrend, onSettings, speech }: Props) {
   const [home, setHome] = useState<PetHome | null>(null);
   const [mission, setMission] = useState<Mission | null>(null);
   const [missionOpen, setMissionOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [missionBusy, setMissionBusy] = useState(false);
   const [speechVisible, setSpeechVisible] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +84,8 @@ export default function HomeScreen({ onCheckin, onChat, onTrend, onSettings, spe
     <View style={{ flex: 1 }}>
       <ForestScene t={t} />
 
-      {/* 상단: 인사말 필 (하늘 위 가독성용 반투명) */}
+      {/* 상단: 인사말 필 (하늘 위 가독성용 반투명) — 채팅 중엔 숨김 */}
+      {!chatOpen && (
       <View style={s.greetingWrap}>
         <View style={s.greetingPill}>
           <Text style={s.greeting}>
@@ -96,13 +98,15 @@ export default function HomeScreen({ onCheckin, onChat, onTrend, onSettings, spe
           </Text>
         </View>
       </View>
+      )}
 
-      {/* 왼쪽 세로 아이콘 */}
+      {/* 왼쪽 세로 아이콘 — 채팅 중엔 숨김 */}
+      {!chatOpen && (
       <View style={s.leftRail}>
         <Pressable style={s.iconBtn} onPress={onTrend} hitSlop={6}>
           <Text style={s.icon}>🌤️</Text>
         </Pressable>
-        <Pressable style={s.iconBtn} onPress={onChat} hitSlop={6}>
+        <Pressable style={s.iconBtn} onPress={() => setChatOpen(true)} hitSlop={6}>
           <Text style={s.icon}>💬</Text>
         </Pressable>
         <Pressable style={s.iconBtn} onPress={() => setMissionOpen(true)} hitSlop={6}>
@@ -113,9 +117,10 @@ export default function HomeScreen({ onCheckin, onChat, onTrend, onSettings, spe
           <Text style={s.icon}>⚙️</Text>
         </Pressable>
       </View>
+      )}
 
       {/* 펫 말풍선 (체크인 응답) — 탭하면 닫힘 */}
-      {speech && speechVisible && (
+      {!chatOpen && speech && speechVisible && (
         <Pressable style={s.speechWrap} onPress={() => setSpeechVisible(false)}>
           <View style={s.speechBubble}>
             <Text style={s.speechText}>{speech.text}</Text>
@@ -140,12 +145,19 @@ export default function HomeScreen({ onCheckin, onChat, onTrend, onSettings, spe
         </View>
       </View>
 
-      {/* 하단 CTA */}
+      {/* 하단 CTA — 채팅 중엔 숨김 */}
+      {!chatOpen && (
       <Pressable style={s.cta} onPress={onCheckin}>
         <Text style={s.ctaText}>
           {home.checked_in_today ? "오늘 마음 더 남기기" : "오늘 하루 어땠어?"}
         </Text>
       </Pressable>
+      )}
+
+      {/* 대화 오버레이 — 숲과 펫이 뒤로 비침 */}
+      {chatOpen && (
+        <ChatOverlay petName={home.pet_name} onClose={() => setChatOpen(false)} />
+      )}
 
       {/* 미션 팝업 */}
       <Modal visible={missionOpen} transparent animationType="fade" onRequestClose={() => setMissionOpen(false)}>

@@ -1,7 +1,6 @@
 /**
- * 펫과의 대화 — 숲 속에서 나누는 말풍선 채팅.
- * 배경 = 시간대별 숲(홈과 같은 공간감), 말풍선·입력창 = 불투명(가독성).
- * 키보드: SDK 54 edge-to-edge에서는 Android도 KAV padding이 필요 (입력창 가림 방지).
+ * 홈 위 대화 오버레이 — 숲과 펫이 뒤로 살짝 비치는 채팅 (무디 스타일).
+ * 말풍선·입력창은 '살짝 비치는 불투명'(~88%), 배경엔 옅은 스크림.
  */
 import { useEffect, useRef, useState } from "react";
 import {
@@ -14,11 +13,9 @@ import {
   TextInput,
   View,
 } from "react-native";
-import ForestScene from "../components/ForestScene";
-import PetSprite from "../components/PetSprite";
-import SafetyCard from "../components/SafetyCard";
 import { api, SafetyPayload } from "../lib/api";
-import { colors, radius, shadow, timeTheme } from "../lib/theme";
+import { colors, radius, shadow } from "../lib/theme";
+import SafetyCard from "./SafetyCard";
 
 interface Bubble {
   role: "user" | "pet";
@@ -26,21 +23,18 @@ interface Bubble {
   safety?: SafetyPayload | null;
 }
 
-export default function ChatScreen({
+export default function ChatOverlay({
   petName,
-  petSpecies,
-  onBack,
+  onClose,
 }: {
   petName: string;
-  petSpecies: string;
-  onBack: () => void;
+  onClose: () => void;
 }) {
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false); // 더블탭 가드 (state는 같은 프레임 내 stale)
+  const busyRef = useRef(false); // 더블탭 가드
   const scrollRef = useRef<ScrollView>(null);
-  const t = timeTheme();
 
   useEffect(() => {
     api
@@ -62,7 +56,7 @@ export default function ChatScreen({
         ...b,
         { role: "pet", content: res.reply, safety: res.safety },
       ]);
-    } catch (e) {
+    } catch {
       setBubbles((b) => [
         ...b,
         { role: "pet", content: "앗, 잠깐 연결이 흔들렸어. 다시 말해줄래?" },
@@ -74,22 +68,16 @@ export default function ChatScreen({
   };
 
   return (
-    <View style={{ flex: 1 }}>
-      <ForestScene t={t} />
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior="padding" // edge-to-edge(SDK 54)에선 Android도 padding 필요
-      >
-        {/* 헤더 — 반투명 필 (숲 위 가독성) */}
+    <View style={StyleSheet.absoluteFill}>
+      {/* 옅은 스크림 — 숲·펫이 은은하게 비치는 정도 */}
+      <View style={s.scrim} />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        {/* 헤더 */}
         <View style={s.header}>
-          <Pressable onPress={onBack} hitSlop={12} style={s.headerPill}>
-            <Text style={s.back}>‹ 홈</Text>
+          <Text style={s.title}>{petName}와의 대화 🌿</Text>
+          <Pressable onPress={onClose} hitSlop={12} style={s.closeBtn}>
+            <Text style={s.closeText}>✕</Text>
           </Pressable>
-          <View style={[s.headerPill, s.titleRow]}>
-            <PetSprite species={petSpecies} quadrant="positive_low" size={22} />
-            <Text style={s.title}>{petName}</Text>
-          </View>
-          <View style={{ width: 58 }} />
         </View>
 
         <ScrollView
@@ -101,15 +89,13 @@ export default function ChatScreen({
           {bubbles.length === 0 && (
             <View style={s.emptyPill}>
               <Text style={s.empty}>
-                {petName}가 숲에서 기다리고 있어요.{"\n"}아무 말이나 편하게 걸어보세요 🌿
+                {petName}가 듣고 있어요.{"\n"}아무 말이나 편하게 걸어보세요 🌿
               </Text>
             </View>
           )}
           {bubbles.map((b, i) => (
             <View key={i} style={{ gap: 10 }}>
-              <View
-                style={[s.bubble, b.role === "user" ? s.userBubble : s.petBubble]}
-              >
+              <View style={[s.bubble, b.role === "user" ? s.userBubble : s.petBubble]}>
                 <Text style={s.bubbleText}>{b.content}</Text>
               </View>
               {b.safety && <SafetyCard safety={b.safety} />}
@@ -123,7 +109,7 @@ export default function ChatScreen({
           )}
         </ScrollView>
 
-        {/* 입력창 — 불투명 (키보드 위로 따라 올라옴) */}
+        {/* 입력창 — 살짝 비치는 불투명 (자판 위로 따라 올라옴) */}
         <View style={s.inputRow}>
           <TextInput
             style={s.input}
@@ -144,28 +130,43 @@ export default function ChatScreen({
 }
 
 const s = StyleSheet.create({
+  scrim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "#FAF6EE55", // 숲이 은은하게 비침
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingTop: 58,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
+    paddingHorizontal: 18,
+    paddingBottom: 8,
   },
-  headerPill: {
-    backgroundColor: "#ffffffe6",
+  title: {
+    fontSize: 15.5,
+    fontWeight: "700",
+    color: colors.text,
+    backgroundColor: "#FFFFFFDD",
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 8,
+    overflow: "hidden",
     ...shadow,
   },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 7 },
-  back: { fontSize: 15, color: colors.text, fontWeight: "600" },
-  title: { fontSize: 15.5, fontWeight: "700", color: colors.text },
+  closeBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "#FFFFFFDD",
+    alignItems: "center",
+    justifyContent: "center",
+    ...shadow,
+  },
+  closeText: { fontSize: 16, color: colors.subtext, fontWeight: "700" },
   list: { padding: 18, gap: 10, paddingBottom: 24 },
   emptyPill: {
     alignSelf: "center",
-    backgroundColor: "#ffffffe6",
+    backgroundColor: "#FFFFFFDD",
     borderRadius: radius.card,
     paddingHorizontal: 20,
     paddingVertical: 16,
@@ -182,12 +183,12 @@ const s = StyleSheet.create({
   },
   userBubble: {
     alignSelf: "flex-end",
-    backgroundColor: "#F2E3C2", // 불투명
+    backgroundColor: "#F2E3C2E0", // 살짝 비치는 불투명 (~88%)
     borderBottomRightRadius: 6,
   },
   petBubble: {
     alignSelf: "flex-start",
-    backgroundColor: "#FFFFFF", // 불투명
+    backgroundColor: "#FFFFFFE0", // 살짝 비치는 불투명 (~88%)
     borderBottomLeftRadius: 6,
   },
   bubbleText: { fontSize: 15, lineHeight: 22, color: colors.text },
@@ -200,14 +201,14 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 10,
     paddingBottom: 26,
-    backgroundColor: "#FFFFFF", // 불투명 바 — 숲 위에서도 또렷하게
+    backgroundColor: "#FFFFFFD9", // 살짝 비치는 불투명
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     ...shadow,
   },
   input: {
     flex: 1,
-    backgroundColor: colors.bg,
+    backgroundColor: "#FAF6EEE8",
     borderRadius: radius.card,
     paddingHorizontal: 16,
     paddingVertical: 11,
