@@ -29,6 +29,40 @@ export const colors = {
 
 export const radius = { card: 22, chip: 18, bubble: 20, input: 14 };
 
+/** 시간대별 분위기 — 배경 톤과 인사말이 하루의 리듬을 따라간다. */
+export function timeTheme(hour = new Date().getHours()) {
+  if (hour >= 5 && hour < 11) {
+    return {
+      bg: "#FBF7EC",
+      tint: "#F6E9C9",
+      greeting: "좋은 아침이야",
+      emoji: "☀️",
+    };
+  }
+  if (hour >= 11 && hour < 17) {
+    return {
+      bg: "#FAF5E8",
+      tint: "#F3E7CD",
+      greeting: "오후도 잘 보내고 있어?",
+      emoji: "🌤️",
+    };
+  }
+  if (hour >= 17 && hour < 21) {
+    return {
+      bg: "#F9F0E4",
+      tint: "#F4DFC4",
+      greeting: "오늘도 무사히 저녁이네",
+      emoji: "🌇",
+    };
+  }
+  return {
+    bg: "#F0EDF3",
+    tint: "#E2DCEA",
+    greeting: "포근한 밤이야",
+    emoji: "🌙",
+  };
+}
+
 export const shadow = {
   shadowColor: "#8a7a5c",
   shadowOpacity: 0.08,
