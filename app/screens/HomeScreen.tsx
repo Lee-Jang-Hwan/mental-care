@@ -104,6 +104,7 @@ export default function HomeScreen({ onCheckin, onChat, onTrend, onSettings, spe
           intensity={st.intensity}
           size={84}
           bg={st.color + "3d"}
+          wander
         />
         <Text style={s.petName}>{home.pet_name}</Text>
         <Text style={s.stateComment}>{STATE_COMMENT[st.quadrant]}</Text>

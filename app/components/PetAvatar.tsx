@@ -2,8 +2,11 @@
  * 살아있는 펫 아바타 — 감정 사분면에 따라 행동이 달라진다.
  *  bounce(통통) / sway(살랑) / tremble(파르르) / droop(축 처짐+느린 숨) / breathe(숨쉬기)
  * 강도(1~5)가 클수록 움직임이 커진다.
+ *
+ * wander=true면 공간 안을 천천히 돌아다니고, 가끔 혼잣말을 한다 —
+ * 홈이 '펫이 사는 공간'이 되게 하는 핵심.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { QUADRANT_BEHAVIOR, speciesEmoji } from "../lib/pets";
 
@@ -13,7 +16,37 @@ interface Props {
   intensity?: number;
   size?: number;      // 이모지 폰트 크기
   bg?: string;        // 원형 배경색
+  wander?: boolean;   // 공간 안 자유 산책
 }
+
+// 사분면별 산책 성격: 이동 범위(px)·속도·혼잣말
+const WANDER_PROFILE: Record<
+  string,
+  { rangeX: number; rangeY: number; duration: [number, number]; rest: [number, number]; murmurs: string[] }
+> = {
+  positive_high: {
+    rangeX: 85, rangeY: 26, duration: [1300, 2200], rest: [800, 2500],
+    murmurs: ["오늘 최고야!", "노래 부르고 싶다~", "헤헤", "뛰어다니기 좋은 날!"],
+  },
+  positive_low: {
+    rangeX: 55, rangeY: 16, duration: [3200, 5000], rest: [2500, 6000],
+    murmurs: ["나른하다~", "여기 참 좋다", "쉬엄쉬엄 하자~", "음~ 평화롭다"],
+  },
+  negative_high: {
+    rangeX: 35, rangeY: 12, duration: [900, 1500], rest: [1500, 3500],
+    murmurs: ["후우, 같이 숨 쉬자", "옆에 있을게", "괜찮아, 천천히"],
+  },
+  negative_low: {
+    rangeX: 14, rangeY: 6, duration: [4500, 6500], rest: [5000, 9000],
+    murmurs: ["…곁에 있어", "포근하게 있자", "천천히 해도 돼", "오늘은 쉬어가자"],
+  },
+  neutral: {
+    rangeX: 60, rangeY: 18, duration: [2500, 4000], rest: [2000, 5000],
+    murmurs: ["음~", "뭐하지", "하암…", "심심한데 재밌다"],
+  },
+};
+
+const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
 export default function PetAvatar({
   species,
@@ -21,13 +54,18 @@ export default function PetAvatar({
   intensity = 3,
   size = 72,
   bg = "#f0e8d8",
+  wander = false,
 }: Props) {
   const behavior = QUADRANT_BEHAVIOR[quadrant] ?? QUADRANT_BEHAVIOR.neutral;
   const translateY = useRef(new Animated.Value(0)).current;
   const translateX = useRef(new Animated.Value(0)).current;
   const rotate = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(1)).current;
+  const wanderPos = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const facing = useRef(new Animated.Value(1)).current; // 이동 방향으로 몸 뒤집기
+  const [murmur, setMurmur] = useState<string | null>(null);
 
+  // ── 상태별 제자리 행동 (기존) ──────────────────────────
   useEffect(() => {
     const k = 0.6 + intensity * 0.2; // 강도 → 움직임 크기 배율
     translateY.setValue(0);
@@ -89,6 +127,62 @@ export default function PetAvatar({
     return () => anim.stop();
   }, [behavior.motion, intensity, rotate, scale, translateX, translateY]);
 
+  // ── 자유 산책 (wander) ─────────────────────────────────
+  useEffect(() => {
+    if (!wander) return;
+    const profile = WANDER_PROFILE[quadrant] ?? WANDER_PROFILE.neutral;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const step = () => {
+      if (!alive) return;
+      const targetX = rand(-profile.rangeX, profile.rangeX);
+      const targetY = rand(-profile.rangeY, profile.rangeY);
+      // 이동 방향으로 몸 방향 전환
+      // @ts-expect-error 내부 값 읽기 (표시용, 정확도 불필요)
+      const currentX: number = wanderPos.x.__getValue?.() ?? 0;
+      Animated.timing(facing, {
+        toValue: targetX >= currentX ? 1 : -1,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+      Animated.timing(wanderPos, {
+        toValue: { x: targetX, y: targetY },
+        duration: rand(...profile.duration),
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished && alive) timer = setTimeout(step, rand(...profile.rest));
+      });
+    };
+    timer = setTimeout(step, rand(500, 1500));
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      wanderPos.stopAnimation();
+    };
+  }, [wander, quadrant, wanderPos, facing]);
+
+  // ── 혼잣말 (wander 시 가끔) ────────────────────────────
+  useEffect(() => {
+    if (!wander) return;
+    const profile = WANDER_PROFILE[quadrant] ?? WANDER_PROFILE.neutral;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const speak = () => {
+      if (!alive) return;
+      setMurmur(profile.murmurs[Math.floor(Math.random() * profile.murmurs.length)]);
+      setTimeout(() => alive && setMurmur(null), 3200);
+      timer = setTimeout(speak, rand(9000, 18000));
+    };
+    timer = setTimeout(speak, rand(4000, 8000));
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [wander, quadrant]);
+
   const spin = rotate.interpolate({
     inputRange: [-1, 1],
     outputRange: ["-5deg", "5deg"],
@@ -96,21 +190,55 @@ export default function PetAvatar({
   const circle = size * 2.1;
 
   return (
-    <View style={[s.wrap, { width: circle, height: circle, borderRadius: circle / 2, backgroundColor: bg }]}>
-      <Animated.Text
-        style={{
-          fontSize: size,
-          transform: [{ translateY }, { translateX }, { rotate: spin }, { scale }],
-        }}
-      >
-        {speciesEmoji(species)}
-      </Animated.Text>
-      <Text style={[s.accessory, { fontSize: size * 0.34 }]}>{behavior.accessory}</Text>
-    </View>
+    <Animated.View
+      style={
+        wander && {
+          transform: [{ translateX: wanderPos.x }, { translateY: wanderPos.y }],
+        }
+      }
+    >
+      {murmur && (
+        <View style={s.murmurBubble}>
+          <Text style={s.murmurText}>{murmur}</Text>
+        </View>
+      )}
+      <View style={[s.wrap, { width: circle, height: circle, borderRadius: circle / 2, backgroundColor: bg }]}>
+        <Animated.Text
+          style={{
+            fontSize: size,
+            transform: [
+              { translateY },
+              { translateX },
+              { rotate: spin },
+              { scale },
+              { scaleX: facing },
+            ],
+          }}
+        >
+          {speciesEmoji(species)}
+        </Animated.Text>
+        <Text style={[s.accessory, { fontSize: size * 0.34 }]}>{behavior.accessory}</Text>
+      </View>
+    </Animated.View>
   );
 }
 
 const s = StyleSheet.create({
   wrap: { alignItems: "center", justifyContent: "center" },
   accessory: { position: "absolute", top: "16%", right: "14%" },
+  murmurBubble: {
+    position: "absolute",
+    top: -26,
+    alignSelf: "center",
+    backgroundColor: "#ffffffee",
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    zIndex: 2,
+    shadowColor: "#8a7a5c",
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  murmurText: { fontSize: 12, color: "#6b6259" },
 });
