@@ -11,7 +11,12 @@ import {
 } from "react-native";
 import PetAvatar from "../components/PetAvatar";
 import { api } from "../lib/api";
-import { cancelReminder, getReminderHour, scheduleDaily } from "../lib/notifications";
+import {
+  cancelReminder,
+  getReminderHour,
+  scheduleDaily,
+  sendTestNotification,
+} from "../lib/notifications";
 import { SPECIES, Species } from "../lib/pets";
 import { colors, radius, shadow } from "../lib/theme";
 
@@ -183,6 +188,17 @@ export default function PetSettingsScreen({
         ))}
       </View>
       {reminderMsg && <Text style={s.reminderMsg}>{reminderMsg}</Text>}
+      <Pressable
+        style={s.testBtn}
+        onPress={async () => {
+          const ok = await sendTestNotification(petName.trim() || "펫");
+          setReminderMsg(
+            ok ? "5초 뒤에 테스트 알림이 올 거예요 — 홈 화면으로 나가보세요!" : "알림 권한이 필요해요 — 폰 설정에서 허용해주세요",
+          );
+        }}
+      >
+        <Text style={s.testBtnText}>🔔 알림 테스트 (5초 뒤)</Text>
+      </Pressable>
 
       <Pressable style={s.primaryBtn} onPress={save} disabled={busy}>
         <Text style={s.primaryBtnText}>{busy ? "저장 중..." : "저장하기"}</Text>
@@ -256,6 +272,16 @@ const s = StyleSheet.create({
   reminderText: { fontSize: 13, color: colors.subtext, fontWeight: "600" },
   reminderTextOn: { color: colors.primaryText },
   reminderMsg: { fontSize: 12, color: colors.subtext, marginTop: 2 },
+  testBtn: {
+    backgroundColor: colors.card,
+    borderRadius: radius.input,
+    borderWidth: 1,
+    borderColor: colors.line,
+    paddingVertical: 11,
+    alignItems: "center",
+    marginTop: 4,
+  },
+  testBtnText: { fontSize: 13, color: colors.text, fontWeight: "600" },
   primaryBtn: {
     backgroundColor: colors.primary,
     borderRadius: radius.card,

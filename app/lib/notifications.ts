@@ -4,7 +4,12 @@
  * 로컬 알림만 사용 — 서버 푸시 없음 (감정 데이터·습관이 기기 밖으로 안 나감).
  */
 import * as Notifications from "expo-notifications";
-import { Platform } from "react-native";
+import { LogBox, Platform } from "react-native";
+
+// Expo Go(Android)는 expo-notifications를 import만 해도 "원격 푸시 제거됨" 경고를
+// 콘솔 에러로 띄운다. 우리는 원격 푸시를 쓰지 않고 로컬 알림만 쓰므로 해당 없음.
+// (정식 dev build/APK로 전환하면 이 경고 자체가 사라짐 — 그때 이 줄 제거)
+LogBox.ignoreLogs(["expo-notifications: Android Push notifications"]);
 
 // 앱이 켜져 있을 때도 배너로 보여주기
 Notifications.setNotificationHandler({
@@ -65,6 +70,24 @@ export async function scheduleDaily(hour: number, petName: string): Promise<bool
 
 export async function cancelReminder(): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync();
+}
+
+/** 5초 뒤 일회성 테스트 알림 — 로컬 알림 동작 확인용. */
+export async function sendTestNotification(petName: string): Promise<boolean> {
+  if (!(await requestPermission())) return false;
+  await ensureChannel();
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: `${petName}의 알림 테스트`,
+      body: "이게 보이면 알림이 잘 작동하는 거야! 🎉",
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+      seconds: 5,
+      channelId: Platform.OS === "android" ? "checkin-reminder" : undefined,
+    },
+  });
+  return true;
 }
 
 /** 현재 예약된 리마인더 시간 (없으면 null). */
