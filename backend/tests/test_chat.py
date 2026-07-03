@@ -19,7 +19,7 @@ TOKEN = None
 
 @pytest.fixture(autouse=True)
 def mock_llm(monkeypatch):
-    async def fake_chat(messages, pet_name):
+    async def fake_chat(messages, pet_name, **kw):
         fake_chat.last_messages = messages
         return "응 나 여기 있어!"
     fake_chat.last_messages = None

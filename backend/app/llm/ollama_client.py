@@ -14,11 +14,32 @@ from app.config import settings
 _FORBIDDEN = re.compile(r"(AI|에이아이|인공\s*지능|언어\s*모델|챗봇|프로그램이라)", re.IGNORECASE)
 _MAX_SENTENCES = 3
 
+# 권유·조언 문장 감지 (도그푸딩 피드백: "대화가 아닌 자꾸 권유를 함")
+_SUGGESTION = re.compile(
+    r"어떨까|어떨지|어때\s*[?~!.]|어때요|해\s*보(는|면|자|길|세요|심)|해\s*볼|해봐|추천|"
+    r"하는\s*게\s*좋|[으이]?면\s*좋(을|겠)|필요해\s*보여|만\s*해요|것도\s*좋|도움이\s*[될돼]"
+)
+
+# 존댓말 어미 (반말 설정 사용자에게 혼입되면 재생성)
+_POLITE_ENDING = re.compile(r"(요|니다|세요|십니까)\s*[.!?~ㅎㅋ)]*$")
+# 사용자가 조언을 '요청'했는지 (이때만 권유 허용)
+ASK_FOR_ADVICE = re.compile(r"어떻게|어떡|어쩌지|뭐\s*하지|뭐\s*할까|뭘까|추천|알려\s*줘|도와\s*줘|방법|팁\s*좀")
+
 FALLBACK_REPLY = "응, 듣고 있어. 오늘 하루 얘기해줘서 고마워. 조금 더 말해줄래?"
 
 
-def postprocess(text: str, pet_name: str) -> str | None:
-    """정리된 대사 반환. 금칙어 위반이면 None (재생성 신호)."""
+def postprocess(
+    text: str,
+    pet_name: str,
+    allow_suggestion: bool = True,
+    expect_banmal: bool = False,
+) -> str | None:
+    """정리된 대사 반환. 금칙어 위반이면 None (재생성 신호).
+
+    allow_suggestion=False면 권유·조언 문장을 잘라낸다 —
+    사용자가 조언을 요청하지 않았는데 해결하려 드는 응답 방지.
+    expect_banmal=True면 존댓말 어미 혼입 시 재생성 (친구 톤 유지).
+    """
     text = text.strip()
     # ① 이름표 제거: "토리:", "펫:", 따옴표 래핑
     text = re.sub(rf"^\s*({re.escape(pet_name)}|펫)\s*[:：]\s*", "", text)
@@ -29,11 +50,33 @@ def postprocess(text: str, pet_name: str) -> str | None:
     if _FORBIDDEN.search(text):
         return None
 
-    # ② 문장 수 제한 — 종결부호 기준 앞 3문장
+    # 마크다운·목록 서식 제거 (말풍선은 평문) — "**굵게**", "1. ", "- " 등
+    text = re.sub(r"\*\*|__|#+\s*", "", text)
+    text = re.sub(r"^\s*(\d+\.|[-•*])\s*", "", text, flags=re.MULTILINE)
+    text = re.sub(r"\s*\n+\s*", " ", text).strip()
+
     parts = re.split(r"(?<=[.!?~])\s+", text)
+    # 한글 없는 꼬리 조각 제거 (잘린 목록 번호 "2." 등)
+    parts = [p for p in parts if re.search(r"[가-힣]", p)]
+    if not parts:
+        return None
+
+    # ② 권유 트리밍 — 공감 문장이 하나라도 있으면 권유 문장 전부 제거
+    if not allow_suggestion:
+        kept = [p for p in parts if not _SUGGESTION.search(p)]
+        if kept:
+            parts = kept
+        else:
+            return None  # 전부 권유뿐 → 재생성
+
+    # ③ 존댓말 혼입 검사 (반말 설정 시) — 어미만 검사해 '필요' 같은 오탐 방지
+    if expect_banmal and any(_POLITE_ENDING.search(p.strip()) for p in parts):
+        return None  # 재생성
+
+    # ④ 문장 수 제한 — 종결부호 기준 앞 3문장
     if len(parts) > _MAX_SENTENCES:
-        text = " ".join(parts[:_MAX_SENTENCES])
-    return text.strip()
+        parts = parts[:_MAX_SENTENCES]
+    return " ".join(parts).strip()
 
 
 # 모델을 메모리에 상주시켜 재로딩 지연(수십 초) 제거 — 속도 개선 핵심 ①
@@ -52,8 +95,13 @@ async def warmup() -> None:
         pass  # ollama 미기동 시 /health가 unreachable로 알려줌
 
 
-async def chat(messages: list[dict], pet_name: str) -> str:
-    """Ollama 호출 → 후처리. 금칙어 시 1회 재시도, 실패 시 폴백."""
+async def chat(
+    messages: list[dict],
+    pet_name: str,
+    allow_suggestion: bool = True,
+    expect_banmal: bool = False,
+) -> str:
+    """Ollama 호출 → 후처리. 금칙어/전량 권유/존댓말 혼입 시 재시도, 실패 시 폴백."""
     async with httpx.AsyncClient(timeout=90) as client:
         for attempt in range(2):
             r = await client.post(
@@ -71,7 +119,7 @@ async def chat(messages: list[dict], pet_name: str) -> str:
             )
             r.raise_for_status()
             raw = r.json()["message"]["content"]
-            cleaned = postprocess(raw, pet_name)
+            cleaned = postprocess(raw, pet_name, allow_suggestion, expect_banmal)
             if cleaned:
                 return cleaned
     return FALLBACK_REPLY

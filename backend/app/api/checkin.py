@@ -81,7 +81,14 @@ async def create_checkin(
             correction_level=context["level"],
             recent_turns=ctx.recent_turns(db, user["id"], n=3),
         )
-        pet_reply = await ollama_client.chat(messages, pet_name)
+        pet_reply = await ollama_client.chat(
+            messages,
+            pet_name,
+            allow_suggestion=bool(
+                body.free_text and ollama_client.ASK_FOR_ADVICE.search(body.free_text)
+            ),
+            expect_banmal=(user["speech_style"] or "반말") == "반말",
+        )
 
     # ③ 저장 (민감 텍스트는 암호화) — 위기 로그 포함 (설계 §6: 로그·팔로업)
     valence, arousal = coords_for(emotion)

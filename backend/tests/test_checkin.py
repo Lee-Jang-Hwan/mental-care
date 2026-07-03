@@ -21,7 +21,7 @@ TOKEN = None
 @pytest.fixture(autouse=True)
 def mock_llm(monkeypatch):
     """LLM 호출을 mock — 마지막 user 메시지를 되울림 (프롬프트 검증용)."""
-    async def fake_chat(messages, pet_name):
+    async def fake_chat(messages, pet_name, **kw):
         fake_chat.last_messages = messages
         return f"[mock:{pet_name}] 응, 들었어."
     fake_chat.last_messages = None
@@ -182,3 +182,49 @@ def test_history_days_filter():
         "/checkin/history?limit=100&days=0", headers={"Authorization": f"Bearer {TOKEN}"}
     )
     assert r0.status_code == 200  # 0일 = 오늘 이후만 (빈 배열 가능, 에러는 아님)
+
+
+def test_postprocess_trims_unsolicited_suggestions():
+    """권유 미허용 시: 공감 문장은 남기고 권유 문장만 제거."""
+    out = ollama_client.postprocess(
+        "아 진짜 속상했겠다. 산책을 해보는 건 어떨까? 명상도 추천해!", "몽글",
+        allow_suggestion=False,
+    )
+    assert out == "아 진짜 속상했겠다."
+    # 전부 권유뿐이면 재생성 신호
+    assert ollama_client.postprocess(
+        "산책 어때? 명상을 해봐.", "몽글", allow_suggestion=False
+    ) is None
+    # 허용 시엔 유지
+    out = ollama_client.postprocess("산책 어때?", "몽글", allow_suggestion=True)
+    assert out == "산책 어때?"
+
+
+def test_ask_for_advice_detection():
+    assert ollama_client.ASK_FOR_ADVICE.search("나 어떻게 하지?")
+    assert ollama_client.ASK_FOR_ADVICE.search("뭐 할까 추천해줘")
+    assert not ollama_client.ASK_FOR_ADVICE.search("오늘 좀 피곤했어")
+
+
+def test_postprocess_rejects_polite_mixing_when_banmal():
+    assert ollama_client.postprocess(
+        "정말 어이없으셨겠네요.", "몽글", expect_banmal=True
+    ) is None
+    # '필요' 같은 단어 속 '요'는 오탐 아님
+    out = ollama_client.postprocess("휴식이 필요해 보인다~ 아니다, 그냥 옆에 있을게.", "몽글", expect_banmal=True)
+    assert out is not None
+
+
+def test_postprocess_strips_markdown_and_fragments():
+    out = ollama_client.postprocess(
+        "잠 잘 오게 하려면:\n\n1. **규칙적인 수면**: 같은 시간에 자. 2.", "몽글"
+    )
+    assert "**" not in out and "\n" not in out
+    assert not out.rstrip().endswith("2.")
+
+
+def test_postprocess_blocks_indirect_suggestion():
+    out = ollama_client.postprocess(
+        "피곤했겠다. 따뜻한 차 한잔이 도움이 될 수 있어.", "몽글", allow_suggestion=False
+    )
+    assert out == "피곤했겠다."

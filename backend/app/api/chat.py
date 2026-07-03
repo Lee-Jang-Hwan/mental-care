@@ -98,8 +98,14 @@ async def chat(
             signal=signal,
             correction_level=context["level"],
             recent_turns=_chat_turns(db, user["id"], _HISTORY_TURNS),
+            mode="chat",
         )
-        reply = await ollama_client.chat(messages, pet_name)
+        reply = await ollama_client.chat(
+            messages,
+            pet_name,
+            allow_suggestion=bool(ollama_client.ASK_FOR_ADVICE.search(body.text)),
+            expect_banmal=(user["speech_style"] or "반말") == "반말",
+        )
 
     # 저장 (암호화) — 사용자 턴 + 펫 턴
     db.execute(
