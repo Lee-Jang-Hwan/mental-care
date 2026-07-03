@@ -1,6 +1,6 @@
 /**
- * 홈 위 대화 오버레이 — 숲과 펫이 뒤로 살짝 비치는 채팅 (무디 스타일).
- * 말풍선·입력창은 '살짝 비치는 불투명'(~88%), 배경엔 옅은 스크림.
+ * 홈 위 대화 오버레이 — 숲과 펫이 그대로 보이는 채팅 (무디 스타일).
+ * 배경 막 없음. 말풍선과 입력 필드만 불투명하게 떠 있다.
  */
 import { useEffect, useRef, useState } from "react";
 import {
@@ -69,8 +69,6 @@ export default function ChatOverlay({
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      {/* 옅은 스크림 — 숲·펫이 은은하게 비치는 정도 */}
-      <View style={s.scrim} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {/* 헤더 */}
         <View style={s.header}>
@@ -109,7 +107,7 @@ export default function ChatOverlay({
           )}
         </ScrollView>
 
-        {/* 입력창 — 살짝 비치는 불투명 (자판 위로 따라 올라옴) */}
+        {/* 입력창 — 필드만 불투명, 자판 위로 따라 올라옴 */}
         <View style={s.inputRow}>
           <TextInput
             style={s.input}
@@ -130,10 +128,6 @@ export default function ChatOverlay({
 }
 
 const s = StyleSheet.create({
-  scrim: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "#FAF6EE55", // 숲이 은은하게 비침
-  },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -183,12 +177,12 @@ const s = StyleSheet.create({
   },
   userBubble: {
     alignSelf: "flex-end",
-    backgroundColor: "#F2E3C2E0", // 살짝 비치는 불투명 (~88%)
+    backgroundColor: "#F2E3C2", // 불투명
     borderBottomRightRadius: 6,
   },
   petBubble: {
     alignSelf: "flex-start",
-    backgroundColor: "#FFFFFFE0", // 살짝 비치는 불투명 (~88%)
+    backgroundColor: "#FFFFFF", // 불투명
     borderBottomLeftRadius: 6,
   },
   bubbleText: { fontSize: 15, lineHeight: 22, color: colors.text },
@@ -201,14 +195,12 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 10,
     paddingBottom: 26,
-    backgroundColor: "#FFFFFFD9", // 살짝 비치는 불투명
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    ...shadow,
+    // 배경 판 없음 — 숲 위에 입력 필드만 떠 있음
   },
   input: {
     flex: 1,
-    backgroundColor: "#FAF6EEE8",
+    backgroundColor: "#FFFFFF", // 필드 자체만 불투명
+    ...shadow,
     borderRadius: radius.card,
     paddingHorizontal: 16,
     paddingVertical: 11,
