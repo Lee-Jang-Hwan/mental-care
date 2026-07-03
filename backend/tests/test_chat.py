@@ -153,3 +153,16 @@ def test_mission_today_and_complete():
 
 def test_mission_requires_auth():
     assert client.get("/mission/today").status_code == 401
+
+
+def test_pet_costume_update():
+    r = client.post(
+        "/auth/signup",
+        json={"username": "costumeuser", "password": "supersecret1"},
+    )
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    assert client.get("/auth/me", headers=h).json()["pet_costume"] == "none"
+    r = client.patch("/auth/me", json={"pet_costume": "straw_hat"}, headers=h)
+    assert r.json()["pet_costume"] == "straw_hat"
+    assert client.get("/pet", headers=h).json()["pet_costume"] == "straw_hat"
+    assert client.patch("/auth/me", json={"pet_costume": "cape"}, headers=h).status_code == 422

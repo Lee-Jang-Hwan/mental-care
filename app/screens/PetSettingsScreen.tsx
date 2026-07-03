@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import PetAvatar from "../components/PetAvatar";
+import PetSprite from "../components/PetSprite";
 import { api } from "../lib/api";
 import {
   cancelReminder,
@@ -17,7 +18,7 @@ import {
   scheduleDaily,
   sendTestNotification,
 } from "../lib/notifications";
-import { SPECIES, Species } from "../lib/pets";
+import { COSTUMES, Costume, SPECIES, Species } from "../lib/pets";
 import { colors, radius, shadow } from "../lib/theme";
 
 // 알림 시간 선택지 (설계: 저녁 기본)
@@ -39,6 +40,7 @@ export default function PetSettingsScreen({
   onLogout: () => void;
 }) {
   const [species, setSpecies] = useState<Species>("hamster");
+  const [costume, setCostume] = useState<Costume>("none");
   const [petName, setPetName] = useState("");
   const [nickname, setNickname] = useState("");
   const [speechStyle, setSpeechStyle] = useState<"반말" | "존댓말">("반말");
@@ -53,6 +55,7 @@ export default function PetSettingsScreen({
       .me()
       .then((me) => {
         setSpecies((me.pet_species as Species) ?? "hamster");
+        setCostume((me.pet_costume as Costume) ?? "none");
         setPetName(me.pet_name ?? "");
         setNickname(me.nickname ?? "");
         setSpeechStyle(me.speech_style);
@@ -86,6 +89,7 @@ export default function PetSettingsScreen({
     try {
       const me = await api.updateMe({
         pet_species: species,
+        pet_costume: costume,
         pet_name: petName.trim() || undefined,
         nickname: nickname.trim() || undefined,
         speech_style: speechStyle,
@@ -114,7 +118,7 @@ export default function PetSettingsScreen({
 
       {/* 미리보기 */}
       <View style={s.preview}>
-        <PetAvatar species={species} quadrant="positive_low" size={54} bg={colors.chip} />
+        <PetAvatar species={species} quadrant="positive_low" size={72} costume={costume} />
         <Text style={s.previewName}>{petName.trim() || "이름을 지어줘"}</Text>
       </View>
 
@@ -126,9 +130,25 @@ export default function PetSettingsScreen({
             style={[s.speciesChip, species === sp.key && s.speciesChipOn]}
             onPress={() => setSpecies(sp.key)}
           >
-            <Text style={{ fontSize: 28 }}>{sp.emoji}</Text>
+            <PetSprite species={sp.key} quadrant="positive_low" size={38} />
             <Text style={[s.speciesName, species === sp.key && s.speciesNameOn]}>
               {sp.name}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Text style={s.label}>코스튬</Text>
+      <View style={s.speciesRow}>
+        {COSTUMES.map((c) => (
+          <Pressable
+            key={c.key}
+            style={[s.speciesChip, costume === c.key && s.speciesChipOn]}
+            onPress={() => setCostume(c.key)}
+          >
+            <PetSprite species={species} quadrant="positive_low" costume={c.key} size={38} />
+            <Text style={[s.speciesName, costume === c.key && s.speciesNameOn]}>
+              {c.name}
             </Text>
           </Pressable>
         ))}

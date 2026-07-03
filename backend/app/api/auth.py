@@ -35,6 +35,7 @@ class ProfileResponse(BaseModel):
     nickname: str | None
     pet_name: str | None
     pet_species: str
+    pet_costume: str
     speech_style: str
     created_at: str
 
@@ -43,6 +44,7 @@ class ProfileUpdate(BaseModel):
     nickname: str | None = Field(default=None, max_length=20)
     pet_name: str | None = Field(default=None, max_length=20)
     pet_species: str | None = Field(default=None, pattern=r"^(hamster|cat|dog|rabbit|penguin|chick)$")
+    pet_costume: str | None = Field(default=None, pattern=r"^(none|straw_hat|ribbon|scarf|crown)$")
     speech_style: str | None = Field(default=None, pattern=r"^(반말|존댓말)$")
 
 
@@ -53,6 +55,7 @@ def _profile(user: sqlite3.Row) -> ProfileResponse:
         nickname=user["nickname"],
         pet_name=user["pet_name"],
         pet_species=user["pet_species"],
+        pet_costume=user["pet_costume"],
         speech_style=user["speech_style"],
         created_at=user["created_at"],
     )

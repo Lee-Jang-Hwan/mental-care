@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import PetSprite from "../components/PetSprite";
 import { api, setToken } from "../lib/api";
 import { SPECIES, Species } from "../lib/pets";
 import { colors, radius, shadow } from "../lib/theme";
@@ -47,7 +48,7 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
 
   return (
     <View style={s.page}>
-      <Text style={{ fontSize: 54 }}>🐹</Text>
+      <PetSprite species="hamster" quadrant="positive_high" size={76} />
       <Text style={s.logo}>위미</Text>
       <Text style={s.tagline}>혼자였던 me가, 함께인 we로</Text>
 
@@ -78,7 +79,7 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
                   style={[s.speciesChip, species === sp.key && s.speciesChipOn]}
                   onPress={() => setSpecies(sp.key)}
                 >
-                  <Text style={{ fontSize: 26 }}>{sp.emoji}</Text>
+                  <PetSprite species={sp.key} quadrant="positive_low" size={36} />
                   <Text style={[s.speciesName, species === sp.key && s.speciesNameOn]}>
                     {sp.name}
                   </Text>

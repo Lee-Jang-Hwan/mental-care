@@ -83,6 +83,7 @@ export interface Profile {
   nickname: string | null;
   pet_name: string | null;
   pet_species: string;
+  pet_costume: string;
   speech_style: "반말" | "존댓말";
   created_at: string;
 }
@@ -149,6 +150,7 @@ export interface ChatMessage {
 export interface PetHome {
   pet_name: string;
   pet_species: string;
+  pet_costume: string;
   nickname: string | null;
   emotion: string | null;
   pet_state: PetState;
@@ -203,6 +205,8 @@ export const api = {
   me: () => request<Profile>("GET", "/auth/me"),
 
   updateMe: (
-    body: Partial<Pick<Profile, "nickname" | "pet_name" | "pet_species" | "speech_style">>,
+    body: Partial<
+      Pick<Profile, "nickname" | "pet_name" | "pet_species" | "pet_costume" | "speech_style">
+    >,
   ) => request<Profile>("PATCH", "/auth/me", body),
 };

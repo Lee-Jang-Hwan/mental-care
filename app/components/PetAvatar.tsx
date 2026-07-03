@@ -8,14 +8,15 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, Text, View } from "react-native";
-import { QUADRANT_BEHAVIOR, speciesEmoji } from "../lib/pets";
+import { QUADRANT_BEHAVIOR } from "../lib/pets";
+import PetSprite from "./PetSprite";
 
 interface Props {
   species: string;
   quadrant: string;
   intensity?: number;
-  size?: number;      // 이모지 폰트 크기
-  bg?: string;        // 원형 배경색
+  size?: number;      // 펫 렌더 폭(px)
+  costume?: string;   // 코스튬 (SVG 레이어)
   wander?: boolean;   // 공간 안 자유 산책
 }
 
@@ -52,8 +53,8 @@ export default function PetAvatar({
   species,
   quadrant,
   intensity = 3,
-  size = 72,
-  bg = "#f0e8d8",
+  size = 96,
+  costume = "none",
   wander = false,
 }: Props) {
   const behavior = QUADRANT_BEHAVIOR[quadrant] ?? QUADRANT_BEHAVIOR.neutral;
@@ -187,7 +188,6 @@ export default function PetAvatar({
     inputRange: [-1, 1],
     outputRange: ["-5deg", "5deg"],
   });
-  const circle = size * 2.1;
 
   return (
     <Animated.View
@@ -202,10 +202,9 @@ export default function PetAvatar({
           <Text style={s.murmurText}>{murmur}</Text>
         </View>
       )}
-      <View style={[s.wrap, { width: circle, height: circle, borderRadius: circle / 2, backgroundColor: bg }]}>
-        <Animated.Text
+      <View style={s.wrap}>
+        <Animated.View
           style={{
-            fontSize: size,
             transform: [
               { translateY },
               { translateX },
@@ -215,17 +214,25 @@ export default function PetAvatar({
             ],
           }}
         >
-          {speciesEmoji(species)}
-        </Animated.Text>
-        <Text style={[s.accessory, { fontSize: size * 0.34 }]}>{behavior.accessory}</Text>
+          <PetSprite species={species} quadrant={quadrant} costume={costume} size={size} />
+        </Animated.View>
+        {/* 바닥 그림자 — 잔디 위에 서 있는 느낌 */}
+        <View style={[s.shadow, { width: size * 0.72 }]} />
+        <Text style={[s.accessory, { fontSize: size * 0.24 }]}>{behavior.accessory}</Text>
       </View>
     </Animated.View>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { alignItems: "center", justifyContent: "center" },
-  accessory: { position: "absolute", top: "16%", right: "14%" },
+  wrap: { alignItems: "center" },
+  shadow: {
+    height: 10,
+    borderRadius: 999,
+    backgroundColor: "#00000022",
+    marginTop: -6,
+  },
+  accessory: { position: "absolute", top: -4, right: -10 },
   murmurBubble: {
     position: "absolute",
     top: -26,

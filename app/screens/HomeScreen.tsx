@@ -1,16 +1,17 @@
 /**
- * 홈 — 펫이 사는 공간. 펫이 주인공, 나머지는 조용히.
- * 시간대별 배경 톤 + 마지막 체크인이 펫의 표정·활력으로 비친다 (감정 거울).
+ * 홈 — 숲에 사는 펫 (무디 레퍼런스: 고정 단일 화면, 팝업 구조).
+ *  풀스크린 숲 씬 / 왼쪽 세로 아이콘 / 미션·안전은 팝업 / 하단 체크인 CTA
  */
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import ForestScene from "../components/ForestScene";
 import PetAvatar from "../components/PetAvatar";
 import SafetyCard from "../components/SafetyCard";
 import { api, Mission, PetHome, SafetyPayload } from "../lib/api";
@@ -26,16 +27,18 @@ interface Props {
 
 const STATE_COMMENT: Record<string, string> = {
   positive_high: "기분 좋아서 폴짝폴짝",
-  positive_low: "곁에서 편안하게 쉬는 중",
+  positive_low: "숲에서 편안하게 쉬는 중",
   negative_high: "안절부절… 그래도 곁을 지키는 중",
   negative_low: "당신 곁에 폭 붙어 있어요",
-  neutral: "무던하게 기다리는 중",
+  neutral: "무던하게 숲을 거니는 중",
 };
 
 export default function HomeScreen({ onCheckin, onChat, onTrend, onSettings, speech }: Props) {
   const [home, setHome] = useState<PetHome | null>(null);
   const [mission, setMission] = useState<Mission | null>(null);
+  const [missionOpen, setMissionOpen] = useState(false);
   const [missionBusy, setMissionBusy] = useState(false);
+  const [speechVisible, setSpeechVisible] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const t = timeTheme();
 
@@ -45,6 +48,7 @@ export default function HomeScreen({ onCheckin, onChat, onTrend, onSettings, spe
   }, []);
 
   useEffect(refresh, [refresh, speech]);
+  useEffect(() => setSpeechVisible(true), [speech]);
 
   const completeMission = async () => {
     if (missionBusy || mission?.status === "done") return;
@@ -65,176 +69,233 @@ export default function HomeScreen({ onCheckin, onChat, onTrend, onSettings, spe
 
   const st = home.pet_state;
   return (
-    <ScrollView
-      style={{ backgroundColor: t.bg }}
-      contentContainerStyle={s.page}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* 상단: 인사말 + 아이콘 바 */}
-      <View style={s.topRow}>
-        <View>
+    <View style={{ flex: 1 }}>
+      <ForestScene t={t} />
+
+      {/* 상단: 인사말 필 (하늘 위 가독성용 반투명) */}
+      <View style={s.greetingWrap}>
+        <View style={s.greetingPill}>
           <Text style={s.greeting}>
-            {t.greeting} {t.emoji}
+            {t.greeting}{home.nickname ? `, ${home.nickname}` : ""} {t.emoji}
           </Text>
-          {home.nickname && <Text style={s.nickname}>{home.nickname}</Text>}
-        </View>
-        <View style={s.iconRow}>
-          <Pressable style={s.iconBtn} onPress={onTrend} hitSlop={6}>
-            <Text style={s.icon}>🌤️</Text>
-          </Pressable>
-          <Pressable style={s.iconBtn} onPress={onChat} hitSlop={6}>
-            <Text style={s.icon}>💬</Text>
-          </Pressable>
-          <Pressable style={s.iconBtn} onPress={onSettings} hitSlop={6}>
-            <Text style={s.icon}>⚙️</Text>
-          </Pressable>
+          <Text style={s.capsuleText}>
+            {home.emotion ? `지금 ${home.emotion}` : "오늘 기분은 아직 몰라요"}
+            {" · "}
+            {home.checked_in_today ? "체크인 ✓" : "체크인 전"}
+          </Text>
         </View>
       </View>
 
-      {/* 펫 공간 — 주인공 */}
-      <View style={[s.petSpace, { backgroundColor: t.tint + "66" }]}>
-        {speech && (
+      {/* 왼쪽 세로 아이콘 */}
+      <View style={s.leftRail}>
+        <Pressable style={s.iconBtn} onPress={onTrend} hitSlop={6}>
+          <Text style={s.icon}>🌤️</Text>
+        </Pressable>
+        <Pressable style={s.iconBtn} onPress={onChat} hitSlop={6}>
+          <Text style={s.icon}>💬</Text>
+        </Pressable>
+        <Pressable style={s.iconBtn} onPress={() => setMissionOpen(true)} hitSlop={6}>
+          <Text style={s.icon}>🌱</Text>
+          {mission?.status === "pending" && <View style={s.badge} />}
+        </Pressable>
+        <Pressable style={s.iconBtn} onPress={onSettings} hitSlop={6}>
+          <Text style={s.icon}>⚙️</Text>
+        </Pressable>
+      </View>
+
+      {/* 펫 말풍선 (체크인 응답) — 탭하면 닫힘 */}
+      {speech && speechVisible && (
+        <Pressable style={s.speechWrap} onPress={() => setSpeechVisible(false)}>
           <View style={s.speechBubble}>
             <Text style={s.speechText}>{speech.text}</Text>
+            <Text style={s.speechHint}>탭해서 닫기</Text>
           </View>
-        )}
+        </Pressable>
+      )}
+
+      {/* 펫 — 잔디 위에서 산책 */}
+      <View style={s.petArea} pointerEvents="none">
         <PetAvatar
           species={home.pet_species}
           quadrant={st.quadrant}
           intensity={st.intensity}
-          size={84}
-          bg={st.color + "3d"}
+          costume={home.pet_costume}
+          size={92}
           wander
         />
-        <Text style={s.petName}>{home.pet_name}</Text>
-        <Text style={s.stateComment}>{STATE_COMMENT[st.quadrant]}</Text>
-
-        {/* 요약 캡슐 — 카드 4개 대신 조용한 한 줄 */}
-        <View style={s.capsule}>
-          <Text style={s.capsuleText}>
-            {home.emotion ? `지금 ${home.emotion}` : "오늘 기분은 아직 몰라요"}
-            {"  ·  "}
-            {home.checked_in_today ? "오늘 체크인 ✓" : "체크인 전"}
-            {home.checkin_count > 0 ? `  ·  함께 ${home.checkin_count}번째` : ""}
-          </Text>
+        <View style={s.nameTag}>
+          <Text style={s.petName}>{home.pet_name}</Text>
+          <Text style={s.stateComment}>{STATE_COMMENT[st.quadrant]}</Text>
         </View>
       </View>
 
-      {speech?.safety && <SafetyCard safety={speech.safety} />}
-
-      {/* 오늘의 미션 */}
-      {mission && (
-        <View style={s.missionCard}>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text style={s.missionLabel}>오늘의 미션 🌱</Text>
-            <Text style={[s.missionTitle, mission.status === "done" && s.missionDone]}>
-              {mission.title}
-            </Text>
-            {mission.status === "done" && mission.celebration ? (
-              <Text style={s.missionWhy}>{home.pet_name}: “{mission.celebration}”</Text>
-            ) : (
-              mission.why && <Text style={s.missionWhy}>{mission.why}</Text>
-            )}
-          </View>
-          <Pressable
-            style={[s.missionBtn, mission.status === "done" && s.missionBtnDone]}
-            onPress={completeMission}
-            disabled={missionBusy || mission.status === "done"}
-          >
-            <Text style={s.missionBtnText}>
-              {mission.status === "done" ? "✓" : "했어요!"}
-            </Text>
-          </Pressable>
-        </View>
-      )}
-
-      {/* 체크인 CTA — 유일한 큰 버튼 */}
-      <Pressable style={s.primaryBtn} onPress={onCheckin}>
-        <Text style={s.primaryBtnText}>
+      {/* 하단 CTA */}
+      <Pressable style={s.cta} onPress={onCheckin}>
+        <Text style={s.ctaText}>
           {home.checked_in_today ? "오늘 마음 더 남기기" : "오늘 하루 어땠어?"}
         </Text>
       </Pressable>
-    </ScrollView>
+
+      {/* 미션 팝업 */}
+      <Modal visible={missionOpen} transparent animationType="fade" onRequestClose={() => setMissionOpen(false)}>
+        <Pressable style={s.modalDim} onPress={() => setMissionOpen(false)}>
+          <Pressable style={s.modalCard} onPress={() => {}}>
+            <Text style={s.missionLabel}>오늘의 미션 🌱</Text>
+            {mission ? (
+              <>
+                <Text style={[s.missionTitle, mission.status === "done" && s.missionDone]}>
+                  {mission.title}
+                </Text>
+                {mission.status === "done" && mission.celebration ? (
+                  <Text style={s.missionWhy}>
+                    {home.pet_name}: “{mission.celebration}”
+                  </Text>
+                ) : (
+                  mission.why && <Text style={s.missionWhy}>{mission.why}</Text>
+                )}
+                <Pressable
+                  style={[s.missionBtn, mission.status === "done" && s.missionBtnDone]}
+                  onPress={completeMission}
+                  disabled={missionBusy || mission.status === "done"}
+                >
+                  <Text style={s.missionBtnText}>
+                    {mission.status === "done" ? "완료했어요 ✓" : "했어요!"}
+                  </Text>
+                </Pressable>
+              </>
+            ) : (
+              <ActivityIndicator />
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* 안전 팝업 (L2/L3 체크인 후) */}
+      <Modal
+        visible={!!speech?.safety && speechVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSpeechVisible(false)}
+      >
+        <View style={s.modalDim}>
+          <View style={[s.modalCard, { gap: 10 }]}>
+            {speech?.safety && <SafetyCard safety={speech.safety} />}
+            <Pressable style={s.missionBtn} onPress={() => setSpeechVisible(false)}>
+              <Text style={s.missionBtnText}>닫기</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  page: { padding: 20, paddingTop: 68, paddingBottom: 50, gap: 14 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  topRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
-  greeting: { fontSize: 21, fontWeight: "700", color: colors.text },
-  nickname: { fontSize: 13, color: colors.subtext, marginTop: 2 },
-  iconRow: { flexDirection: "row", gap: 8 },
+  greetingWrap: { position: "absolute", top: 62, left: 0, right: 0, alignItems: "center" },
+  greetingPill: {
+    backgroundColor: "#ffffffcc",
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    alignItems: "center",
+    gap: 2,
+    ...shadow,
+  },
+  greeting: { fontSize: 15, fontWeight: "700", color: colors.text },
+  capsuleText: { fontSize: 11.5, color: colors.subtext },
+  leftRail: { position: "absolute", left: 14, top: "26%", gap: 12 },
   iconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#ffffffbb",
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#ffffffc9",
     alignItems: "center",
     justifyContent: "center",
     ...shadow,
   },
-  icon: { fontSize: 18 },
-  petSpace: {
-    borderRadius: 28,
-    alignItems: "center",
-    paddingVertical: 34,
-    paddingHorizontal: 18,
-    gap: 8,
-    minHeight: 330,
-    justifyContent: "center",
+  icon: { fontSize: 19 },
+  badge: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: "#E8875C",
   },
+  speechWrap: { position: "absolute", top: "20%", left: 24, right: 24, alignItems: "center" },
   speechBubble: {
-    backgroundColor: colors.petBubble,
+    backgroundColor: "#ffffffee",
     borderRadius: radius.bubble,
     borderBottomLeftRadius: 6,
-    padding: 14,
-    marginBottom: 12,
-    maxWidth: "94%",
+    padding: 15,
+    maxWidth: "100%",
+    gap: 6,
     ...shadow,
   },
   speechText: { fontSize: 15, lineHeight: 22, color: colors.text },
-  petName: { fontSize: 20, fontWeight: "700", color: colors.text, marginTop: 6 },
-  stateComment: { fontSize: 13, color: colors.subtext },
-  capsule: {
-    marginTop: 12,
-    backgroundColor: "#ffffffaa",
-    borderRadius: 999,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  capsuleText: { fontSize: 12.5, color: colors.subtext },
-  missionCard: {
-    flexDirection: "row",
+  speechHint: { fontSize: 10.5, color: colors.subtext, alignSelf: "flex-end" },
+  petArea: {
+    position: "absolute",
+    bottom: "17%",
+    left: 0,
+    right: 0,
     alignItems: "center",
-    gap: 12,
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    padding: 16,
-    borderWidth: 1.5,
-    borderColor: colors.accent + "55",
+  },
+  nameTag: { alignItems: "center", marginTop: 6, gap: 1 },
+  petName: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#fff",
+    textShadowColor: "#00000055",
+    textShadowRadius: 4,
+  },
+  stateComment: {
+    fontSize: 11.5,
+    color: "#ffffffdd",
+    textShadowColor: "#00000044",
+    textShadowRadius: 3,
+  },
+  cta: {
+    position: "absolute",
+    bottom: 34,
+    left: 22,
+    right: 22,
+    backgroundColor: "#ffffffe3",
+    borderRadius: 999,
+    paddingVertical: 15,
+    alignItems: "center",
     ...shadow,
   },
-  missionLabel: { fontSize: 12, color: colors.subtext, fontWeight: "600" },
-  missionTitle: { fontSize: 15, fontWeight: "700", color: colors.text, lineHeight: 21 },
+  ctaText: { color: colors.text, fontSize: 15.5, fontWeight: "700" },
+  modalDim: {
+    flex: 1,
+    backgroundColor: "#00000055",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 28,
+  },
+  modalCard: {
+    width: "100%",
+    backgroundColor: colors.card,
+    borderRadius: radius.card,
+    padding: 20,
+    gap: 8,
+    ...shadow,
+  },
+  missionLabel: { fontSize: 13, color: colors.subtext, fontWeight: "600" },
+  missionTitle: { fontSize: 17, fontWeight: "700", color: colors.text, lineHeight: 24 },
   missionDone: { textDecorationLine: "line-through", color: colors.subtext },
-  missionWhy: { fontSize: 12, color: colors.subtext, lineHeight: 17 },
+  missionWhy: { fontSize: 13, color: colors.subtext, lineHeight: 19 },
   missionBtn: {
     backgroundColor: colors.accent,
     borderRadius: radius.chip,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 12,
+    alignItems: "center",
+    marginTop: 8,
   },
   missionBtnDone: { backgroundColor: colors.chip },
   missionBtnText: { fontWeight: "700", color: colors.text },
-  primaryBtn: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.card,
-    paddingVertical: 16,
-    alignItems: "center",
-    marginTop: 2,
-    ...shadow,
-  },
-  primaryBtnText: { color: colors.primaryText, fontSize: 16, fontWeight: "700" },
   error: { color: colors.danger, padding: 20, textAlign: "center" },
 });
