@@ -121,3 +121,35 @@ def test_pet_species_in_signup_and_home():
     # 잘못된 종류 거부
     r = client.patch("/auth/me", json={"pet_species": "dragon"}, headers=h)
     assert r.status_code == 422
+
+
+def test_mission_today_and_complete():
+    r = client.post(
+        "/auth/signup",
+        json={"username": "missionuser", "password": "supersecret1", "pet_name": "콩"},
+    )
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+    # 체크인(가라앉음) 후 미션 생성 → 사분면 일치
+    client.post("/checkin", json={"emotion": "무기력", "intensity": 3}, headers=h)
+    m1 = client.get("/mission/today", headers=h).json()
+    assert m1["quadrant"] == "negative_low"
+    assert m1["status"] == "pending"
+
+    # 같은 날 재요청 → 같은 미션 (하루 1개)
+    m2 = client.get("/mission/today", headers=h).json()
+    assert m2["id"] == m1["id"] and m2["title"] == m1["title"]
+
+    # 완료 → 축하 문구 + 통계 반영
+    done = client.post("/mission/complete", headers=h).json()
+    assert done["status"] == "done"
+    assert done["celebration"]
+    assert client.get("/mission/stats", headers=h).json()["done_total"] == 1
+
+    # 완료 후 재조회에도 celebration 유지
+    m3 = client.get("/mission/today", headers=h).json()
+    assert m3["status"] == "done" and m3["celebration"]
+
+
+def test_mission_requires_auth():
+    assert client.get("/mission/today").status_code == 401

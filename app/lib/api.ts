@@ -135,8 +135,20 @@ export interface PetHome {
   checkin_count: number;
 }
 
+export interface Mission {
+  id: number;
+  title: string;
+  why: string | null;
+  quadrant: string;
+  status: "pending" | "done";
+  celebration: string | null;
+}
+
 export const api = {
   health: () => request<HealthResponse>("GET", "/health"),
+
+  missionToday: () => request<Mission>("GET", "/mission/today"),
+  missionComplete: () => request<Mission>("POST", "/mission/complete"),
 
   checkin: (body: {
     emotion: string;

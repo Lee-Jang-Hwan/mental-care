@@ -47,6 +47,20 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS idx_messages_user_time ON messages(user_id, id);
 
+CREATE TABLE IF NOT EXISTS missions (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id      INTEGER NOT NULL REFERENCES users(id),
+    mission_key  TEXT NOT NULL,
+    title        TEXT NOT NULL,
+    why          TEXT,
+    quadrant     TEXT NOT NULL,
+    mission_date TEXT NOT NULL,                 -- YYYY-MM-DD (하루 1개)
+    status       TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','done')),
+    created_at   TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    completed_at TEXT,
+    UNIQUE (user_id, mission_date)
+);
+
 CREATE TABLE IF NOT EXISTS user_context (
     user_id          INTEGER PRIMARY KEY REFERENCES users(id),
     persona_enc      BLOB,                       -- 🔒 말투프로파일 (암호화)

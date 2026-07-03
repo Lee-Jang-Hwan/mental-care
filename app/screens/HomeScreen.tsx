@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import PetAvatar from "../components/PetAvatar";
 import SafetyCard from "../components/SafetyCard";
-import { api, PetHome, SafetyPayload } from "../lib/api";
+import { api, Mission, PetHome, SafetyPayload } from "../lib/api";
 import { colors, radius, shadow } from "../lib/theme";
 
 interface Props {
@@ -33,13 +33,25 @@ const STATE_COMMENT: Record<string, string> = {
 
 export default function HomeScreen({ onCheckin, onChat, onTrend, onSettings, speech }: Props) {
   const [home, setHome] = useState<PetHome | null>(null);
+  const [mission, setMission] = useState<Mission | null>(null);
+  const [missionBusy, setMissionBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(() => {
     api.petHome().then(setHome).catch((e: Error) => setError(e.message));
+    api.missionToday().then(setMission).catch(() => {});
   }, []);
 
   useEffect(refresh, [refresh, speech]);
+
+  const completeMission = async () => {
+    if (missionBusy || mission?.status === "done") return;
+    setMissionBusy(true);
+    try {
+      setMission(await api.missionComplete());
+    } catch {}
+    setMissionBusy(false);
+  };
 
   if (!home) {
     return (
@@ -102,6 +114,32 @@ export default function HomeScreen({ onCheckin, onChat, onTrend, onSettings, spe
           <Text style={s.statValue}>{home.checkin_count}번</Text>
         </View>
       </View>
+
+      {/* 오늘의 미션 */}
+      {mission && (
+        <View style={s.missionCard}>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={s.missionLabel}>오늘의 미션 🌱</Text>
+            <Text style={[s.missionTitle, mission.status === "done" && s.missionDone]}>
+              {mission.title}
+            </Text>
+            {mission.status === "done" && mission.celebration ? (
+              <Text style={s.missionWhy}>{home.pet_name}: “{mission.celebration}”</Text>
+            ) : (
+              mission.why && <Text style={s.missionWhy}>{mission.why}</Text>
+            )}
+          </View>
+          <Pressable
+            style={[s.missionBtn, mission.status === "done" && s.missionBtnDone]}
+            onPress={completeMission}
+            disabled={missionBusy || mission.status === "done"}
+          >
+            <Text style={s.missionBtnText}>
+              {mission.status === "done" ? "✓" : "했어요!"}
+            </Text>
+          </Pressable>
+        </View>
+      )}
 
       {/* 액션 */}
       <Pressable style={s.primaryBtn} onPress={onCheckin}>
@@ -173,4 +211,27 @@ const s = StyleSheet.create({
   },
   secondaryBtnText: { color: colors.text, fontSize: 15, fontWeight: "600" },
   error: { color: colors.danger, padding: 20, textAlign: "center" },
+  missionCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: colors.card,
+    borderRadius: radius.card,
+    padding: 16,
+    borderWidth: 1.5,
+    borderColor: colors.accent + "55",
+    ...shadow,
+  },
+  missionLabel: { fontSize: 12, color: colors.subtext, fontWeight: "600" },
+  missionTitle: { fontSize: 15, fontWeight: "700", color: colors.text, lineHeight: 21 },
+  missionDone: { textDecorationLine: "line-through", color: colors.subtext },
+  missionWhy: { fontSize: 12, color: colors.subtext, lineHeight: 17 },
+  missionBtn: {
+    backgroundColor: colors.accent,
+    borderRadius: radius.chip,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  missionBtnDone: { backgroundColor: colors.chip },
+  missionBtnText: { fontWeight: "700", color: colors.text },
 });
