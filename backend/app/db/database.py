@@ -36,6 +36,16 @@ CREATE TABLE IF NOT EXISTS checkins (
 );
 CREATE INDEX IF NOT EXISTS idx_checkins_user_time ON checkins(user_id, created_at);
 
+CREATE TABLE IF NOT EXISTS messages (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    role        TEXT NOT NULL CHECK (role IN ('user','pet')),
+    content_enc BLOB NOT NULL,                 -- 🔒 대화 내용 (암호화)
+    signals     TEXT,                          -- 사용자 턴의 감지신호 JSON
+    created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_messages_user_time ON messages(user_id, id);
+
 CREATE TABLE IF NOT EXISTS user_context (
     user_id          INTEGER PRIMARY KEY REFERENCES users(id),
     persona_enc      BLOB,                       -- 🔒 말투프로파일 (암호화)

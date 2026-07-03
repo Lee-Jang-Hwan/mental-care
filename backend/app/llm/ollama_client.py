@@ -36,6 +36,22 @@ def postprocess(text: str, pet_name: str) -> str | None:
     return text.strip()
 
 
+# 모델을 메모리에 상주시켜 재로딩 지연(수십 초) 제거 — 속도 개선 핵심 ①
+_KEEP_ALIVE = "4h"
+
+
+async def warmup() -> None:
+    """서버 기동 시 모델 선로딩 (첫 요청이 로딩을 기다리지 않게)."""
+    try:
+        async with httpx.AsyncClient(timeout=120) as client:
+            await client.post(
+                f"{settings.OLLAMA_URL}/api/generate",
+                json={"model": settings.LLM_MODEL, "keep_alive": _KEEP_ALIVE},
+            )
+    except httpx.HTTPError:
+        pass  # ollama 미기동 시 /health가 unreachable로 알려줌
+
+
 async def chat(messages: list[dict], pet_name: str) -> str:
     """Ollama 호출 → 후처리. 금칙어 시 1회 재시도, 실패 시 폴백."""
     async with httpx.AsyncClient(timeout=90) as client:
@@ -46,9 +62,10 @@ async def chat(messages: list[dict], pet_name: str) -> str:
                     "model": settings.LLM_MODEL,
                     "messages": messages,
                     "stream": False,
+                    "keep_alive": _KEEP_ALIVE,
                     "options": {
                         "temperature": 0.7 if attempt == 0 else 0.4,
-                        "num_predict": 130,
+                        "num_predict": 120,
                     },
                 },
             )

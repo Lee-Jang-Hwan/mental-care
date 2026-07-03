@@ -9,21 +9,28 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI
 
+import asyncio
+
 from app.api.auth import router as auth_router
+from app.api.chat import router as chat_router
 from app.api.checkin import router as checkin_router
 from app.config import settings
 from app.db.database import init_db
+from app.llm import ollama_client
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    # 모델 선로딩 (백그라운드) — 첫 요청이 모델 로딩을 기다리지 않게
+    asyncio.create_task(ollama_client.warmup())
     yield
 
 
 app = FastAPI(title="Wemii API", version="0.1.0", lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(checkin_router)
+app.include_router(chat_router)
 
 
 @app.get("/health")

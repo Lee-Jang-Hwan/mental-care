@@ -97,6 +97,30 @@ export interface CheckinResponse {
   safety: SafetyPayload | null;
 }
 
+// ── 채팅 · 홈 ──────────────────────────────────────────
+export interface ChatResponse {
+  reply: string;
+  route: "normal" | "correction" | "crisis_l2" | "crisis_l3";
+  safety: SafetyPayload | null;
+}
+
+export interface ChatMessage {
+  id: number;
+  role: "user" | "pet";
+  content: string;
+  created_at: string;
+}
+
+export interface PetHome {
+  pet_name: string;
+  nickname: string | null;
+  emotion: string | null;
+  pet_state: PetState;
+  last_checkin_at: string | null;
+  checked_in_today: boolean;
+  checkin_count: number;
+}
+
 export const api = {
   health: () => request<HealthResponse>("GET", "/health"),
 
@@ -106,6 +130,10 @@ export const api = {
     context_tag?: string;
     free_text?: string;
   }) => request<CheckinResponse>("POST", "/checkin", body),
+
+  chat: (text: string) => request<ChatResponse>("POST", "/chat", { text }),
+  chatHistory: () => request<ChatMessage[]>("GET", "/chat/history"),
+  petHome: () => request<PetHome>("GET", "/pet"),
 
   signup: (body: {
     username: string;
