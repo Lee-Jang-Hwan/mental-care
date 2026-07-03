@@ -11,14 +11,36 @@
 // ⚠️ 터널 URL은 cloudflared 재시작 때마다 바뀜 — /tmp/wemii-cf-tunnel.log 에서 확인
 export const BASE_URL = "https://works-leslie-martin-weighted.trycloudflare.com";
 
+import * as SecureStore from "expo-secure-store";
+
+const TOKEN_KEY = "wemii_access_token";
+
 let accessToken: string | null = null;
 
+/** 토큰 설정 + 기기 보안 저장소에 영속화 (앱 재시작 시 자동 로그인). */
 export function setToken(token: string | null) {
   accessToken = token;
+  if (token) {
+    SecureStore.setItemAsync(TOKEN_KEY, token).catch(() => {});
+  } else {
+    SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {});
+  }
 }
 
 export function getToken(): string | null {
   return accessToken;
+}
+
+/** 앱 시작 시 저장된 토큰 복원. 성공하면 true. */
+export async function restoreToken(): Promise<boolean> {
+  try {
+    const stored = await SecureStore.getItemAsync(TOKEN_KEY);
+    if (stored) {
+      accessToken = stored;
+      return true;
+    }
+  } catch {}
+  return false;
 }
 
 async function request<T>(

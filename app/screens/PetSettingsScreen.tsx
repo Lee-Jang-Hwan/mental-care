@@ -32,9 +32,11 @@ const REMINDER_HOURS = [
 export default function PetSettingsScreen({
   onDone,
   onBack,
+  onLogout,
 }: {
   onDone: (petName: string) => void;
   onBack: () => void;
+  onLogout: () => void;
 }) {
   const [species, setSpecies] = useState<Species>("hamster");
   const [petName, setPetName] = useState("");
@@ -204,6 +206,10 @@ export default function PetSettingsScreen({
         <Text style={s.primaryBtnText}>{busy ? "저장 중..." : "저장하기"}</Text>
       </Pressable>
       {error && <Text style={s.error}>{error}</Text>}
+
+      <Pressable style={s.logoutBtn} onPress={onLogout}>
+        <Text style={s.logoutText}>로그아웃</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -291,4 +297,6 @@ const s = StyleSheet.create({
   },
   primaryBtnText: { color: colors.primaryText, fontWeight: "700", fontSize: 16 },
   error: { color: colors.danger, textAlign: "center" },
+  logoutBtn: { alignItems: "center", paddingVertical: 14, marginTop: 8 },
+  logoutText: { fontSize: 13, color: colors.subtext, textDecorationLine: "underline" },
 });
