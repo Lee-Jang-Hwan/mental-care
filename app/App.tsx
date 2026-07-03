@@ -12,7 +12,7 @@ import CheckinScreen from "./screens/CheckinScreen";
 import ChatScreen from "./screens/ChatScreen";
 import HomeScreen from "./screens/HomeScreen";
 import PetSettingsScreen from "./screens/PetSettingsScreen";
-import TrendScreen from "./screens/TrendScreen";
+import CalendarScreen from "./screens/CalendarScreen";
 
 type Screen = "auth" | "home" | "checkin" | "chat" | "trend" | "settings";
 
@@ -78,7 +78,7 @@ export default function App() {
           onSettings={() => setScreen("settings")}
         />
       )}
-      {screen === "trend" && <TrendScreen onBack={() => setScreen("home")} />}
+      {screen === "trend" && <CalendarScreen onBack={() => setScreen("home")} />}
       {screen === "settings" && (
         <PetSettingsScreen
           onBack={() => setScreen("home")}
