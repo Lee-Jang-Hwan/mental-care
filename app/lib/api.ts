@@ -6,14 +6,9 @@
  *  - iOS 시뮬레이터는 localhost도 가능하지만, 실기기(Expo Go)는 LAN IP 필수.
  *  - 백엔드는 0.0.0.0:8000 바인딩으로 실행할 것.
  */
-// 기관망(클라이언트 격리)이라 LAN 직결 불가 → cloudflared 터널 경유 (개발용)
-// LAN 직결이 되면: "http://<Mac LAN IP>:8000" 으로 교체
-// ⚠️ 터널 URL은 cloudflared 재시작 때마다 바뀜 — /tmp/wemii-cf-tunnel.log 에서 확인
-// EXPO_PUBLIC_API_URL 환경변수가 있으면 우선 사용 (터널 재시작 시 코드 수정 불필요):
-//   EXPO_PUBLIC_API_URL=https://<새터널> npx expo start --tunnel
-export const BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL ??
-  "https://works-leslie-martin-weighted.trycloudflare.com";
+// 고정 도메인 (Cloudflare named tunnel → 이 Mac:8000) — 재시작해도 불변
+// 필요 시 EXPO_PUBLIC_API_URL 환경변수로 오버라이드 가능
+export const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "https://api.wemii.kr";
 
 import * as SecureStore from "expo-secure-store";
 
