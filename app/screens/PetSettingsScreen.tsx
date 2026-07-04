@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import PetAvatar from "../components/PetAvatar";
 import PetSprite from "../components/PetSprite";
-import { api } from "../lib/api";
+import { CostumeStatus, api } from "../lib/api";
 import {
   cancelReminder,
   getReminderHour,
@@ -48,6 +48,7 @@ export default function PetSettingsScreen({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reminderHour, setReminderHour] = useState<number | null>(null);
+  const [costumeStat, setCostumeStat] = useState<CostumeStatus | null>(null);
   const [reminderMsg, setReminderMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -63,6 +64,7 @@ export default function PetSettingsScreen({
       })
       .catch((e: Error) => setError(e.message));
     getReminderHour().then(setReminderHour).catch(() => {});
+    api.costumeStatus().then(setCostumeStat).catch(() => {});
   }, []);
 
   const setReminder = async (hour: number | null) => {
@@ -145,20 +147,31 @@ export default function PetSettingsScreen({
         ))}
       </View>
 
-      <Text style={s.label}>코스튬</Text>
+      <Text style={s.label}>
+        코스튬 — 미션을 완료하면 열려요 (지금까지 {costumeStat?.done_total ?? 0}개 완료)
+      </Text>
       <View style={s.speciesRow}>
-        {COSTUMES.map((c) => (
-          <Pressable
-            key={c.key}
-            style={[s.speciesChip, costume === c.key && s.speciesChipOn]}
-            onPress={() => setCostume(c.key)}
-          >
-            <PetSprite species={species} quadrant="positive_low" costume={c.key} size={38} />
-            <Text style={[s.speciesName, costume === c.key && s.speciesNameOn]}>
-              {c.name}
-            </Text>
-          </Pressable>
-        ))}
+        {COSTUMES.map((c) => {
+          const info = costumeStat?.costumes.find((x) => x.key === c.key);
+          const locked = info ? !info.unlocked : c.key !== "none";
+          return (
+            <Pressable
+              key={c.key}
+              style={[
+                s.speciesChip,
+                costume === c.key && s.speciesChipOn,
+                locked && s.lockedChip,
+              ]}
+              onPress={() => !locked && setCostume(c.key)}
+              disabled={locked}
+            >
+              <PetSprite species={species} quadrant="positive_low" costume={c.key} size={38} />
+              <Text style={[s.speciesName, costume === c.key && s.speciesNameOn]}>
+                {locked ? `🔒 미션 ${info?.required ?? "?"}개` : c.name}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
       <Text style={s.label}>펫 이름</Text>
@@ -268,6 +281,7 @@ const s = StyleSheet.create({
     gap: 2,
   },
   speciesChipOn: { borderColor: colors.primary, backgroundColor: colors.chip },
+  lockedChip: { opacity: 0.45 },
   speciesName: { fontSize: 12, color: colors.subtext },
   speciesNameOn: { color: colors.text, fontWeight: "700" },
   input: {

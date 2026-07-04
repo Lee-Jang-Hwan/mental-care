@@ -189,6 +189,13 @@ export interface Mission {
   quadrant: string;
   status: "pending" | "done";
   celebration: string | null;
+  done_total?: number | null;
+  unlocked_costume?: string | null; // 이번 완료로 새로 열린 코스튬
+}
+
+export interface CostumeStatus {
+  done_total: number;
+  costumes: { key: string; required: number; unlocked: boolean }[];
 }
 
 export interface RetroStatus {
@@ -226,6 +233,7 @@ export const api = {
     request<RetroResult>("POST", "/retro", { answer }, 90000),
 
   missionToday: () => request<Mission>("GET", "/mission/today"),
+  costumeStatus: () => request<CostumeStatus>("GET", "/mission/costumes"),
   missionComplete: () => request<Mission>("POST", "/mission/complete"),
 
   // LLM 경유 — 로컬 모델 생성 시간 고려해 타임아웃 90초

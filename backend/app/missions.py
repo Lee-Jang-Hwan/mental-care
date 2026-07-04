@@ -58,3 +58,25 @@ def pick_mission(quadrant: str, exclude_keys: set[str] | None = None) -> dict:
 def celebration_for(mission_key: str) -> str:
     # hash()는 실행마다 달라짐(PYTHONHASHSEED) → crc32로 결정적 선택
     return CELEBRATIONS[zlib.crc32(mission_key.encode()) % len(CELEBRATIONS)]
+
+
+# ── 코스튬 해금 (누적 미션 완료 수 — 스트릭 아님, 죄책감 없는 누적) ──
+COSTUME_UNLOCKS: dict[str, int] = {
+    "none": 0,
+    "straw_hat": 3,
+    "ribbon": 7,
+    "scarf": 15,
+    "crown": 30,
+}
+
+
+def unlocked_costumes(done_total: int) -> list[str]:
+    return [k for k, need in COSTUME_UNLOCKS.items() if done_total >= need]
+
+
+def newly_unlocked(before: int, after: int) -> str | None:
+    """완료 수가 before→after로 늘 때 새로 열린 코스튬 (없으면 None)."""
+    for key, need in COSTUME_UNLOCKS.items():
+        if before < need <= after:
+            return key
+    return None

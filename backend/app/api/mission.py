@@ -10,7 +10,8 @@ from pydantic import BaseModel
 
 from app.auth.deps import get_current_user, get_db
 from app.emotions import EMOTIONS
-from app.missions import celebration_for, pick_mission
+from app.missions import (COSTUME_UNLOCKS, celebration_for, newly_unlocked,
+                          pick_mission, unlocked_costumes)
 
 router = APIRouter(prefix="/mission", tags=["mission"])
 
@@ -21,7 +22,9 @@ class MissionResponse(BaseModel):
     why: str | None
     quadrant: str
     status: str
-    celebration: str | None = None  # 완료 시 펫의 한마디
+    celebration: str | None = None    # 완료 시 펫의 한마디
+    done_total: int | None = None     # 누적 완료 수 (complete 응답에만)
+    unlocked_costume: str | None = None  # 이번 완료로 새로 열린 코스튬
 
 
 def _row_to_response(row: sqlite3.Row, celebration: str | None = None) -> MissionResponse:
@@ -88,6 +91,10 @@ def complete_mission(
     ).fetchone()
     if row is None:
         raise HTTPException(404, "오늘의 미션이 아직 없어요")
+    before = db.execute(
+        "SELECT COUNT(*) AS c FROM missions WHERE user_id = ? AND status = 'done'",
+        (user["id"],),
+    ).fetchone()["c"]
     db.execute(
         "UPDATE missions SET status = 'done',"
         " completed_at = datetime('now', 'localtime') WHERE id = ?",
@@ -95,7 +102,29 @@ def complete_mission(
     )
     db.commit()
     refreshed = db.execute("SELECT * FROM missions WHERE id = ?", (row["id"],)).fetchone()
-    return _row_to_response(refreshed, celebration_for(row["mission_key"]))
+    res = _row_to_response(refreshed, celebration_for(row["mission_key"]))
+    res.done_total = before + 1
+    res.unlocked_costume = newly_unlocked(before, before + 1)
+    return res
+
+
+@router.get("/costumes")
+def costume_status(
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    """코스튬 해금 현황 — 펫 설정 화면용."""
+    done = db.execute(
+        "SELECT COUNT(*) AS c FROM missions WHERE user_id = ? AND status = 'done'",
+        (user["id"],),
+    ).fetchone()["c"]
+    return {
+        "done_total": done,
+        "costumes": [
+            {"key": k, "required": need, "unlocked": done >= need}
+            for k, need in COSTUME_UNLOCKS.items()
+        ],
+    }
 
 
 @router.get("/stats")

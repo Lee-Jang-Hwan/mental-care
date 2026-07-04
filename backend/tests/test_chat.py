@@ -162,9 +162,11 @@ def test_pet_costume_update():
     )
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
     assert client.get("/auth/me", headers=h).json()["pet_costume"] == "none"
-    r = client.patch("/auth/me", json={"pet_costume": "straw_hat"}, headers=h)
-    assert r.json()["pet_costume"] == "straw_hat"
-    assert client.get("/pet", headers=h).json()["pet_costume"] == "straw_hat"
+    # 기본(none)은 항상 가능
+    assert client.patch("/auth/me", json={"pet_costume": "none"}, headers=h).status_code == 200
+    # 잠긴 코스튬은 403 (해금 규칙 — test_costume_unlock_by_missions에서 상세 검증)
+    assert client.patch("/auth/me", json={"pet_costume": "straw_hat"}, headers=h).status_code == 403
+    # 존재하지 않는 코스튬은 422
     assert client.patch("/auth/me", json={"pet_costume": "cape"}, headers=h).status_code == 422
 
 
@@ -224,3 +226,41 @@ def test_celebration_deterministic():
     from app.missions import celebration_for
 
     assert celebration_for("nl1") == celebration_for("nl1")
+
+
+def test_costume_unlock_by_missions(mock_llm):
+    """코스튬은 누적 미션 완료 수로 해금 — 잠긴 것 착용 시 403."""
+    r = client.post(
+        "/auth/signup",
+        json={"username": "unlockuser", "password": "supersecret1"},
+    )
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    uid = client.get("/auth/me", headers=h).json()["id"]
+
+    # 0개 완료 → 밀짚모자(3개 필요) 잠김
+    assert client.patch("/auth/me", json={"pet_costume": "straw_hat"}, headers=h).status_code == 403
+    c = client.get("/mission/costumes", headers=h).json()
+    assert c["done_total"] == 0
+    assert not next(x for x in c["costumes"] if x["key"] == "straw_hat")["unlocked"]
+
+    # 완료 미션 2개를 과거 날짜로 직접 심기 (하루 1개 제약 우회)
+    conn = get_conn()
+    for i, d in enumerate(["-3 days", "-2 days"]):
+        conn.execute(
+            "INSERT INTO missions (user_id, mission_key, title, quadrant, mission_date, status)"
+            f" VALUES (?, 'nl{i+1}', 't', 'neutral', date('now', 'localtime', '{d}'), 'done')",
+            (uid,),
+        )
+    conn.commit()
+    conn.close()
+
+    # 오늘 미션 생성 후 완료 → 3개째 = 밀짚모자 해금 알림
+    client.post("/checkin", json={"emotion": "잔잔", "intensity": 2}, headers=h)
+    client.get("/mission/today", headers=h)
+    done = client.post("/mission/complete", headers=h).json()
+    assert done["done_total"] == 3
+    assert done["unlocked_costume"] == "straw_hat"
+
+    # 이제 착용 가능, 리본(7개)은 여전히 잠김
+    assert client.patch("/auth/me", json={"pet_costume": "straw_hat"}, headers=h).status_code == 200
+    assert client.patch("/auth/me", json={"pet_costume": "ribbon"}, headers=h).status_code == 403

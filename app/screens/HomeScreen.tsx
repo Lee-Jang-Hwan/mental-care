@@ -347,6 +347,7 @@ const s = StyleSheet.create({
   missionTitle: { fontSize: 17, fontWeight: "700", color: colors.text, lineHeight: 24 },
   missionDone: { textDecorationLine: "line-through", color: colors.subtext },
   missionWhy: { fontSize: 13, color: colors.subtext, lineHeight: 19 },
+  unlockText: { fontSize: 13, color: "#B8860B", fontWeight: "700", marginTop: 4 },
   missionBtn: {
     backgroundColor: colors.accent,
     borderRadius: radius.chip,

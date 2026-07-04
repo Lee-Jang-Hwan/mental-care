@@ -109,6 +109,19 @@ def update_me(
     db: sqlite3.Connection = Depends(get_db),
 ):
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
+    # 잠긴 코스튬 착용 차단 (해금 = 누적 미션 완료 수)
+    if "pet_costume" in updates:
+        from app.missions import COSTUME_UNLOCKS
+        done = db.execute(
+            "SELECT COUNT(*) AS c FROM missions WHERE user_id = ? AND status = 'done'",
+            (user["id"],),
+        ).fetchone()["c"]
+        need = COSTUME_UNLOCKS.get(updates["pet_costume"], 0)
+        if done < need:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                f"아직 잠겨 있어요 — 미션 {need}개를 완료하면 열려요 (지금 {done}개)",
+            )
     if updates:
         sets = ", ".join(f"{k} = ?" for k in updates)
         db.execute(
