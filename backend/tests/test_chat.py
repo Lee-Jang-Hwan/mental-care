@@ -264,3 +264,34 @@ def test_costume_unlock_by_missions(mock_llm):
     # 이제 착용 가능, 리본(7개)은 여전히 잠김
     assert client.patch("/auth/me", json={"pet_costume": "straw_hat"}, headers=h).status_code == 200
     assert client.patch("/auth/me", json={"pet_costume": "ribbon"}, headers=h).status_code == 403
+
+
+def test_multiple_missions_per_day_with_cap(mock_llm):
+    """완료 후 '하나 더' — 하루 최대 3개, 미완료 중엔 새 미션 불가."""
+    r = client.post(
+        "/auth/signup",
+        json={"username": "multimission", "password": "supersecret1"},
+    )
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    client.post("/checkin", json={"emotion": "편안", "intensity": 2}, headers=h)
+
+    m1 = client.get("/mission/today", headers=h).json()
+    assert m1["status"] == "pending" and m1["can_more"] is False
+    # 미완료 상태에서 추가 요청 → 409
+    assert client.post("/mission/next", headers=h).status_code == 409
+
+    done1 = client.post("/mission/complete", headers=h).json()
+    assert done1["can_more"] is True
+
+    m2 = client.post("/mission/next", headers=h).json()
+    assert m2["status"] == "pending" and m2["id"] != m1["id"]
+    assert m2["title"] != m1["title"]  # 로테이션 (오늘 것 제외)
+    client.post("/mission/complete", headers=h)
+
+    m3 = client.post("/mission/next", headers=h).json()
+    done3 = client.post("/mission/complete", headers=h).json()
+    assert done3["done_total"] == 3
+    assert done3["unlocked_costume"] == "straw_hat"  # 하루 만에 해금 가능
+    assert done3["can_more"] is False               # 상한 도달
+
+    assert client.post("/mission/next", headers=h).status_code == 409

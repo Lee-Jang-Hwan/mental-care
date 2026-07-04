@@ -57,6 +57,16 @@ export default function HomeScreen({ onCheckin, onTrend, onSettings, speech }: P
   useEffect(() => setSpeechVisible(true), [speech]);
 
   const missionBusyRef = useRef(false); // 더블탭 가드
+  const nextMission = async () => {
+    if (missionBusyRef.current) return;
+    missionBusyRef.current = true;
+    setMissionBusy(true);
+    try {
+      setMission(await api.missionNext());
+    } catch {}
+    missionBusyRef.current = false;
+    setMissionBusy(false);
+  };
   const completeMission = async () => {
     if (missionBusyRef.current || mission?.status === "done") return;
     missionBusyRef.current = true;
@@ -348,6 +358,14 @@ const s = StyleSheet.create({
   missionDone: { textDecorationLine: "line-through", color: colors.subtext },
   missionWhy: { fontSize: 13, color: colors.subtext, lineHeight: 19 },
   unlockText: { fontSize: 13, color: "#B8860B", fontWeight: "700", marginTop: 4 },
+  moreBtn: {
+    backgroundColor: colors.chip,
+    borderRadius: radius.chip,
+    paddingVertical: 9,
+    alignItems: "center",
+    marginTop: 8,
+  },
+  moreBtnText: { fontSize: 13, fontWeight: "700", color: colors.text },
   missionBtn: {
     backgroundColor: colors.accent,
     borderRadius: radius.chip,

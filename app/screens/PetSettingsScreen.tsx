@@ -165,9 +165,18 @@ export default function PetSettingsScreen({
               onPress={() => !locked && setCostume(c.key)}
               disabled={locked}
             >
-              <PetSprite species={species} quadrant="positive_low" costume={c.key} size={38} />
+              <View>
+                <View style={locked && s.lockedSprite}>
+                  <PetSprite species={species} quadrant="positive_low" costume={c.key} size={38} />
+                </View>
+                {locked && (
+                  <View style={s.lockBadge}>
+                    <Text style={s.lockIcon}>🔒</Text>
+                  </View>
+                )}
+              </View>
               <Text style={[s.speciesName, costume === c.key && s.speciesNameOn]}>
-                {locked ? `🔒 미션 ${info?.required ?? "?"}개` : c.name}
+                {locked ? `미션 ${info?.required ?? "?"}개` : c.name}
               </Text>
             </Pressable>
           );
@@ -281,7 +290,18 @@ const s = StyleSheet.create({
     gap: 2,
   },
   speciesChipOn: { borderColor: colors.primary, backgroundColor: colors.chip },
-  lockedChip: { opacity: 0.45 },
+  lockedChip: { opacity: 0.75 },
+  lockedSprite: { opacity: 0.35 },
+  lockBadge: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lockIcon: { fontSize: 18 },
   speciesName: { fontSize: 12, color: colors.subtext },
   speciesNameOn: { color: colors.text, fontWeight: "700" },
   input: {

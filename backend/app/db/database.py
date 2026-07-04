@@ -59,12 +59,12 @@ CREATE TABLE IF NOT EXISTS missions (
     title        TEXT NOT NULL,
     why          TEXT,
     quadrant     TEXT NOT NULL,
-    mission_date TEXT NOT NULL,                 -- YYYY-MM-DD (하루 1개)
+    mission_date TEXT NOT NULL,                 -- YYYY-MM-DD (하루 최대 3개 — 코드에서 제한)
     status       TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','done')),
     created_at   TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
-    completed_at TEXT,
-    UNIQUE (user_id, mission_date)
+    completed_at TEXT
 );
+CREATE INDEX IF NOT EXISTS idx_missions_user_date ON missions(user_id, mission_date);
 
 CREATE TABLE IF NOT EXISTS retros (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -122,10 +122,42 @@ _BACKFILLS = [
 ]
 
 
+def _drop_missions_unique(conn: sqlite3.Connection) -> None:
+    """기존 DB의 UNIQUE(user_id, mission_date) 해제 — 하루 여러 미션 허용.
+
+    SQLite는 제약 삭제가 안 되므로 재구축. UNIQUE 자동 인덱스가 있을 때만 1회 실행.
+    """
+    has_unique = conn.execute(
+        "SELECT 1 FROM pragma_index_list('missions')"
+        " WHERE \"unique\" = 1 AND origin = 'u'"
+    ).fetchone()
+    if not has_unique:
+        return
+    conn.executescript("""
+        ALTER TABLE missions RENAME TO missions_old;
+        CREATE TABLE missions (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id      INTEGER NOT NULL REFERENCES users(id),
+            mission_key  TEXT NOT NULL,
+            title        TEXT NOT NULL,
+            why          TEXT,
+            quadrant     TEXT NOT NULL,
+            mission_date TEXT NOT NULL,
+            status       TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','done')),
+            created_at   TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+            completed_at TEXT
+        );
+        INSERT INTO missions SELECT * FROM missions_old;
+        DROP TABLE missions_old;
+        CREATE INDEX IF NOT EXISTS idx_missions_user_date ON missions(user_id, mission_date);
+    """)
+
+
 def init_db(db_path: Path | None = None) -> None:
     conn = get_conn(db_path)
     try:
         conn.executescript(SCHEMA)
+        _drop_missions_unique(conn)
         for stmt in _MIGRATIONS:
             try:
                 conn.execute(stmt)

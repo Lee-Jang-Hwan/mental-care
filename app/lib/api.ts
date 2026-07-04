@@ -191,6 +191,7 @@ export interface Mission {
   celebration: string | null;
   done_total?: number | null;
   unlocked_costume?: string | null; // 이번 완료로 새로 열린 코스튬
+  can_more?: boolean;               // 오늘 미션 더 받기 가능
 }
 
 export interface CostumeStatus {
@@ -234,6 +235,7 @@ export const api = {
 
   missionToday: () => request<Mission>("GET", "/mission/today"),
   costumeStatus: () => request<CostumeStatus>("GET", "/mission/costumes"),
+  missionNext: () => request<Mission>("POST", "/mission/next"),
   missionComplete: () => request<Mission>("POST", "/mission/complete"),
 
   // LLM 경유 — 로컬 모델 생성 시간 고려해 타임아웃 90초
