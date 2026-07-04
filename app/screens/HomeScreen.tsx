@@ -202,9 +202,16 @@ export default function HomeScreen({ onCheckin, onTrend, onSettings, speech }: P
                   {mission.title}
                 </Text>
                 {mission.status === "done" && mission.celebration ? (
-                  <Text style={s.missionWhy}>
-                    {home.pet_name}: “{mission.celebration}”
-                  </Text>
+                  <>
+                    <Text style={s.missionWhy}>
+                      {home.pet_name}: “{mission.celebration}”
+                    </Text>
+                    {mission.unlocked_costume && (
+                      <Text style={s.unlockText}>
+                        🎉 새 코스튬이 열렸어요! ⚙️ 설정에서 입혀보세요
+                      </Text>
+                    )}
+                  </>
                 ) : (
                   mission.why && <Text style={s.missionWhy}>{mission.why}</Text>
                 )}
@@ -217,6 +224,11 @@ export default function HomeScreen({ onCheckin, onTrend, onSettings, speech }: P
                     {mission.status === "done" ? "완료했어요 ✓" : "했어요!"}
                   </Text>
                 </Pressable>
+                {mission.status === "done" && mission.can_more && (
+                  <Pressable style={s.moreBtn} onPress={nextMission} disabled={missionBusy}>
+                    <Text style={s.moreBtnText}>🌱 하나 더 받기</Text>
+                  </Pressable>
+                )}
               </>
             ) : (
               <ActivityIndicator />
