@@ -30,21 +30,31 @@ const REMINDER_HOURS = [
   { hour: 22, label: "밤 10시" },
 ];
 
+export interface SettingsInitial {
+  species: string;
+  costume: string;
+  petName: string;
+  nickname: string;
+  speechStyle: "반말" | "존댓말";
+}
+
 export default function PetSettingsScreen({
   onDone,
   onClose,
   onLogout,
+  initial,
 }: {
   onDone: (petName: string) => void;
   onClose: () => void;
   onLogout: () => void;
+  initial?: SettingsInitial; // 홈이 이미 가진 데이터 → 즉시 렌더 (로딩 없음)
 }) {
-  const [species, setSpecies] = useState<Species>("hamster");
-  const [costume, setCostume] = useState<Costume>("none");
-  const [petName, setPetName] = useState("");
-  const [nickname, setNickname] = useState("");
-  const [speechStyle, setSpeechStyle] = useState<"반말" | "존댓말">("반말");
-  const [loaded, setLoaded] = useState(false);
+  const [species, setSpecies] = useState<Species>((initial?.species as Species) ?? "hamster");
+  const [costume, setCostume] = useState<Costume>((initial?.costume as Costume) ?? "none");
+  const [petName, setPetName] = useState(initial?.petName ?? "");
+  const [nickname, setNickname] = useState(initial?.nickname ?? "");
+  const [speechStyle, setSpeechStyle] = useState<"반말" | "존댓말">(initial?.speechStyle ?? "반말");
+  const [loaded, setLoaded] = useState(!!initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reminderHour, setReminderHour] = useState<number | null>(null);
@@ -52,20 +62,24 @@ export default function PetSettingsScreen({
   const [reminderMsg, setReminderMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    api
-      .me()
-      .then((me) => {
-        setSpecies((me.pet_species as Species) ?? "hamster");
-        setCostume((me.pet_costume as Costume) ?? "none");
-        setPetName(me.pet_name ?? "");
-        setNickname(me.nickname ?? "");
-        setSpeechStyle(me.speech_style);
-        setLoaded(true);
-      })
-      .catch((e: Error) => setError(e.message));
+    if (!initial) {
+      // 폴백: 초기값 없이 열렸을 때만 서버에서 로드
+      api
+        .me()
+        .then((me) => {
+          setSpecies((me.pet_species as Species) ?? "hamster");
+          setCostume((me.pet_costume as Costume) ?? "none");
+          setPetName(me.pet_name ?? "");
+          setNickname(me.nickname ?? "");
+          setSpeechStyle(me.speech_style);
+          setLoaded(true);
+        })
+        .catch((e: Error) => setError(e.message));
+    }
+    // 잠금 현황·알림 상태는 백그라운드 로드 (UI는 먼저 뜸)
     getReminderHour().then(setReminderHour).catch(() => {});
     api.costumeStatus().then(setCostumeStat).catch(() => {});
-  }, []);
+  }, [initial]);
 
   const setReminder = async (hour: number | null) => {
     setReminderMsg(null);

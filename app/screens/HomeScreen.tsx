@@ -137,7 +137,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       {/* 펫의 집 — 터치하면 설정 (⚙️ 대체) */}
       {!chatOpen && !settingsOpen && (
         <View style={s.houseWrap}>
-          <PetHouse size={82} onPress={() => setSettingsOpen(true)} />
+          <PetHouse size={118} petName={home.pet_name} onPress={() => setSettingsOpen(true)} />
         </View>
       )}
 
@@ -199,9 +199,16 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
         />
       )}
 
-      {/* 설정 시트 — 집을 두드리면 열림 */}
+      {/* 설정 시트 — 집을 두드리면 열림 (홈 데이터로 즉시 렌더) */}
       {settingsOpen && (
         <PetSettingsScreen
+          initial={{
+            species: home.pet_species,
+            costume: home.pet_costume,
+            petName: home.pet_name,
+            nickname: home.nickname ?? "",
+            speechStyle: home.speech_style,
+          }}
           onClose={() => setSettingsOpen(false)}
           onLogout={onLogout}
           onDone={(name) => {

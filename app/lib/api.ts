@@ -174,6 +174,7 @@ export interface PetHome {
   pet_name: string;
   pet_species: string;
   pet_costume: string;
+  speech_style: "반말" | "존댓말";
   nickname: string | null;
   emotion: string | null;
   pet_state: PetState;

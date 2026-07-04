@@ -189,6 +189,7 @@ def pet_home(
         "pet_name": user["pet_name"] or "토리",
         "pet_species": user["pet_species"],
         "pet_costume": user["pet_costume"],
+        "speech_style": user["speech_style"] or "반말",
         "nickname": user["nickname"],
         "emotion": emotion,
         "pet_state": pet_state_for(emotion or "그냥그럼", intensity),
