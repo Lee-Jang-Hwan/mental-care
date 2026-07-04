@@ -15,15 +15,18 @@ import ChatOverlay from "../components/ChatOverlay";
 import RetroOverlay from "../components/RetroOverlay";
 import ForestScene from "../components/ForestScene";
 import PetAvatar from "../components/PetAvatar";
+import PetHouse from "../components/PetHouse";
 import SafetyCard from "../components/SafetyCard";
 import { ErrorView, LoadingView } from "../components/StatusViews";
 import { api, Mission, PetHome, RetroStatus, SafetyPayload } from "../lib/api";
 import { colors, radius, shadow, timeTheme } from "../lib/theme";
+import PetSettingsScreen from "./PetSettingsScreen";
 
 interface Props {
   onCheckin: () => void;
   onTrend: () => void;
-  onSettings: () => void;
+  onLogout: () => void;
+  onPetName: (name: string) => void;
   speech?: { text: string; safety: SafetyPayload | null } | null;
 }
 
@@ -35,10 +38,11 @@ const STATE_COMMENT: Record<string, string> = {
   neutral: "무던하게 숲을 거니는 중",
 };
 
-export default function HomeScreen({ onCheckin, onTrend, onSettings, speech }: Props) {
+export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, speech }: Props) {
   const [home, setHome] = useState<PetHome | null>(null);
   const [mission, setMission] = useState<Mission | null>(null);
   const [missionOpen, setMissionOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [retro, setRetro] = useState<RetroStatus | null>(null);
   const [retroOpen, setRetroOpen] = useState(false);
@@ -127,10 +131,14 @@ export default function HomeScreen({ onCheckin, onTrend, onSettings, speech }: P
           <Text style={s.icon}>🌱</Text>
           {mission?.status === "pending" && <View style={s.badge} />}
         </Pressable>
-        <Pressable style={s.iconBtn} onPress={onSettings} hitSlop={6}>
-          <Text style={s.icon}>⚙️</Text>
-        </Pressable>
       </View>
+      )}
+
+      {/* 펫의 집 — 터치하면 설정 (⚙️ 대체) */}
+      {!chatOpen && !settingsOpen && (
+        <View style={s.houseWrap}>
+          <PetHouse size={82} onPress={() => setSettingsOpen(true)} />
+        </View>
       )}
 
       {/* 펫 말풍선 (체크인 응답) — 탭하면 닫힘 */}
@@ -188,6 +196,19 @@ export default function HomeScreen({ onCheckin, onTrend, onSettings, speech }: P
           status={retro}
           onClose={() => setRetroOpen(false)}
           onDone={refresh}
+        />
+      )}
+
+      {/* 설정 시트 — 집을 두드리면 열림 */}
+      {settingsOpen && (
+        <PetSettingsScreen
+          onClose={() => setSettingsOpen(false)}
+          onLogout={onLogout}
+          onDone={(name) => {
+            onPetName(name);
+            setSettingsOpen(false);
+            refresh();
+          }}
         />
       )}
 
@@ -323,6 +344,11 @@ const s = StyleSheet.create({
     color: "#ffffffdd",
     textShadowColor: "#00000044",
     textShadowRadius: 3,
+  },
+  houseWrap: {
+    position: "absolute",
+    right: 14,
+    bottom: "27%",
   },
   retroCard: {
     position: "absolute",

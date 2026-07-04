@@ -32,11 +32,11 @@ const REMINDER_HOURS = [
 
 export default function PetSettingsScreen({
   onDone,
-  onBack,
+  onClose,
   onLogout,
 }: {
   onDone: (petName: string) => void;
-  onBack: () => void;
+  onClose: () => void;
   onLogout: () => void;
 }) {
   const [species, setSpecies] = useState<Species>("hamster");
@@ -110,20 +110,21 @@ export default function PetSettingsScreen({
     }
   };
 
-  if (!loaded) {
-    return (
-      <View style={s.center}>
-        {error ? <Text style={s.error}>{error}</Text> : <ActivityIndicator />}
-      </View>
-    );
-  }
-
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={s.page}>
-      <Pressable onPress={onBack} hitSlop={12}>
-        <Text style={s.back}>‹ 홈</Text>
-      </Pressable>
-      <Text style={s.title}>펫 설정 🪺</Text>
+    <View style={s.dim}>
+      <View style={s.sheet}>
+        <View style={s.sheetHeader}>
+          <Text style={s.title}>우리 집 🏠</Text>
+          <Pressable onPress={onClose} hitSlop={12}>
+            <Text style={s.close}>✕</Text>
+          </Pressable>
+        </View>
+        {!loaded ? (
+          <View style={s.center}>
+            {error ? <Text style={s.error}>{error}</Text> : <ActivityIndicator />}
+          </View>
+        ) : (
+    <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
 
       {/* 미리보기 */}
       <View style={s.preview}>
@@ -260,14 +261,38 @@ export default function PetSettingsScreen({
         <Text style={s.logoutText}>로그아웃</Text>
       </Pressable>
     </ScrollView>
+        )}
+      </View>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  page: { padding: 20, paddingTop: 62, paddingBottom: 60, gap: 10 },
-  center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
-  back: { fontSize: 16, color: colors.subtext },
-  title: { fontSize: 24, fontWeight: "700", color: colors.text, marginBottom: 4 },
+  dim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "#00000055",
+    justifyContent: "flex-end",
+  },
+  sheet: {
+    backgroundColor: colors.bg,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    maxHeight: "88%",
+    paddingBottom: 10,
+    ...shadow,
+  },
+  sheetHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 4,
+  },
+  close: { fontSize: 17, color: colors.subtext, fontWeight: "700", padding: 4 },
+  page: { padding: 20, paddingTop: 8, paddingBottom: 40, gap: 10 },
+  center: { paddingVertical: 60, alignItems: "center", justifyContent: "center" },
+  title: { fontSize: 20, fontWeight: "700", color: colors.text },
   preview: {
     alignItems: "center",
     backgroundColor: colors.card,

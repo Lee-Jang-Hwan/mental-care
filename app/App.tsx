@@ -9,10 +9,9 @@ import { ApiError, CheckinResponse, SafetyPayload, api, restoreToken, setToken }
 import AuthScreen from "./screens/AuthScreen";
 import CheckinScreen from "./screens/CheckinScreen";
 import HomeScreen from "./screens/HomeScreen";
-import PetSettingsScreen from "./screens/PetSettingsScreen";
 import CalendarScreen from "./screens/CalendarScreen";
 
-type Screen = "auth" | "home" | "checkin" | "trend" | "settings";
+type Screen = "auth" | "home" | "checkin" | "trend";
 
 export default function App() {
   const [booting, setBooting] = useState(true);
@@ -91,21 +90,14 @@ export default function App() {
           speech={speech}
           onCheckin={() => setScreen("checkin")}
           onTrend={() => setScreen("trend")}
-          onSettings={() => setScreen("settings")}
-        />
-      )}
-      {screen === "trend" && <CalendarScreen onBack={() => setScreen("home")} />}
-      {screen === "settings" && (
-        <PetSettingsScreen
-          onBack={() => setScreen("home")}
           onLogout={handleLogout}
-          onDone={(name) => {
+          onPetName={(name) => {
             setPetName(name);
             setSpeech(null); // 이전 말풍선은 이전 펫의 것 — 새 펫으로 리셋
-            setScreen("home");
           }}
         />
       )}
+      {screen === "trend" && <CalendarScreen onBack={() => setScreen("home")} />}
       {screen === "checkin" && (
         <CheckinScreen
           petName={petName}
