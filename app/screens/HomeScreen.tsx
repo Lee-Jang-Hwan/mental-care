@@ -137,7 +137,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       {/* 펫의 집 — 터치하면 설정 (⚙️ 대체) */}
       {!chatOpen && !settingsOpen && (
         <View style={s.houseWrap}>
-          <PetHouse size={118} petName={home.pet_name} onPress={() => setSettingsOpen(true)} />
+          <PetHouse size={142} petName={home.pet_name} onPress={() => setSettingsOpen(true)} />
         </View>
       )}
 

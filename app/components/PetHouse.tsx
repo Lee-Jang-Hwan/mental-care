@@ -11,31 +11,31 @@ export default function PetHouse({
   petName?: string;
   onPress: () => void;
 }) {
-  const short = petName.length > 4 ? petName.slice(0, 3) + "…" : petName;
+  const short = petName.length > 5 ? petName.slice(0, 4) + "…" : petName;
   const label = `${short}네 집`;
-  const fontSize = label.length > 5 ? 8 : 9.5;
+  const fontSize = label.length > 5 ? 11 : 12.5;
   return (
     <Pressable onPress={onPress} hitSlop={10} style={s.wrap}>
-      <Svg width={size} height={size * (95 / 145)} viewBox="0 0 145 95">
-        {/* ── 나무 팻말 ── */}
+      <Svg width={size} height={size * (95 / 152)} viewBox="0 0 152 95">
+        {/* ── 나무 팻말 — 낮고 큼직하게 ── */}
         <G>
-          <Ellipse cx={21} cy={91} rx={14} ry={3} fill="#00000018" />
-          <Rect x={18.5} y={58} width={5} height={32} rx={2.5} fill="#8A6A4E" />
-          <Rect x={1} y={40} width={40} height={20} rx={5} fill="#C9A47E" stroke="#8A6A4E" strokeWidth={1.6} />
+          <Ellipse cx={24} cy={91} rx={17} ry={3.2} fill="#00000018" />
+          <Rect x={21} y={74} width={6} height={17} rx={3} fill="#8A6A4E" />
+          <Rect x={0} y={50} width={48} height={26} rx={6} fill="#C9A47E" stroke="#8A6A4E" strokeWidth={1.8} />
           <SvgText
-            x={21}
-            y={53.5}
+            x={24}
+            y={67.5}
             textAnchor="middle"
             fontSize={fontSize}
             fontWeight="bold"
-            fill="#5C4A38"
+            fill="#4A3A2A"
           >
             {label}
           </SvgText>
         </G>
 
         {/* ── 오두막 ── */}
-        <G x={45}>
+        <G x={52}>
           <Ellipse cx={50} cy={90} rx={34} ry={5} fill="#00000022" />
           <Rect x={18} y={42} width={64} height={46} rx={9} fill="#C9A47E" />
           <Rect x={18} y={54} width={64} height={3} rx={1.5} fill="#B8926A" opacity={0.6} />
