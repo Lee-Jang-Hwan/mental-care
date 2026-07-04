@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import EmotionSticker, { QUAD_COLORS } from "../components/EmotionSticker";
 import { ErrorView } from "../components/StatusViews";
-import { api, CheckinHistoryItem } from "../lib/api";
+import { api, CheckinHistoryItem, RetroHistoryItem } from "../lib/api";
 import { colors, radius, shadow } from "../lib/theme";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -33,6 +33,8 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
   const [history, setHistory] = useState<CheckinHistoryItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<{ date: string; day: DaySummary } | null>(null);
+  const [retros, setRetros] = useState<RetroHistoryItem[]>([]);
+  const [openRetro, setOpenRetro] = useState<string | null>(null); // week_key
 
   const load = () => {
     setError(null);
@@ -40,6 +42,7 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
       .checkinHistory(500, 92) // 최근 3개월 커버
       .then(setHistory)
       .catch((e: Error) => setError(e.message));
+    api.retroHistory().then(setRetros).catch(() => {});
   };
   useEffect(load, []);
 
@@ -96,6 +99,10 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
     const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3);
     return { days, top };
   }, [byDate, year, month]);
+
+  const monthRetros = retros.filter((r) =>
+    r.created_at.startsWith(`${year}-${String(month + 1).padStart(2, "0")}`),
+  );
 
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={s.page}>
@@ -173,6 +180,39 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
               )}
             </View>
           </View>
+
+          {/* 주간 회고 */}
+          {monthRetros.length > 0 && (
+            <View style={s.retroSection}>
+              <Text style={s.retroTitle}>🌙 이달의 회고</Text>
+              {monthRetros.map((r) => {
+                const opened = openRetro === r.week_key;
+                return (
+                  <Pressable
+                    key={r.week_key}
+                    style={s.retroCard}
+                    onPress={() => setOpenRetro(opened ? null : r.week_key)}
+                  >
+                    <View style={s.retroHead}>
+                      <Text style={s.retroWeek}>
+                        {r.created_at.slice(5, 10).replace("-", "/")} 주
+                      </Text>
+                      <Text style={s.retroArrow}>{opened ? "▾" : "▸"}</Text>
+                    </View>
+                    <Text style={s.retroQuestion}>{r.question}</Text>
+                    {opened && (
+                      <View style={s.retroBody}>
+                        {r.answer && <Text style={s.retroAnswer}>“{r.answer}”</Text>}
+                        {r.pet_reply && (
+                          <Text style={s.retroReply}>🐾 {r.pet_reply}</Text>
+                        )}
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
 
           {/* 스티커 범례 */}
           <View style={s.legendRow}>
@@ -273,6 +313,22 @@ const s = StyleSheet.create({
   legendDot: { width: 10, height: 10, borderRadius: 5 },
   legendText: { fontSize: 11, color: colors.subtext },
   error: { color: colors.danger, textAlign: "center", marginTop: 30 },
+  retroSection: { gap: 8 },
+  retroTitle: { fontSize: 15, fontWeight: "700", color: colors.text, marginLeft: 4 },
+  retroCard: {
+    backgroundColor: colors.card,
+    borderRadius: radius.card,
+    padding: 14,
+    gap: 6,
+    ...shadow,
+  },
+  retroHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  retroWeek: { fontSize: 12, color: colors.subtext, fontWeight: "600" },
+  retroArrow: { fontSize: 13, color: colors.subtext },
+  retroQuestion: { fontSize: 14.5, fontWeight: "600", color: colors.text, lineHeight: 21 },
+  retroBody: { gap: 8, marginTop: 4, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10 },
+  retroAnswer: { fontSize: 14, color: colors.text, lineHeight: 21 },
+  retroReply: { fontSize: 13, color: colors.subtext, lineHeight: 20 },
   modalDim: { flex: 1, backgroundColor: "#00000055", alignItems: "center", justifyContent: "center", padding: 24 },
   modalCard: { width: "100%", backgroundColor: colors.card, borderRadius: radius.card, padding: 18, gap: 12, ...shadow },
   modalHeader: { flexDirection: "row", alignItems: "center", gap: 12 },

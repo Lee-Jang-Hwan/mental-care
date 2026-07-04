@@ -209,9 +209,18 @@ export interface RetroResult {
   question: string;
 }
 
+export interface RetroHistoryItem {
+  week_key: string;
+  question: string;
+  answer: string | null;
+  pet_reply: string | null;
+  created_at: string;
+}
+
 export const api = {
   health: () => request<HealthResponse>("GET", "/health"),
 
+  retroHistory: () => request<RetroHistoryItem[]>("GET", "/retro/history"),
   retroStatus: () => request<RetroStatus>("GET", "/retro/status"),
   retroSubmit: (answer: string) =>
     request<RetroResult>("POST", "/retro", { answer }, 90000),
