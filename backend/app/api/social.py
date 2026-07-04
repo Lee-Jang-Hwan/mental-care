@@ -4,6 +4,7 @@
 /auth/{provider}/callback → 코드 교환·사용자 확인 → find-or-create →
 wemii://auth?token={JWT} 로 리다이렉트 (앱이 받아서 저장).
 """
+import logging
 import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -14,6 +15,7 @@ from app.auth.deps import get_db
 from app.auth.security import create_access_token
 
 router = APIRouter(prefix="/auth", tags=["social"])
+logger = logging.getLogger("wemii.social")
 
 # 소셜 계정은 비밀번호가 없다 — argon2 형식이 아니므로 로그인 검증에 절대 통과 불가
 _NO_PASSWORD = "!social-login-only"
@@ -56,7 +58,9 @@ def kakao_start():
 async def kakao_callback(code: str, db: sqlite3.Connection = Depends(get_db)):
     try:
         uid, nickname = await social.kakao_exchange(code)
-    except Exception:
+    except Exception as e:
+        detail = getattr(getattr(e, "response", None), "text", str(e))
+        logger.error("kakao exchange failed: %s", detail[:500])
         raise HTTPException(400, "카카오 인증에 실패했어요. 다시 시도해주세요.")
     user_id = find_or_create_social_user(db, "kakao", uid, nickname)
     return _app_redirect(create_access_token(user_id))
@@ -73,7 +77,9 @@ def google_start():
 async def google_callback(code: str, db: sqlite3.Connection = Depends(get_db)):
     try:
         uid, name = await social.google_exchange(code)
-    except Exception:
+    except Exception as e:
+        detail = getattr(getattr(e, "response", None), "text", str(e))
+        logger.error("google exchange failed: %s", detail[:500])
         raise HTTPException(400, "구글 인증에 실패했어요. 다시 시도해주세요.")
     user_id = find_or_create_social_user(db, "google", uid, name)
     return _app_redirect(create_access_token(user_id))
