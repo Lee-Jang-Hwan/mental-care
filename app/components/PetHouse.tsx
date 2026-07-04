@@ -13,17 +13,18 @@ export default function PetHouse({
 }) {
   const short = petName.length > 5 ? petName.slice(0, 4) + "…" : petName;
   const label = `${short}네 집`;
-  const fontSize = label.length > 5 ? 11 : 12.5;
+  // 판자(58) 안에서 좌우 여백 ~5씩 확보되도록 글자 수 기준 크기 조절
+  const fontSize = label.length > 6 ? 9.5 : label.length > 5 ? 11 : 12;
   return (
     <Pressable onPress={onPress} hitSlop={10} style={s.wrap}>
-      <Svg width={size} height={size * (95 / 152)} viewBox="0 0 152 95">
-        {/* ── 나무 팻말 — 낮고 큼직하게 ── */}
+      <Svg width={size} height={size * (95 / 162)} viewBox="0 0 162 95">
+        {/* ── 나무 팻말 — 낮고 큼직하게, 좌우 여백 있게 ── */}
         <G>
-          <Ellipse cx={24} cy={91} rx={17} ry={3.2} fill="#00000018" />
-          <Rect x={21} y={74} width={6} height={17} rx={3} fill="#8A6A4E" />
-          <Rect x={0} y={50} width={48} height={26} rx={6} fill="#C9A47E" stroke="#8A6A4E" strokeWidth={1.8} />
+          <Ellipse cx={29} cy={91} rx={18} ry={3.2} fill="#00000018" />
+          <Rect x={26} y={74} width={6} height={17} rx={3} fill="#8A6A4E" />
+          <Rect x={0} y={50} width={58} height={26} rx={6} fill="#C9A47E" stroke="#8A6A4E" strokeWidth={1.8} />
           <SvgText
-            x={24}
+            x={29}
             y={67.5}
             textAnchor="middle"
             fontSize={fontSize}
@@ -35,7 +36,7 @@ export default function PetHouse({
         </G>
 
         {/* ── 오두막 ── */}
-        <G x={52}>
+        <G x={62}>
           <Ellipse cx={50} cy={90} rx={34} ry={5} fill="#00000022" />
           <Rect x={18} y={42} width={64} height={46} rx={9} fill="#C9A47E" />
           <Rect x={18} y={54} width={64} height={3} rx={1.5} fill="#B8926A" opacity={0.6} />
