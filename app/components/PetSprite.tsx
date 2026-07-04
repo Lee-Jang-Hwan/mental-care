@@ -177,8 +177,9 @@ function Costume({ costume }: { costume: string }) {
 
 export default function PetSprite({ species, quadrant, costume = "none", size = 96 }: Props) {
   const st = SPECIES_STYLE[species] ?? SPECIES_STYLE.hamster;
+  // viewBox 상단을 -16까지 확장 — 토끼 긴 귀가 잘리지 않게 (다른 종은 여백만 늘어남)
   return (
-    <Svg width={size} height={size * (115 / 120)} viewBox="0 0 120 115">
+    <Svg width={size} height={size * (131 / 120)} viewBox="0 -16 120 131">
       {/* 귀 (몸 뒤) */}
       <Ears species={species} />
       {/* 몸 — 둥근 블롭 */}
