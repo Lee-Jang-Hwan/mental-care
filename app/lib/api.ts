@@ -191,8 +191,30 @@ export interface Mission {
   celebration: string | null;
 }
 
+export interface RetroStatus {
+  available: boolean;
+  done_this_week: boolean;
+  question: string;
+  week: {
+    checkin_days: number;
+    top_emotions: { emotion: string; count: number }[];
+    missions_done: number;
+  };
+}
+
+export interface RetroResult {
+  reply: string;
+  route: string;
+  safety: SafetyPayload | null;
+  question: string;
+}
+
 export const api = {
   health: () => request<HealthResponse>("GET", "/health"),
+
+  retroStatus: () => request<RetroStatus>("GET", "/retro/status"),
+  retroSubmit: (answer: string) =>
+    request<RetroResult>("POST", "/retro", { answer }, 90000),
 
   missionToday: () => request<Mission>("GET", "/mission/today"),
   missionComplete: () => request<Mission>("POST", "/mission/complete"),

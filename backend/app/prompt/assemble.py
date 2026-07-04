@@ -87,6 +87,7 @@ def build_messages(
     correction_level: int,
     recent_turns: list[dict],
     mode: str = "checkin",
+    extra_system: str | None = None,
 ) -> list[dict]:
     """Ollama chat 메시지 배열 조립. (위기 입력은 여기 오기 전에 라우팅됨)
 
@@ -118,6 +119,8 @@ def build_messages(
             "\n- 지금은 가벼운 수다 시간이야. 오늘 감정 얘기를 네가 먼저 꺼내지 말고,"
             " 사용자가 꺼낸 주제를 그대로 따라가."
         )
+    if extra_system:
+        system += "\n" + extra_system
 
     messages: list[dict] = [{"role": "system", "content": system}]
     # 최근 대화 기억 (세션을 넘어 이어짐)

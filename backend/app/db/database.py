@@ -66,6 +66,18 @@ CREATE TABLE IF NOT EXISTS missions (
     UNIQUE (user_id, mission_date)
 );
 
+CREATE TABLE IF NOT EXISTS retros (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER NOT NULL REFERENCES users(id),
+    week_key      TEXT NOT NULL,                 -- ISO 주 (예: 2026-W27) — 주 1회
+    question      TEXT NOT NULL,
+    answer_enc    BLOB,                          -- 🔒 회고 답변 (암호화)
+    pet_reply_enc BLOB,                          -- 🔒 펫 반응 (암호화)
+    route         TEXT,                          -- 위기 턴 필터용
+    created_at    TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    UNIQUE (user_id, week_key)
+);
+
 CREATE TABLE IF NOT EXISTS user_context (
     user_id          INTEGER PRIMARY KEY REFERENCES users(id),
     persona_enc      BLOB,                       -- 🔒 말투프로파일 (암호화)

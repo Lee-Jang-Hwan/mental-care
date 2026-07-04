@@ -15,6 +15,7 @@ from app.api.auth import router as auth_router
 from app.api.chat import router as chat_router
 from app.api.checkin import router as checkin_router
 from app.api.mission import router as mission_router
+from app.api.retro import router as retro_router
 from app.api.social import router as social_router
 from app.config import settings
 from app.db.database import init_db
@@ -35,6 +36,7 @@ app.include_router(checkin_router)
 app.include_router(chat_router)
 app.include_router(mission_router)
 app.include_router(social_router)
+app.include_router(retro_router)
 
 
 @app.get("/health")

@@ -12,11 +12,12 @@ import {
   View,
 } from "react-native";
 import ChatOverlay from "../components/ChatOverlay";
+import RetroOverlay from "../components/RetroOverlay";
 import ForestScene from "../components/ForestScene";
 import PetAvatar from "../components/PetAvatar";
 import SafetyCard from "../components/SafetyCard";
 import { ErrorView, LoadingView } from "../components/StatusViews";
-import { api, Mission, PetHome, SafetyPayload } from "../lib/api";
+import { api, Mission, PetHome, RetroStatus, SafetyPayload } from "../lib/api";
 import { colors, radius, shadow, timeTheme } from "../lib/theme";
 
 interface Props {
@@ -39,6 +40,8 @@ export default function HomeScreen({ onCheckin, onTrend, onSettings, speech }: P
   const [mission, setMission] = useState<Mission | null>(null);
   const [missionOpen, setMissionOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [retro, setRetro] = useState<RetroStatus | null>(null);
+  const [retroOpen, setRetroOpen] = useState(false);
   const [missionBusy, setMissionBusy] = useState(false);
   const [speechVisible, setSpeechVisible] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +50,7 @@ export default function HomeScreen({ onCheckin, onTrend, onSettings, speech }: P
   const refresh = useCallback(() => {
     api.petHome().then(setHome).catch((e: Error) => setError(e.message));
     api.missionToday().then(setMission).catch(() => {});
+    api.retroStatus().then(setRetro).catch(() => {});
   }, []);
 
   useEffect(refresh, [refresh, speech]);
@@ -145,6 +149,14 @@ export default function HomeScreen({ onCheckin, onTrend, onSettings, speech }: P
         </View>
       </View>
 
+      {/* 주간 회고 초대 — 주 1회, 기록 있는 주에만 */}
+      {!chatOpen && retro?.available && (
+        <Pressable style={s.retroCard} onPress={() => setRetroOpen(true)}>
+          <Text style={s.retroText}>🌙 이번 주 마음 돌아보기</Text>
+          <Text style={s.retroSub}>{home.pet_name}가 한 주를 같이 정리하고 싶어해요</Text>
+        </Pressable>
+      )}
+
       {/* 하단 CTA — 채팅 중엔 숨김 */}
       {!chatOpen && (
       <Pressable style={s.cta} onPress={onCheckin}>
@@ -157,6 +169,16 @@ export default function HomeScreen({ onCheckin, onTrend, onSettings, speech }: P
       {/* 대화 오버레이 — 숲과 펫이 뒤로 비침 */}
       {chatOpen && (
         <ChatOverlay petName={home.pet_name} onClose={() => setChatOpen(false)} />
+      )}
+
+      {/* 주간 회고 오버레이 */}
+      {retroOpen && retro && (
+        <RetroOverlay
+          petName={home.pet_name}
+          status={retro}
+          onClose={() => setRetroOpen(false)}
+          onDone={refresh}
+        />
       )}
 
       {/* 미션 팝업 */}
@@ -280,6 +302,20 @@ const s = StyleSheet.create({
     textShadowColor: "#00000044",
     textShadowRadius: 3,
   },
+  retroCard: {
+    position: "absolute",
+    bottom: 96,
+    left: 22,
+    right: 22,
+    backgroundColor: "#4A4238E6",
+    borderRadius: radius.card,
+    paddingVertical: 12,
+    alignItems: "center",
+    gap: 2,
+    ...shadow,
+  },
+  retroText: { color: "#FBF7F0", fontSize: 14.5, fontWeight: "700" },
+  retroSub: { color: "#FBF7F0AA", fontSize: 11.5 },
   cta: {
     position: "absolute",
     bottom: 34,
