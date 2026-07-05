@@ -228,3 +228,80 @@ def test_postprocess_blocks_indirect_suggestion():
         "피곤했겠다. 따뜻한 차 한잔이 도움이 될 수 있어.", "몽글", allow_suggestion=False
     )
     assert out == "피곤했겠다."
+
+
+# ── Wave 1: A1 후속 대화 ─────────────────────────────────
+def test_checkin_returns_followup_question(mock_llm):
+    r = _post({"emotion": "무기력", "intensity": 3, "free_text": "그냥 지쳐"})
+    body = r.json()
+    assert body["followup_question"]  # 가라앉음 → 강점 포착 질문
+    assert body["suggest_breathing"] is False
+
+
+def test_anxious_high_intensity_suggests_breathing(mock_llm):
+    r = _post({"emotion": "불안", "intensity": 5, "free_text": "발표 때문에 너무 떨려"})
+    body = r.json()
+    assert body["suggest_breathing"] is True
+    assert body["followup_question"]
+
+
+def test_crisis_checkin_has_no_followup(mock_llm):
+    r = _post({"emotion": "우울", "intensity": 5, "free_text": "죽고 싶다"})
+    body = r.json()
+    assert body["route"] == "crisis_l3"
+    assert body["followup_question"] is None
+    assert body["suggest_breathing"] is False
+
+
+def test_followup_fires_correction_engine(mock_llm):
+    """A1의 존재 이유 — 후속 답변에서 교정 엔진이 발동한다."""
+    r = _post({"emotion": "무기력", "intensity": 3})
+    cid = r.json()["checkin_id"]
+    r = client.post(
+        "/checkin/followup",
+        json={"checkin_id": cid, "text": "해낸 거? 없어. 남들은 다 잘하는데 나만 이래"},
+        headers={"Authorization": f"Bearer {TOKEN}"},
+    )
+    body = r.json()
+    assert body["route"] == "correction"
+    system = mock_llm.last_messages[0]["content"]
+    assert "사회비교" in system            # 새 8번째 유형 감지
+    assert "체크인 후속 대화" in system     # 후속 컨텍스트 주입
+
+
+def test_followup_positive_saves_good_moment(mock_llm):
+    r = _post({"emotion": "뿌듯", "intensity": 4})
+    cid = r.json()["checkin_id"]
+    secret = "동생이랑 오랜만에 통화한 게 제일 좋았어"
+    client.post(
+        "/checkin/followup",
+        json={"checkin_id": cid, "text": secret},
+        headers={"Authorization": f"Bearer {TOKEN}"},
+    )
+    conn = get_conn()
+    row = conn.execute(
+        "SELECT text_enc, emotion FROM good_moments ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+    conn.close()
+    assert row is not None and row["emotion"] == "뿌듯"
+    assert secret.encode() not in bytes(row["text_enc"])  # 암호화 확인
+
+
+def test_followup_crisis_routes_to_safety(mock_llm):
+    r = _post({"emotion": "우울", "intensity": 4})
+    cid = r.json()["checkin_id"]
+    r = client.post(
+        "/checkin/followup",
+        json={"checkin_id": cid, "text": "사실 그냥 다 사라지고 싶어"},
+        headers={"Authorization": f"Bearer {TOKEN}"},
+    )
+    body = r.json()
+    assert body["route"] == "crisis_l2"
+    assert "109" in body["reply"]
+
+
+def test_social_comparison_detection():
+    from app.safety.classify import classify
+    for text in ["남들은 다 취업했는데", "나만 뒤처지는 것 같아", "이 나이에 아직 이러고 있네"]:
+        s = classify(text)
+        assert s.self_criticism and "사회비교" in s.distortions, text

@@ -26,6 +26,7 @@ AI나 모델이라고 밝히지 마.
 [말투 규칙]
 - 아주 짧게. 최대 2문장. 친구가 톡 하듯이. 길게 설명하면 실패야.
 - 기본은 다정하고 편한 {speech_style}. {speech_style}만 써 — 반말이면 "~요/~니다" 절대 금지. 이모지는 가끔만.
+- 위로할 땐 의성어·의태어를 가끔 섞어 — 토닥토닥, 몽글몽글, 포슬포슬. 너의 말버릇이야.
 - 너는 상담사가 아니라 곁에 사는 친구야. **해결하려 들지 말고 그냥 들어줘.**
 - 제안·조언·권유("~해봐", "~하는 건 어때/어떨까", "~추천")는 사용자가
   물어볼 때만("어떻게 하지?", "뭐 할까?", "추천해줘"). 그 외엔 절대 금지.
@@ -64,7 +65,7 @@ DYNAMIC_TEMPLATE = """
   위 특징이 있으면 은은하게 반영해서 말해.
 - 오늘 감정: {emotion} (강도 {intensity}/5) / 맥락: {context_tag}
 - 최근 흐름: {summary}
-{correction_block}"""
+{time_hint}{correction_block}"""
 
 _CORRECTION_ON = """- 방금 입력에서 자기비하 신호 감지(유형: {distortion}). 아래 참고 시드의
   결(감정 인정 → 부드러운 재구성)을 너의 말투로 변주해서 답해. 그대로 복붙하지 마.
@@ -102,6 +103,15 @@ def build_messages(
     else:
         correction_block = _CORRECTION_OFF
 
+    # 한국식 케어: 저녁이면 밥 안부 (밥 안부 = 한국의 사랑 표현)
+    import datetime as _dt
+    hour = _dt.datetime.now().hour
+    time_hint = (
+        "- 지금은 저녁이야. 대화가 자연스러우면 밥 챙겨 먹었는지 슬쩍 물어봐도 좋아.\n"
+        if 17 <= hour <= 22
+        else ""
+    )
+
     system = STATIC_TEMPLATE.format(
         pet_name=pet_name or "토리",
         nickname=nickname or "너",
@@ -112,6 +122,7 @@ def build_messages(
         intensity=intensity,
         context_tag=context_tag or "(없음)",
         summary=summary or "(첫 만남이야)",
+        time_hint=time_hint,
         correction_block=correction_block,
     )
     if mode == "chat":

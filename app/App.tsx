@@ -5,7 +5,7 @@
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
 import { ErrorView, LoadingView } from "./components/StatusViews";
-import { ApiError, CheckinResponse, SafetyPayload, api, restoreToken, setToken } from "./lib/api";
+import { ApiError, CheckinResponse, api, restoreToken, setToken } from "./lib/api";
 import AuthScreen from "./screens/AuthScreen";
 import CheckinScreen from "./screens/CheckinScreen";
 import HomeScreen from "./screens/HomeScreen";
@@ -18,7 +18,7 @@ export default function App() {
   const [bootError, setBootError] = useState<string | null>(null);
   const [screen, setScreen] = useState<Screen>("auth");
   const [petName, setPetName] = useState("토리");
-  const [speech, setSpeech] = useState<{ text: string; safety: SafetyPayload | null } | null>(null);
+  const [speech, setSpeech] = useState<CheckinResponse | null>(null);
 
   // 앱 시작 시 저장된 토큰으로 자동 로그인
   const boot = useCallback(async () => {
@@ -78,7 +78,7 @@ export default function App() {
   }
 
   const handleCheckinDone = (res: CheckinResponse) => {
-    setSpeech({ text: res.pet_reply, safety: res.safety });
+    setSpeech(res);
     setScreen("home");
   };
 

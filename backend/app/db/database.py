@@ -66,6 +66,14 @@ CREATE TABLE IF NOT EXISTS missions (
 );
 CREATE INDEX IF NOT EXISTS idx_missions_user_date ON missions(user_id, mission_date);
 
+CREATE TABLE IF NOT EXISTS good_moments (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    text_enc    BLOB NOT NULL,                 -- 🔒 좋은 순간 한 줄 (암호화)
+    emotion     TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
 CREATE TABLE IF NOT EXISTS retros (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id       INTEGER NOT NULL REFERENCES users(id),

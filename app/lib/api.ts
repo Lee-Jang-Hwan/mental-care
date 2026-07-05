@@ -154,6 +154,8 @@ export interface CheckinResponse {
   pet_reply: string;
   pet_state: PetState;
   safety: SafetyPayload | null;
+  followup_question: string | null; // A1 — 감정별 후속 질문
+  suggest_breathing: boolean;       // A2 — 함께 숨쉬기 제안
 }
 
 // ── 채팅 · 홈 ──────────────────────────────────────────
@@ -248,6 +250,13 @@ export const api = {
   }) => request<CheckinResponse>("POST", "/checkin", body, 90000),
 
   chat: (text: string) => request<ChatResponse>("POST", "/chat", { text }, 90000),
+  checkinFollowup: (checkin_id: number, text: string) =>
+    request<{ reply: string; route: string; safety: SafetyPayload | null }>(
+      "POST",
+      "/checkin/followup",
+      { checkin_id, text },
+      90000,
+    ),
   chatHistory: () => request<ChatMessage[]>("GET", "/chat/history"),
   petHome: () => request<PetHome>("GET", "/pet"),
   checkinHistory: (limit = 30, days?: number) =>

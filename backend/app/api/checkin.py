@@ -11,10 +11,11 @@
 import json
 import sqlite3
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.auth.deps import get_current_user, get_db
+from app.care import followup_for
 from app.context import persona as persona_mod
 from app.context import state as ctx
 from app.crypto import vault
@@ -39,7 +40,9 @@ class CheckinResponse(BaseModel):
     route: str                    # normal | correction | crisis_l2 | crisis_l3
     pet_reply: str
     pet_state: dict
-    safety: dict | None = None    # 위기 시 핫라인 등
+    safety: dict | None = None            # 위기 시 핫라인 등
+    followup_question: str | None = None  # A1 — 감정별 근거 기반 후속 질문
+    suggest_breathing: bool = False       # A2 — 함께 숨쉬기 제안 (긴장 4+)
 
 
 @router.post("", response_model=CheckinResponse)
@@ -118,13 +121,122 @@ async def create_checkin(
     ctx.save_context(db, user["id"], profile, ctx.build_summary(db, user["id"]), new_count)
     db.commit()
 
+    care = (
+        followup_for(checkin_id, emotion, body.intensity)
+        if not signal.is_crisis
+        else {"question": None, "suggest_breathing": False}
+    )
     return CheckinResponse(
         checkin_id=checkin_id,
         route=decision,
         pet_reply=pet_reply,
         pet_state=pet_state_for(emotion, body.intensity),
         safety=safety_payload,
+        followup_question=care["question"],
+        suggest_breathing=care["suggest_breathing"],
     )
+
+
+class FollowupRequest(BaseModel):
+    checkin_id: int
+    text: str = Field(min_length=1, max_length=500)
+
+
+@router.post("/followup")
+async def checkin_followup(
+    body: FollowupRequest,
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    """A1 미니 대화 — 후속 질문에 대한 답을 받아 짧게 마무리.
+
+    핵심: 여기서 나오는 자유발화가 교정 엔진의 주 발동 지점이다 (프로토콜 §3).
+    답변은 안전 프리패스 통과, 긍정 감정의 답은 '좋은 순간 주머니'에 저장.
+    """
+    checkin = db.execute(
+        "SELECT * FROM checkins WHERE id = ? AND user_id = ?",
+        (body.checkin_id, user["id"]),
+    ).fetchone()
+    if checkin is None:
+        raise HTTPException(404, "체크인을 찾을 수 없어요")
+
+    pet_name = user["pet_name"] or "토리"
+    signal = classify(body.text)
+    decision = route(signal)
+    emotion = checkin["emotion"]
+    quadrant = EMOTIONS.get(emotion, EMOTIONS["그냥그럼"])[0]
+
+    safety_payload = crisis_response_for(decision, pet_name)
+    if safety_payload:
+        reply = safety_payload["message"]
+    else:
+        care = followup_for(body.checkin_id, emotion, checkin["intensity"] or 3)
+        context = ctx.load_context(db, user["id"])
+        messages = build_messages(
+            pet_name=pet_name,
+            nickname=user["nickname"] or "너",
+            speech_style=user["speech_style"] or "반말",
+            persona=persona_mod.render_profile(
+                context["profile"], user["speech_style"] or "반말"
+            ),
+            emotion=emotion,
+            intensity=checkin["intensity"] or 3,
+            context_tag=checkin["context_tag"],
+            free_text=body.text,
+            summary=context["summary"],
+            signal=signal,
+            correction_level=context["level"],
+            recent_turns=[],
+            extra_system=(
+                "\n[체크인 후속 대화]\n"
+                f"- 방금 사용자가 '{emotion}' 체크인을 했고, 네가 이렇게 물었어: \"{care['question']}\"\n"
+                "- 지금 온 건 그 질문에 대한 답이야. 짧고 따뜻하게 받아줘.\n"
+                "- 새 질문은 하지 마 — 대화를 포근하게 마무리하는 느낌으로."
+            ),
+        )
+        reply = await ollama_client.chat(
+            messages,
+            pet_name,
+            allow_suggestion=False,
+            expect_banmal=(user["speech_style"] or "반말") == "반말",
+        )
+
+    # 대화 스트림(messages)에 저장 — 채팅 히스토리에서도 이어져 보임
+    db.execute(
+        "INSERT INTO messages (user_id, role, content_enc, signals, route)"
+        " VALUES (?, 'user', ?, ?, ?)",
+        (
+            user["id"],
+            vault.encrypt(body.text),
+            json.dumps(
+                {"route": decision, "crisis_level": signal.crisis_level,
+                 "self_criticism": signal.self_criticism,
+                 "distortions": signal.distortions, "kind": "checkin_followup"},
+                ensure_ascii=False,
+            ),
+            decision,
+        ),
+    )
+    db.execute(
+        "INSERT INTO messages (user_id, role, content_enc, route) VALUES (?, 'pet', ?, ?)",
+        (user["id"], vault.encrypt(reply), decision),
+    )
+
+    # 긍정 감정의 답 = 좋은 순간 → 주머니에 저장 (음미의 자원화, 프로토콜 ④)
+    if quadrant.startswith("positive") and not signal.is_crisis:
+        db.execute(
+            "INSERT INTO good_moments (user_id, text_enc, emotion) VALUES (?, ?, ?)",
+            (user["id"], vault.encrypt(body.text), emotion),
+        )
+
+    # 말투 학습 (위기 제외)
+    if not signal.is_crisis:
+        context = ctx.load_context(db, user["id"])
+        profile = persona_mod.update_profile(context["profile"], body.text)
+        ctx.save_context(db, user["id"], profile, context["summary"], context["count"])
+    db.commit()
+
+    return {"reply": reply, "route": decision, "safety": safety_payload}
 
 
 @router.get("/history")

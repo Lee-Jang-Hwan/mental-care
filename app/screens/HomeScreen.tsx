@@ -9,8 +9,10 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
+import BreathingOverlay from "../components/BreathingOverlay";
 import ChatOverlay from "../components/ChatOverlay";
 import RetroOverlay from "../components/RetroOverlay";
 import ForestScene from "../components/ForestScene";
@@ -18,7 +20,7 @@ import PetAvatar from "../components/PetAvatar";
 import PetHouse from "../components/PetHouse";
 import SafetyCard from "../components/SafetyCard";
 import { ErrorView, LoadingView } from "../components/StatusViews";
-import { api, Mission, PetHome, RetroStatus, SafetyPayload } from "../lib/api";
+import { api, CheckinResponse, Mission, PetHome, RetroStatus } from "../lib/api";
 import { colors, radius, shadow, timeTheme } from "../lib/theme";
 import PetSettingsScreen from "./PetSettingsScreen";
 
@@ -27,7 +29,7 @@ interface Props {
   onTrend: () => void;
   onLogout: () => void;
   onPetName: (name: string) => void;
-  speech?: { text: string; safety: SafetyPayload | null } | null;
+  speech?: CheckinResponse | null;
 }
 
 const STATE_COMMENT: Record<string, string> = {
@@ -48,6 +50,11 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [retroOpen, setRetroOpen] = useState(false);
   const [missionBusy, setMissionBusy] = useState(false);
   const [speechVisible, setSpeechVisible] = useState(true);
+  const [followupInput, setFollowupInput] = useState("");
+  const [followupReply, setFollowupReply] = useState<string | null>(null);
+  const [followupBusy, setFollowupBusy] = useState(false);
+  const followupBusyRef = useRef(false);
+  const [breathingOpen, setBreathingOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const t = timeTheme();
 
@@ -58,7 +65,27 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   }, []);
 
   useEffect(refresh, [refresh, speech]);
-  useEffect(() => setSpeechVisible(true), [speech]);
+  useEffect(() => {
+    setSpeechVisible(true);
+    setFollowupInput("");
+    setFollowupReply(null);
+  }, [speech]);
+
+  const sendFollowup = async () => {
+    const text = followupInput.trim();
+    if (!text || followupBusyRef.current || !speech) return;
+    followupBusyRef.current = true;
+    setFollowupBusy(true);
+    try {
+      const res = await api.checkinFollowup(speech.checkin_id, text);
+      setFollowupReply(res.reply);
+    } catch {
+      setFollowupReply("앗, 잠깐 연결이 흔들렸어. 그래도 얘기해줘서 고마워.");
+    } finally {
+      followupBusyRef.current = false;
+      setFollowupBusy(false);
+    }
+  };
 
   const missionBusyRef = useRef(false); // 더블탭 가드
   const nextMission = async () => {
@@ -141,14 +168,61 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
         </View>
       )}
 
-      {/* 펫 말풍선 (체크인 응답) — 탭하면 닫힘 */}
+      {/* 펫 말풍선 (체크인 응답) — A1 후속 대화가 이 안에서 일어난다 */}
       {!chatOpen && speech && speechVisible && (
-        <Pressable style={s.speechWrap} onPress={() => setSpeechVisible(false)}>
+        <View style={s.speechWrap}>
           <View style={s.speechBubble}>
-            <Text style={s.speechText}>{speech.text}</Text>
-            <Text style={s.speechHint}>탭해서 닫기</Text>
+            <View style={s.speechHeader}>
+              <Text style={s.speechText}>{speech.pet_reply}</Text>
+              <Pressable onPress={() => setSpeechVisible(false)} hitSlop={10}>
+                <Text style={s.speechClose}>✕</Text>
+              </Pressable>
+            </View>
+
+            {/* 함께 숨쉬기 제안 (긴장 4+) */}
+            {speech.suggest_breathing && !followupReply && (
+              <Pressable style={s.breathBtn} onPress={() => setBreathingOpen(true)}>
+                <Text style={s.breathBtnText}>🫁 {home.pet_name}랑 같이 숨쉬기 (1분)</Text>
+              </Pressable>
+            )}
+
+            {/* 후속 질문 + 인라인 답변 */}
+            {speech.followup_question && followupReply === null && (
+              <>
+                <Text style={s.followupQ}>{speech.followup_question}</Text>
+                <View style={s.followupRow}>
+                  <TextInput
+                    style={s.followupInput}
+                    placeholder="편하게 답해봐요 (선택)"
+                    placeholderTextColor={colors.subtext}
+                    value={followupInput}
+                    onChangeText={setFollowupInput}
+                    multiline
+                    editable={!followupBusy}
+                  />
+                  <Pressable
+                    style={[s.followupSend, (followupBusy || !followupInput.trim()) && { opacity: 0.4 }]}
+                    onPress={sendFollowup}
+                    disabled={followupBusy}
+                  >
+                    {followupBusy ? (
+                      <ActivityIndicator size="small" color={colors.primaryText} />
+                    ) : (
+                      <Text style={s.followupSendText}>↑</Text>
+                    )}
+                  </Pressable>
+                </View>
+              </>
+            )}
+
+            {/* 펫의 마무리 반응 */}
+            {followupReply && (
+              <View style={s.followupReplyBox}>
+                <Text style={s.speechText}>{followupReply}</Text>
+              </View>
+            )}
           </View>
-        </Pressable>
+        </View>
       )}
 
       {/* 펫 — 잔디 위에서 산책 */}
@@ -196,6 +270,15 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           status={retro}
           onClose={() => setRetroOpen(false)}
           onDone={refresh}
+        />
+      )}
+
+      {/* 함께 숨쉬기 (A2) */}
+      {breathingOpen && (
+        <BreathingOverlay
+          petName={home.pet_name}
+          petSpecies={home.pet_species}
+          onClose={() => setBreathingOpen(false)}
         />
       )}
 
@@ -329,8 +412,57 @@ const s = StyleSheet.create({
     gap: 6,
     ...shadow,
   },
-  speechText: { fontSize: 15, lineHeight: 22, color: colors.text },
-  speechHint: { fontSize: 10.5, color: colors.subtext, alignSelf: "flex-end" },
+  speechText: { fontSize: 15, lineHeight: 22, color: colors.text, flex: 1 },
+  speechHeader: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  speechClose: { fontSize: 14, color: colors.subtext, fontWeight: "700", padding: 2 },
+  followupQ: {
+    fontSize: 14.5,
+    lineHeight: 21,
+    color: colors.text,
+    fontWeight: "600",
+    marginTop: 10,
+    backgroundColor: colors.chip,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  followupRow: { flexDirection: "row", alignItems: "flex-end", gap: 8, marginTop: 8 },
+  followupInput: {
+    flex: 1,
+    backgroundColor: colors.bg,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.line,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    maxHeight: 90,
+    fontSize: 14.5,
+    color: colors.text,
+  },
+  followupSend: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  followupSendText: { color: colors.primaryText, fontSize: 17, fontWeight: "700" },
+  followupReplyBox: {
+    marginTop: 10,
+    backgroundColor: "#F2E3C2",
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  breathBtn: {
+    marginTop: 10,
+    backgroundColor: "#DCE9F5",
+    borderRadius: 12,
+    paddingVertical: 11,
+    alignItems: "center",
+  },
+  breathBtnText: { fontSize: 14, fontWeight: "700", color: "#3A5A7A" },
   petArea: {
     position: "absolute",
     bottom: "17%",
