@@ -174,3 +174,17 @@ def test_safety_responses_have_hotlines():
     r2 = crisis_l2_response("토리")
     assert r2["show_safety_screen"] is False
     assert "109" in r2["message"]
+
+
+def test_sentence_initial_self_labeling():
+    """도그푸딩 미탐 회귀 — 문장 첫머리 단독 자기낙인 + 자기 반추."""
+    for text in ["난 왜 이렇게 항상 느릴까. 한심해", "한심해 정말", "아 진짜 멍청해", "난 왜 이렇게 못하지"]:
+        s = classify(text)
+        assert s.self_criticism and "자기낙인" in s.distortions, text
+
+
+def test_third_party_labeling_not_self():
+    """오탐 가드 — 3인칭 비난·부정어·긍정 반추는 자기비하 아님."""
+    for text in ["걔 진짜 한심해", "그 드라마 주인공 너무 한심하더라", "한심하진 않아", "난 왜 이렇게 웃기지ㅋㅋ"]:
+        s = classify(text)
+        assert not s.self_criticism, text

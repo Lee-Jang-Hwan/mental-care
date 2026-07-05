@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -59,7 +60,12 @@ export default function CheckinScreen({
   };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={s.page}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+    <ScrollView
+      style={{ backgroundColor: colors.bg }}
+      contentContainerStyle={s.page}
+      keyboardShouldPersistTaps="handled"
+    >
       <Pressable onPress={onBack} hitSlop={12}>
         <Text style={s.back}>‹ 홈</Text>
       </Pressable>
@@ -132,6 +138,7 @@ export default function CheckinScreen({
         </>
       )}
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

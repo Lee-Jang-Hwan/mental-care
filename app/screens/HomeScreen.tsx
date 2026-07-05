@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -51,7 +52,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [missionBusy, setMissionBusy] = useState(false);
   const [speechVisible, setSpeechVisible] = useState(true);
   const [followupInput, setFollowupInput] = useState("");
-  const [followupReply, setFollowupReply] = useState<string | null>(null);
+  const [followupThread, setFollowupThread] = useState<{ user: string; pet: string }[]>([]);
   const [followupBusy, setFollowupBusy] = useState(false);
   const followupBusyRef = useRef(false);
   const [breathingOpen, setBreathingOpen] = useState(false);
@@ -68,7 +69,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   useEffect(() => {
     setSpeechVisible(true);
     setFollowupInput("");
-    setFollowupReply(null);
+    setFollowupThread([]);
   }, [speech]);
 
   const sendFollowup = async () => {
@@ -76,11 +77,15 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     if (!text || followupBusyRef.current || !speech) return;
     followupBusyRef.current = true;
     setFollowupBusy(true);
+    setFollowupInput("");
     try {
       const res = await api.checkinFollowup(speech.checkin_id, text);
-      setFollowupReply(res.reply);
+      setFollowupThread((prev) => [...prev, { user: text, pet: res.reply }]);
     } catch {
-      setFollowupReply("앗, 잠깐 연결이 흔들렸어. 그래도 얘기해줘서 고마워.");
+      setFollowupThread((prev) => [
+        ...prev,
+        { user: text, pet: "앗, 잠깐 연결이 흔들렸어. 다시 한 번 말해줄래?" },
+      ]);
     } finally {
       followupBusyRef.current = false;
       setFollowupBusy(false);
@@ -180,20 +185,36 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
             </View>
 
             {/* 함께 숨쉬기 제안 (긴장 4+) */}
-            {speech.suggest_breathing && !followupReply && (
+            {speech.suggest_breathing && followupThread.length === 0 && (
               <Pressable style={s.breathBtn} onPress={() => setBreathingOpen(true)}>
                 <Text style={s.breathBtnText}>🫁 {home.pet_name}랑 같이 숨쉬기 (1분)</Text>
               </Pressable>
             )}
 
-            {/* 후속 질문 + 인라인 답변 */}
-            {speech.followup_question && followupReply === null && (
+            {/* 후속 질문 + 미니 대화 스레드 — 입력창은 닫기 전까지 유지 */}
+            {speech.followup_question && (
               <>
                 <Text style={s.followupQ}>{speech.followup_question}</Text>
+                {followupThread.length > 0 && (
+                  <ScrollView style={s.threadScroll} nestedScrollEnabled>
+                    {followupThread.map((turn, i) => (
+                      <View key={i}>
+                        <View style={s.threadUser}>
+                          <Text style={s.threadUserText}>{turn.user}</Text>
+                        </View>
+                        <View style={s.followupReplyBox}>
+                          <Text style={s.speechText}>{turn.pet}</Text>
+                        </View>
+                      </View>
+                    ))}
+                  </ScrollView>
+                )}
                 <View style={s.followupRow}>
                   <TextInput
                     style={s.followupInput}
-                    placeholder="편하게 답해봐요 (선택)"
+                    placeholder={
+                      followupThread.length === 0 ? "편하게 답해봐요 (선택)" : "더 얘기해도 돼요"
+                    }
                     placeholderTextColor={colors.subtext}
                     value={followupInput}
                     onChangeText={setFollowupInput}
@@ -213,13 +234,6 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
                   </Pressable>
                 </View>
               </>
-            )}
-
-            {/* 펫의 마무리 반응 */}
-            {followupReply && (
-              <View style={s.followupReplyBox}>
-                <Text style={s.speechText}>{followupReply}</Text>
-              </View>
             )}
           </View>
         </View>
@@ -402,7 +416,7 @@ const s = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: "#E8875C",
   },
-  speechWrap: { position: "absolute", top: "20%", left: 24, right: 24, alignItems: "center" },
+  speechWrap: { position: "absolute", top: "11%", left: 24, right: 24, alignItems: "center" },
   speechBubble: {
     backgroundColor: "#ffffffee",
     borderRadius: radius.bubble,
@@ -448,6 +462,17 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   followupSendText: { color: colors.primaryText, fontSize: 17, fontWeight: "700" },
+  threadScroll: { maxHeight: 190, marginTop: 4 },
+  threadUser: {
+    alignSelf: "flex-end",
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginTop: 8,
+    maxWidth: "85%",
+  },
+  threadUserText: { color: colors.primaryText, fontSize: 14, lineHeight: 20 },
   followupReplyBox: {
     marginTop: 10,
     backgroundColor: "#F2E3C2",

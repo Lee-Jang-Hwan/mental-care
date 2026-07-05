@@ -126,10 +126,18 @@ def build_messages(
         correction_block=correction_block,
     )
     if mode == "chat":
-        system += (
-            "\n- 지금은 가벼운 수다 시간이야. 오늘 감정 얘기를 네가 먼저 꺼내지 말고,"
-            " 사용자가 꺼낸 주제를 그대로 따라가."
-        )
+        if signal.self_criticism:
+            # 수다 중이라도 자기비하가 나오면 케어 모드 — 겉핥기 금지
+            system += (
+                "\n- 사용자가 지금 힘든 마음을 꺼냈어. 수다가 아니라 체크인 때처럼"
+                " 충분히 공감하고, 위 교정 시드의 결을 살려서 답해."
+            )
+        else:
+            system += (
+                "\n- 지금은 가벼운 수다 시간이야. 오늘 감정 얘기를 네가 먼저 꺼내지 말고,"
+                " 사용자가 꺼낸 주제를 그대로 따라가. 단, 사용자가 감정이나 고민을 꺼내면"
+                " 그때는 수다를 멈추고 충분히 공감하며 짧게 되물어줘."
+            )
     if extra_system:
         system += "\n" + extra_system
 

@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.auth.deps import get_current_user, get_db
+from app.api.chat import _chat_turns
 from app.care import followup_for
 from app.context import persona as persona_mod
 from app.context import state as ctx
@@ -186,12 +187,12 @@ async def checkin_followup(
             summary=context["summary"],
             signal=signal,
             correction_level=context["level"],
-            recent_turns=[],
+            recent_turns=_chat_turns(db, user["id"], 4),
             extra_system=(
                 "\n[체크인 후속 대화]\n"
-                f"- 방금 사용자가 '{emotion}' 체크인을 했고, 네가 이렇게 물었어: \"{care['question']}\"\n"
-                "- 지금 온 건 그 질문에 대한 답이야. 짧고 따뜻하게 받아줘.\n"
-                "- 새 질문은 하지 마 — 대화를 포근하게 마무리하는 느낌으로."
+                f"- 사용자가 '{emotion}' 체크인을 했고, 네가 이렇게 물었어: \"{care['question']}\"\n"
+                "- 그 질문에서 이어지는 대화 중이야. 짧고 따뜻하게 받아줘.\n"
+                "- 흐름이 자연스러우면 짧게 되물어도 좋아. 대화가 잦아들면 포근하게 맺어."
             ),
         )
         reply = await ollama_client.chat(
