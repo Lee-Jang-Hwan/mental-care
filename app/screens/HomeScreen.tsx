@@ -746,13 +746,13 @@ const s = StyleSheet.create({
     paddingHorizontal: 3,
   },
   acornCountText: { color: "#fff", fontSize: 10, fontWeight: "800" },
-  celestialWrap: { position: "absolute", top: "6%", left: 16, zIndex: 3 },
-  swingWrap: { position: "absolute", top: "33%", left: "4%", zIndex: 3 },
-  patchWrap: { position: "absolute", bottom: "10%", left: "17%", zIndex: 3 },
-  mailboxWrap: { position: "absolute", bottom: "26.5%", right: "42%", zIndex: 3 },
-  acornWrap: { position: "absolute", top: "31%", right: "5%", zIndex: 3 },
-  boardWrap: { position: "absolute", left: 12, bottom: "26%", zIndex: 3 },
-  campfireWrap: { position: "absolute", bottom: "7%", left: 0, right: 0, alignItems: "center", zIndex: 3 },
+  celestialWrap: { position: "absolute", top: "5%", left: 14, zIndex: 3 },
+  swingWrap: { position: "absolute", top: "35%", left: "3%", zIndex: 3 },      // 왼쪽 나무 수관에서 밧줄이 내려옴
+  patchWrap: { position: "absolute", bottom: "5%", left: "4%", zIndex: 3 },    // 왼쪽 아래 구석
+  mailboxWrap: { position: "absolute", bottom: "15%", right: 16, zIndex: 3 },  // 집 앞, 오른쪽 끝
+  acornWrap: { position: "absolute", top: "26%", right: "4%", zIndex: 3 },     // 오른쪽 나무 수관
+  boardWrap: { position: "absolute", left: 6, bottom: "27%", zIndex: 3 },      // 왼쪽 나무 밑동
+  campfireWrap: { position: "absolute", bottom: "3.5%", left: 0, right: 0, alignItems: "center", zIndex: 3 },
   needBubbleWrap: {
     position: "absolute",
     bottom: "44%",

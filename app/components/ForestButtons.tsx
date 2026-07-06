@@ -50,7 +50,7 @@ export function AcornButton({ count, onPress }: { count: number; onPress: () => 
 export function NoticeBoard({ onPress }: { onPress: () => void }) {
   return (
     <Pressable onPress={onPress} hitSlop={10} style={{ alignItems: "center" }}>
-      <Svg width={104} height={92} viewBox="0 0 104 92">
+      <Svg width={88} height={78} viewBox="0 0 104 92">
         {/* 그림자 */}
         <Ellipse cx={52} cy={88} rx={34} ry={3.6} fill="#00000018" />
         {/* 기둥 2개 */}
@@ -78,9 +78,6 @@ export function NoticeBoard({ onPress }: { onPress: () => void }) {
         <Circle cx={39} cy={20} r={1.8} fill="#D96A5B" />
         <Circle cx={77} cy={25} r={1.6} fill="#7FA8C4" />
       </Svg>
-      <View style={s.boardLabel}>
-        <Text style={s.boardLabelText}>마음 기록</Text>
-      </View>
     </Pressable>
   );
 }
@@ -136,9 +133,6 @@ export function Campfire({ lit, onPress }: { lit: boolean; onPress: () => void }
           {lit && <Circle cx={32} cy={12} r={4} fill="#F0904A" opacity={0.5} />}
         </Svg>
       </View>
-      <View style={s.boardLabel}>
-        <Text style={s.boardLabelText}>{lit ? "🌙 마음 돌아보기" : "모닥불"}</Text>
-      </View>
     </Pressable>
   );
 }
@@ -147,7 +141,7 @@ export function Campfire({ lit, onPress }: { lit: boolean; onPress: () => void }
 export function Mailbox({ flagUp, onPress }: { flagUp: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} hitSlop={10} style={{ alignItems: "center" }}>
-      <Svg width={54} height={74} viewBox="0 0 54 74">
+      <Svg width={46} height={63} viewBox="0 0 54 74">
         <Ellipse cx={27} cy={71} rx={16} ry={2.6} fill="#00000018" />
         <Rect x={24} y={38} width={6} height={33} rx={2.5} fill="#8A6A4E" />
         <Path d="M8,22 Q8,10 20,10 L34,10 Q46,10 46,22 L46,38 L8,38 Z" fill="#D96A5B" />
@@ -163,9 +157,6 @@ export function Mailbox({ flagUp, onPress }: { flagUp: boolean; onPress: () => v
           <Rect x={44} y={26} width={10} height={2.6} rx={1.3} fill="#8A6A4E" transform="rotate(20 49 27)" />
         )}
       </Svg>
-      <View style={s.boardLabel}>
-        <Text style={s.boardLabelText}>{flagUp ? "이야기 도착!" : "오늘의 동화"}</Text>
-      </View>
     </Pressable>
   );
 }
@@ -208,9 +199,6 @@ export function SproutPatch({ pending, onPress }: { pending: boolean; onPress: (
           )}
         </Svg>
       </Animated.View>
-      <View style={s.boardLabel}>
-        <Text style={s.boardLabelText}>{pending ? "🌱 미션 있어요" : "텃밭"}</Text>
-      </View>
     </Pressable>
   );
 }
@@ -233,23 +221,17 @@ export function SwingButton({ onPress }: { onPress: () => void }) {
   return (
     <Pressable onPress={onPress} hitSlop={12} style={{ alignItems: "center" }}>
       <Animated.View style={{ transform: [{ rotate: rot }] }}>
-        <Svg width={56} height={64} viewBox="0 0 56 64">
-          <Rect x={2} y={2} width={52} height={4.5} rx={2.2} fill="#6B5138" />
-          <Line x1={14} y1={6} x2={16} y2={46} stroke="#B39A6E" strokeWidth={2} />
-          <Line x1={42} y1={6} x2={40} y2={46} stroke="#B39A6E" strokeWidth={2} />
-          <Rect x={10} y={45} width={36} height={6} rx={2.5} fill="#C9A47E" stroke="#8A6A4E" strokeWidth={1.2} />
-          <G opacity={0.9}>
-            <Ellipse cx={28} cy={28} rx={9} ry={6.5} fill="#ffffff" />
-            <Path d="M25,33 L23,37 L29,34 Z" fill="#ffffff" />
-            <Circle cx={24.5} cy={28} r={1} fill="#8a7a5c" />
-            <Circle cx={28} cy={28} r={1} fill="#8a7a5c" />
-            <Circle cx={31.5} cy={28} r={1} fill="#8a7a5c" />
-          </G>
+        <Svg width={54} height={74} viewBox="0 0 54 74">
+          {/* 밧줄 — 화면 밖(나무 수관 속)에서 내려온다 */}
+          <Line x1={15} y1={0} x2={17} y2={56} stroke="#B39A6E" strokeWidth={2.2} />
+          <Line x1={41} y1={0} x2={39} y2={56} stroke="#B39A6E" strokeWidth={2.2} />
+          {/* 앉는 판 */}
+          <Rect x={10} y={55} width={36} height={6.5} rx={3} fill="#C9A47E" stroke="#8A6A4E" strokeWidth={1.4} />
+          {/* 매듭 */}
+          <Circle cx={17} cy={57} r={2} fill="#8A6A4E" />
+          <Circle cx={39} cy={57} r={2} fill="#8A6A4E" />
         </Svg>
       </Animated.View>
-      <View style={s.boardLabel}>
-        <Text style={s.boardLabelText}>얘기하기</Text>
-      </View>
     </Pressable>
   );
 }

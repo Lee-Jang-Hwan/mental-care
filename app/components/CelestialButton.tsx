@@ -69,9 +69,6 @@ export default function CelestialButton({
           )}
         </Svg>
       </Animated.View>
-      <View style={s.labelPill}>
-        <Text style={s.label}>{checkedIn ? "마음 더 남기기" : "오늘 어땠어?"}</Text>
-      </View>
     </Pressable>
   );
 }

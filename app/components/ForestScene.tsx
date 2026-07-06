@@ -36,13 +36,14 @@ const SEASON_TREE: Partial<Record<Season, string>> = {
 };
 
 // 장식 슬롯 — 같은 타입 n번째가 놓일 위치 (잔디 위, 펫 동선 피해서)
+// 오브젝트(텃밭 좌하단·모닥불 중앙하단·게시판 좌측·우체통 우측)를 피해 배치
 const DECOR_SLOTS: Record<string, { x: number; y: number }[]> = {
   flower: [
-    { x: 22, y: 86 }, { x: 79, y: 90 }, { x: 38, y: 95 }, { x: 63, y: 84 },
+    { x: 30, y: 88 }, { x: 76, y: 85 }, { x: 42, y: 95 }, { x: 24, y: 79 },
   ],
-  mushroom: [{ x: 15, y: 92 }, { x: 86, y: 84 }, { x: 55, y: 96 }],
-  lantern: [{ x: 30, y: 76 }, { x: 72, y: 78 }],
-  pond: [{ x: 50, y: 93 }],
+  mushroom: [{ x: 35, y: 91 }, { x: 70, y: 95 }, { x: 80, y: 90 }],
+  lantern: [{ x: 22, y: 74 }, { x: 78, y: 76 }],
+  pond: [{ x: 63, y: 90 }],
 };
 
 function Decor({ type, x, y, night }: { type: string; x: number; y: number; night: boolean }) {
@@ -146,6 +147,13 @@ export default function ForestScene({
           <Circle cx={74} cy={6} r={0.5} fill="#EDEAF7" opacity={0.7} />
           <Circle cx={87} cy={16} r={0.7} fill="#EDEAF7" opacity={0.9} />
           <Circle cx={63} cy={24} r={0.4} fill="#EDEAF7" opacity={0.6} />
+          {/* 반딧불 — 중앙 여백에 은은하게 */}
+          <Circle cx={40} cy={56} r={1.6} fill="#D9F0A0" opacity={0.16} />
+          <Circle cx={40} cy={56} r={0.6} fill="#EAF7C0" opacity={0.9} />
+          <Circle cx={58} cy={50} r={1.4} fill="#D9F0A0" opacity={0.14} />
+          <Circle cx={58} cy={50} r={0.5} fill="#EAF7C0" opacity={0.8} />
+          <Circle cx={48} cy={62} r={1.2} fill="#D9F0A0" opacity={0.12} />
+          <Circle cx={48} cy={62} r={0.45} fill="#EAF7C0" opacity={0.7} />
         </G>
       ) : (
         <G opacity={0.85}>
