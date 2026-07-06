@@ -61,6 +61,7 @@ export default function PetSettingsScreen({
   const [costumeStat, setCostumeStat] = useState<CostumeStatus | null>(null);
   const [reminderMsg, setReminderMsg] = useState<string | null>(null);
   const [gender, setGender] = useState<"male" | "female" | "none">("none");
+  const genderTouched = useRef(false); // 사용자가 고른 뒤엔 서버 값으로 덮지 않기
 
   useEffect(() => {
     if (!initial) {
@@ -80,7 +81,9 @@ export default function PetSettingsScreen({
     // 잠금 현황·알림 상태는 백그라운드 로드 (UI는 먼저 뜸)
     getReminderHour().then(setReminderHour).catch(() => {});
     api.costumeStatus().then(setCostumeStat).catch(() => {});
-    api.me().then((me) => setGender(me.gender ?? "none")).catch(() => {});
+    api.me().then((me) => {
+      if (!genderTouched.current) setGender(me.gender ?? "none");
+    }).catch(() => {});
   }, [initial]);
 
   const setReminder = async (hour: number | null) => {
@@ -227,7 +230,10 @@ export default function PetSettingsScreen({
           <Pressable
             key={key}
             style={[s.toggle, gender === key && s.toggleOn]}
-            onPress={() => setGender(key)}
+            onPress={() => {
+              genderTouched.current = true;
+              setGender(key);
+            }}
           >
             <Text style={[s.toggleText, gender === key && s.toggleTextOn]}>{label}</Text>
           </Pressable>
