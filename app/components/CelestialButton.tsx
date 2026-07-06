@@ -10,10 +10,12 @@ export default function CelestialButton({
   night,
   checkedIn,
   onPress,
+  size = 64,
 }: {
   night: boolean;
   checkedIn: boolean;
   onPress: () => void;
+  size?: number;
 }) {
   const glow = useRef(new Animated.Value(0)).current;
 
@@ -35,7 +37,7 @@ export default function CelestialButton({
           transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }],
         }}
       >
-        <Svg width={64} height={64} viewBox="0 0 64 64">
+        <Svg width={size} height={size} viewBox="0 0 64 64">
           {night ? (
             <G>
               {/* 달 — 크레이터 있는 보름달 */}
@@ -83,5 +85,5 @@ const s = StyleSheet.create({
     paddingVertical: 4,
     marginTop: -4,
   },
-  label: { fontSize: 11, fontWeight: "700", color: "#6b6259" },
+  label: { fontSize: 12.5, fontWeight: "700", color: "#6b6259" },
 });

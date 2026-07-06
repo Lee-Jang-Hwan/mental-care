@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import BreathingOverlay from "../components/BreathingOverlay";
 import CelestialButton from "../components/CelestialButton";
+import { AcornButton, Campfire, NoticeBoard } from "../components/ForestButtons";
 import TaleOverlay from "../components/TaleOverlay";
 import WellbeingOverlay from "../components/WellbeingOverlay";
 import ChatOverlay from "../components/ChatOverlay";
@@ -238,23 +239,12 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       {/* 왼쪽 세로 아이콘 — 채팅 중엔 숨김 */}
       {!chatOpen && (
       <View style={s.leftRail}>
-        <Pressable style={s.iconBtn} onPress={onTrend} hitSlop={6}>
-          <Text style={s.icon}>🌤️</Text>
-        </Pressable>
         <Pressable style={s.iconBtn} onPress={() => setChatOpen(true)} hitSlop={6}>
           <Text style={s.icon}>💬</Text>
         </Pressable>
         <Pressable style={s.iconBtn} onPress={() => setMissionOpen(true)} hitSlop={6}>
           <Text style={s.icon}>🌱</Text>
           {mission?.status === "pending" && <View style={s.badge} />}
-        </Pressable>
-        <Pressable style={s.iconBtn} onPress={() => setForestOpen(true)} hitSlop={6}>
-          <Text style={s.icon}>🌰</Text>
-          {forest && forest.acorns > 0 && (
-            <View style={s.acornCount}>
-              <Text style={s.acornCountText}>{forest.acorns}</Text>
-            </View>
-          )}
         </Pressable>
         <Pressable style={s.iconBtn} onPress={() => setTaleOpen(true)} hitSlop={6}>
           <Text style={s.icon}>📖</Text>
@@ -280,7 +270,41 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       {/* 하늘의 해/달 — 체크인 (집=설정과 같은 문법) */}
       {!chatOpen && (
         <View style={s.celestialWrap}>
-          <CelestialButton night={t.night} checkedIn={home.checked_in_today} onPress={onCheckin} />
+          <CelestialButton night={t.night} checkedIn={home.checked_in_today} onPress={onCheckin} size={116} />
+        </View>
+      )}
+
+      {/* 오른쪽 나무의 도토리 → 숲 상점 */}
+      {!chatOpen && forest && (
+        <View style={s.acornWrap}>
+          <AcornButton count={forest.acorns} onPress={() => setForestOpen(true)} />
+        </View>
+      )}
+
+      {/* 집 반대편 나무 게시판 → 마음 기록 */}
+      {!chatOpen && (
+        <View style={s.boardWrap}>
+          <NoticeBoard onPress={onTrend} />
+        </View>
+      )}
+
+      {/* 잔디 가운데 모닥불 → 주간 회고 */}
+      {!chatOpen && (
+        <View style={s.campfireWrap}>
+          <Campfire
+            lit={!!retro?.available}
+            onPress={() => {
+              if (retro?.available) setRetroOpen(true);
+              else {
+                setTreatMsg(
+                  retro?.done_this_week
+                    ? "이번 주 마음은 이미 나눴어요 🌙 다음 주에 또 피워요"
+                    : "이번 주 기록이 쌓이면 모닥불이 켜져요",
+                );
+                setTimeout(() => setTreatMsg(null), 2800);
+              }
+            }}
+          />
         </View>
       )}
 
@@ -383,13 +407,6 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
         </View>
       </View>
 
-      {/* 주간 회고 초대 — 주 1회, 기록 있는 주에만 */}
-      {!chatOpen && retro?.available && (
-        <Pressable style={s.retroCard} onPress={() => setRetroOpen(true)}>
-          <Text style={s.retroText}>🌙 이번 주 마음 돌아보기</Text>
-          <Text style={s.retroSub}>{home.pet_name}가 한 주를 같이 정리하고 싶어해요</Text>
-        </Pressable>
-      )}
 
       {/* 마음 웰빙 체크 초대 — 2주 1회 */}
       {!chatOpen && !retro?.available && wellbeing?.available && (
@@ -607,7 +624,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  greetingWrap: { position: "absolute", top: 62, left: 0, right: 0, alignItems: "center" },
+  greetingWrap: { position: "absolute", top: 62, left: 140, right: 16, alignItems: "flex-end" },
   greetingPill: {
     backgroundColor: "#ffffffcc",
     borderRadius: 999,
@@ -619,7 +636,7 @@ const s = StyleSheet.create({
   },
   greeting: { fontSize: 15, fontWeight: "700", color: colors.text },
   capsuleText: { fontSize: 11.5, color: colors.subtext },
-  leftRail: { position: "absolute", left: 14, top: "26%", gap: 12 },
+  leftRail: { position: "absolute", left: 14, top: "30%", gap: 12 },
   iconBtn: {
     width: 44,
     height: 44,
@@ -724,7 +741,10 @@ const s = StyleSheet.create({
     paddingHorizontal: 3,
   },
   acornCountText: { color: "#fff", fontSize: 10, fontWeight: "800" },
-  celestialWrap: { position: "absolute", top: "9%", right: 22, zIndex: 3 },
+  celestialWrap: { position: "absolute", top: "6%", left: 16, zIndex: 3 },
+  acornWrap: { position: "absolute", top: "31%", right: "5%", zIndex: 3 },
+  boardWrap: { position: "absolute", left: 12, bottom: "26%", zIndex: 3 },
+  campfireWrap: { position: "absolute", bottom: "7%", left: 0, right: 0, alignItems: "center", zIndex: 3 },
   needBubbleWrap: {
     position: "absolute",
     bottom: "44%",
@@ -858,7 +878,7 @@ const s = StyleSheet.create({
   },
   retroCard: {
     position: "absolute",
-    bottom: 96,
+    bottom: 190,
     left: 22,
     right: 22,
     backgroundColor: "#4A4238E6",
