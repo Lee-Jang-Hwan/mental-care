@@ -156,10 +156,20 @@ export default function ForestScene({
           <Circle cx={48} cy={62} r={0.45} fill="#EAF7C0" opacity={0.7} />
         </G>
       ) : !gloomy ? (
-        <G opacity={0.85}>
-          <Ellipse cx={24} cy={13} rx={9} ry={3.2} fill="#ffffff" opacity={0.8} />
-          <Ellipse cx={30} cy={11} rx={6} ry={2.6} fill="#ffffff" opacity={0.7} />
-          <Ellipse cx={72} cy={20} rx={8} ry={2.8} fill="#ffffff" opacity={0.6} />
+        <G>
+          {/* 뭉게구름 — 맑은 날 */}
+          <G fill="#ffffff" opacity={0.88}>
+            <Ellipse cx={26} cy={14} rx={11} ry={3.9} />
+            <Circle cx={19.5} cy={11.5} r={3.9} />
+            <Circle cx={26.5} cy={9.5} r={4.9} />
+            <Circle cx={33} cy={12} r={3.5} />
+          </G>
+          <G fill="#ffffff" opacity={0.72}>
+            <Ellipse cx={71} cy={21} rx={9.5} ry={3.4} />
+            <Circle cx={65.5} cy={18.8} r={3.4} />
+            <Circle cx={71.5} cy={17.2} r={4.1} />
+            <Circle cx={77} cy={19.5} r={3} />
+          </G>
         </G>
       ) : null}
 
