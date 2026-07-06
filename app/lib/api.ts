@@ -294,6 +294,8 @@ export const api = {
   stageSeen: () => request<{ ok: boolean }>("POST", "/pet/stage-seen"),
   taleToday: () => request<TaleStatus>("GET", "/tale/today"),
   taleGenerate: () => request<TaleStatus>("POST", "/tale/generate", undefined, 90000),
+  taleHistory: () =>
+    request<{ date: string; title: string; scenes: string[] }[]>("GET", "/tale/history"),
   learningSeen: (id: number) =>
     request<{ ok: boolean }>("POST", `/pet/learning-seen/${id}`),
   wellbeingStatus: () => request<WellbeingStatus>("GET", "/wellbeing/status"),

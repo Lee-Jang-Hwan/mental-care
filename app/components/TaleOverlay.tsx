@@ -22,6 +22,16 @@ export default function TaleOverlay({
   const [generating, setGenerating] = useState(false);
   const [page, setPage] = useState(-1); // -1 = 표지
   const [error, setError] = useState<string | null>(null);
+  const [shelf, setShelf] = useState<{ date: string; title: string; scenes: string[] }[] | null>(null);
+  const [reading, setReading] = useState<Tale | null>(null); // 책장에서 고른 지난 이야기
+
+  const openShelf = async () => {
+    try {
+      setShelf(await api.taleHistory());
+    } catch {
+      setShelf([]);
+    }
+  };
 
   useEffect(() => {
     api.taleToday().then(setStatus).catch(() => setError("동화책을 펼 수 없었어요"));
@@ -39,7 +49,7 @@ export default function TaleOverlay({
     }
   };
 
-  const tale: Tale | null = status?.tale ?? null;
+  const tale: Tale | null = reading ?? status?.tale ?? null;
   const lastPage = tale ? tale.scenes.length - 1 : 0;
 
   return (
@@ -47,7 +57,32 @@ export default function TaleOverlay({
       <Pressable style={s.card} onPress={() => {
         if (tale && page < lastPage) setPage(page + 1);
       }}>
-        {!status && !error ? (
+        {shelf !== null ? (
+          <>
+            <Text style={s.title}>📚 지난 이야기</Text>
+            {shelf.length === 0 ? (
+              <Text style={s.intro}>아직 모아둔 이야기가 없어요.</Text>
+            ) : (
+              shelf.map((t) => (
+                <Pressable
+                  key={t.date}
+                  style={s.shelfRow}
+                  onPress={() => {
+                    setReading({ title: t.title, scenes: t.scenes });
+                    setPage(-1);
+                    setShelf(null);
+                  }}
+                >
+                  <Text style={s.shelfDate}>{t.date.slice(5).replace("-", "/")}</Text>
+                  <Text style={s.shelfTitle}>{t.title}</Text>
+                </Pressable>
+              ))
+            )}
+            <Pressable style={s.btn} onPress={() => setShelf(null)}>
+              <Text style={s.btnText}>돌아가기</Text>
+            </Pressable>
+          </>
+        ) : !status && !error ? (
           <ActivityIndicator color={colors.primary} style={{ marginVertical: 50 }} />
         ) : error ? (
           <>
@@ -87,6 +122,9 @@ export default function TaleOverlay({
                 <Text style={s.btnText}>알겠어</Text>
               </Pressable>
             )}
+            <Pressable onPress={openShelf} hitSlop={8}>
+              <Text style={s.shelfLink}>📚 지난 이야기 보기</Text>
+            </Pressable>
           </>
         ) : page === -1 ? (
           <>
@@ -95,6 +133,9 @@ export default function TaleOverlay({
             <Text style={s.byline}>{petName}가 살아본 오늘</Text>
             <Pressable style={s.btn} onPress={() => setPage(0)}>
               <Text style={s.btnText}>펼치기</Text>
+            </Pressable>
+            <Pressable onPress={openShelf} hitSlop={8}>
+              <Text style={s.shelfLink}>📚 지난 이야기 보기</Text>
             </Pressable>
           </>
         ) : (
@@ -163,6 +204,19 @@ const s = StyleSheet.create({
     marginTop: 6,
   },
   btnText: { color: colors.primaryText, fontWeight: "700", fontSize: 14.5 },
+  shelfLink: { fontSize: 12.5, color: colors.subtext, textDecorationLine: "underline", padding: 4 },
+  shelfRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    alignSelf: "stretch",
+    backgroundColor: "#F7F0DF",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  shelfDate: { fontSize: 12, color: colors.subtext, fontWeight: "700" },
+  shelfTitle: { fontSize: 14.5, color: colors.text, fontWeight: "600", flex: 1 },
   closeX: { position: "absolute", top: 14, right: 16 },
   closeXText: { fontSize: 15, color: colors.subtext, fontWeight: "700" },
 });
