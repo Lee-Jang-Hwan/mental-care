@@ -305,3 +305,27 @@ def test_social_comparison_detection():
     for text in ["남들은 다 취업했는데", "나만 뒤처지는 것 같아", "이 나이에 아직 이러고 있네"]:
         s = classify(text)
         assert s.self_criticism and "사회비교" in s.distortions, text
+
+
+def test_next_checkin_remembers_followup_conversation(mock_llm):
+    """도그푸딩 회귀 — 후속대화 내용이 다음 체크인 컨텍스트에 이어진다 (기억 통일)."""
+    r = _post({"emotion": "무기력", "intensity": 3})
+    cid = r.json()["checkin_id"]
+    marker = "발표 준비를 절반이나 끝냈어"
+    client.post(
+        "/checkin/followup",
+        json={"checkin_id": cid, "text": marker},
+        headers={"Authorization": f"Bearer {TOKEN}"},
+    )
+    _post({"emotion": "편안", "intensity": 3, "free_text": "이제 좀 낫다"})
+    joined = " ".join(m["content"] for m in mock_llm.last_messages)
+    assert marker in joined  # 후속대화가 새 체크인의 기억에 주입됨
+
+
+def test_crisis_checkin_not_reinjected_via_unified_stream(mock_llm):
+    """안전 불변식 유지 — messages로 통일해도 위기 체크인 원문은 재주입 금지."""
+    _post({"emotion": "우울", "intensity": 5, "free_text": "죽고 싶다"})
+    _post({"emotion": "그냥그럼", "intensity": 3, "free_text": "오늘은 평범했어"})
+    joined = " ".join(m["content"] for m in mock_llm.last_messages)
+    assert "죽고 싶다" not in joined
+    assert "109" not in joined  # 핫라인 고정문구도 학습 금지

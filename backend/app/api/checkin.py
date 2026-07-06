@@ -79,7 +79,7 @@ async def create_checkin(
             summary=context["summary"],
             signal=signal,
             correction_level=context["level"],
-            recent_turns=ctx.recent_turns(db, user["id"], n=3),
+            recent_turns=_chat_turns(db, user["id"], 3),  # 통합 기억 — 체크인·후속·채팅 한 흐름
         )
         pet_reply = await ollama_client.chat(
             messages,
@@ -113,6 +113,23 @@ async def create_checkin(
         ),
     )
     checkin_id = cur.lastrowid
+
+    # 통합 대화 스트림에도 기록 — 다음 체크인·채팅·후속대화가 이 교환을 기억한다
+    # (위기 턴은 route로 저장되어 _chat_turns가 컨텍스트 재주입에서 걸러냄)
+    db.execute(
+        "INSERT INTO messages (user_id, role, content_enc, signals, route)"
+        " VALUES (?, 'user', ?, ?, ?)",
+        (
+            user["id"],
+            vault.encrypt(body.free_text or f"(감정 체크인: {emotion}, 강도 {body.intensity}/5)"),
+            json.dumps({"kind": "checkin", "route": decision}, ensure_ascii=False),
+            decision,
+        ),
+    )
+    db.execute(
+        "INSERT INTO messages (user_id, role, content_enc, route) VALUES (?, 'pet', ?, ?)",
+        (user["id"], vault.encrypt(pet_reply), decision),
+    )
 
     # ④ 맥락 갱신 — 말투 학습(스타일만) + 요약 + 교정수위 (①에서 로드한 context 재사용)
     profile = context["profile"]
@@ -187,7 +204,7 @@ async def checkin_followup(
             summary=context["summary"],
             signal=signal,
             correction_level=context["level"],
-            recent_turns=_chat_turns(db, user["id"], 4),
+            recent_turns=_chat_turns(db, user["id"], 3),
             extra_system=(
                 "\n[체크인 후속 대화]\n"
                 f"- 사용자가 '{emotion}' 체크인을 했고, 네가 이렇게 물었어: \"{care['question']}\"\n"

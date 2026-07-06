@@ -23,7 +23,7 @@ from app.safety.responses import crisis_response_for
 
 router = APIRouter(tags=["chat"])
 
-_HISTORY_TURNS = 6  # 프롬프트에 넣는 최근 대화 수 (길면 소형 모델 프리필 느려짐)
+_HISTORY_TURNS = 4  # 프롬프트에 넣는 최근 대화 수 (길면 소형 모델 프리필 느려짐)
 
 
 class ChatRequest(BaseModel):
