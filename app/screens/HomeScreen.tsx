@@ -254,7 +254,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       {/* 하늘의 해/달 — 체크인 (집=설정과 같은 문법) */}
       {!chatOpen && (
         <View style={s.celestialWrap}>
-          <CelestialButton night={t.night} checkedIn={home.checked_in_today} onPress={onCheckin} size={116} />
+          <CelestialButton night={t.night} checkedIn={home.checked_in_today} onPress={onCheckin} size={162} />
         </View>
       )}
 
@@ -748,9 +748,9 @@ const s = StyleSheet.create({
   },
   acornCountText: { color: "#fff", fontSize: 10, fontWeight: "800" },
   celestialWrap: { position: "absolute", top: "5%", left: 14, zIndex: 3 },
-  nestWrap: { position: "absolute", top: "22%", left: "6%", zIndex: 3 },      // 왼쪽 나무 수관 위 둥지
+  nestWrap: { position: "absolute", top: "31%", left: "5%", zIndex: 3 },      // 왼쪽 나무 중간 둥지
   patchWrap: { position: "absolute", bottom: "11%", left: "5%", zIndex: 3 },   // 왼쪽 아래 (한 뼘 위로)
-  benchWrap: { position: "absolute", top: "53%", left: 0, right: 0, alignItems: "center", zIndex: 3 }, // 가운데 능선
+  benchWrap: { position: "absolute", bottom: "9%", right: "13%", zIndex: 3 }, // 모닥불 옆, 집 아래
   acornWrap: { position: "absolute", top: "26%", right: "4%", zIndex: 3 },     // 오른쪽 나무 수관
   boardWrap: { position: "absolute", left: 20, bottom: "27%", zIndex: 3 },     // 왼쪽 나무 밑동 (살짝 오른쪽)
   campfireWrap: { position: "absolute", bottom: "9%", left: 0, right: 0, alignItems: "center", zIndex: 3 },
