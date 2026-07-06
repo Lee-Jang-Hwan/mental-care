@@ -14,6 +14,7 @@ import {
   View,
 } from "react-native";
 import BreathingOverlay from "../components/BreathingOverlay";
+import WellbeingOverlay from "../components/WellbeingOverlay";
 import ChatOverlay from "../components/ChatOverlay";
 import RetroOverlay from "../components/RetroOverlay";
 import ForestScene from "../components/ForestScene";
@@ -21,7 +22,7 @@ import PetAvatar from "../components/PetAvatar";
 import PetHouse from "../components/PetHouse";
 import SafetyCard from "../components/SafetyCard";
 import { ErrorView, LoadingView } from "../components/StatusViews";
-import { api, CheckinResponse, ForestStatus, Mission, PetHome, RetroStatus } from "../lib/api";
+import { api, CheckinResponse, ForestStatus, Mission, PetHome, RetroStatus, WellbeingStatus } from "../lib/api";
 import { colors, radius, shadow, timeTheme } from "../lib/theme";
 import PetSettingsScreen from "./PetSettingsScreen";
 
@@ -68,6 +69,10 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [forestOpen, setForestOpen] = useState(false);
   const [treatMsg, setTreatMsg] = useState<string | null>(null);
   const [forestBusy, setForestBusy] = useState(false);
+  const [wellbeing, setWellbeing] = useState<WellbeingStatus | null>(null);
+  const [wellbeingOpen, setWellbeingOpen] = useState(false);
+  const [growthOpen, setGrowthOpen] = useState(false);
+  const [learningMsg, setLearningMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const t = timeTheme();
 
@@ -76,9 +81,30 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     api.missionToday().then(setMission).catch(() => {});
     api.retroStatus().then(setRetro).catch(() => {});
     api.forestStatus().then(setForest).catch(() => {});
+    api.wellbeingStatus().then(setWellbeing).catch(() => {});
   }, []);
 
   useEffect(refresh, [refresh, speech]);
+
+  // 성장 축하 — 새 단계에 도달했으면 모달
+  useEffect(() => {
+    if (home?.growth?.grew) setGrowthOpen(true);
+  }, [home?.growth?.grew]);
+
+  // 배움의 순간 — "방금 'ㅋㅋ' 배웠어!" 토스트 (보여주면 seen 처리)
+  useEffect(() => {
+    const nl = home?.new_learning;
+    if (!nl) return;
+    setLearningMsg(`나 방금 '${nl.item}' 배웠다? 헤헤, 너한테 배웠어.`);
+    api.learningSeen(nl.id).catch(() => {});
+    const timer = setTimeout(() => setLearningMsg(null), 4500);
+    return () => clearTimeout(timer);
+  }, [home?.new_learning]);
+
+  const closeGrowth = () => {
+    setGrowthOpen(false);
+    api.stageSeen().then(refresh).catch(() => {});
+  };
   useEffect(() => {
     setSpeechVisible(true);
     setFollowupInput("");
@@ -217,6 +243,13 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       </View>
       )}
 
+      {/* 배움의 순간 토스트 */}
+      {learningMsg && !chatOpen && (
+        <View style={s.treatToast} pointerEvents="none">
+          <Text style={s.treatToastText}>💡 {learningMsg}</Text>
+        </View>
+      )}
+
       {/* 간식·장식 반응 토스트 */}
       {treatMsg && (
         <View style={s.treatToast} pointerEvents="none">
@@ -307,6 +340,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           size={92}
           wander
           pettable
+          stage={home.growth?.stage ?? 3}
         />
         <View style={s.nameTag}>
           <Text style={s.petName}>{home.pet_name}</Text>
@@ -319,6 +353,14 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
         <Pressable style={s.retroCard} onPress={() => setRetroOpen(true)}>
           <Text style={s.retroText}>🌙 이번 주 마음 돌아보기</Text>
           <Text style={s.retroSub}>{home.pet_name}가 한 주를 같이 정리하고 싶어해요</Text>
+        </Pressable>
+      )}
+
+      {/* 마음 웰빙 체크 초대 — 2주 1회 */}
+      {!chatOpen && !retro?.available && wellbeing?.available && (
+        <Pressable style={s.retroCard} onPress={() => setWellbeingOpen(true)}>
+          <Text style={s.retroText}>🌤️ 마음 날씨 체크 (1분)</Text>
+          <Text style={s.retroSub}>{home.pet_name}가 요즘 네 마음이 궁금하대요</Text>
         </Pressable>
       )}
 
@@ -388,6 +430,44 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
             </Pressable>
           </Pressable>
         </Pressable>
+      </Modal>
+
+      {/* 마음 웰빙 체크 (K-WHO-5) */}
+      {wellbeingOpen && wellbeing && (
+        <WellbeingOverlay
+          petName={home.pet_name}
+          status={wellbeing}
+          onClose={() => {
+            setWellbeingOpen(false);
+            api.wellbeingStatus().then(setWellbeing).catch(() => {});
+          }}
+        />
+      )}
+
+      {/* 성장 축하 — 펫이 자랐다! */}
+      <Modal visible={growthOpen} transparent animationType="fade" onRequestClose={closeGrowth}>
+        <View style={s.modalDim}>
+          <View style={s.growthCard}>
+            <Text style={s.growthEmoji}>{home.growth?.stage === 1 ? "🐣" : "🎉"}</Text>
+            <Text style={s.growthTitle}>
+              {home.growth?.stage === 1
+                ? `${home.pet_name}가 태어났어요!`
+                : `${home.pet_name}가 자랐어요!`}
+            </Text>
+            <Text style={s.growthStage}>{home.growth?.label} 단계</Text>
+            {home.growth?.care_stats && (
+              <Text style={s.growthStats}>
+                네 체크인 {home.growth.care_stats.checkins}번과
+                미션 {home.growth.care_stats.missions}개가 키웠어요.{"\n"}네가 너를 돌본 만큼 자랍니다.
+              </Text>
+            )}
+            <Pressable style={s.growthBtn} onPress={closeGrowth}>
+              <Text style={s.growthBtnText}>
+                {home.growth?.stage === 1 ? "안녕, 반가워!" : "대견해!"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
       </Modal>
 
       {/* 함께 숨쉬기 (A2) */}
@@ -656,6 +736,33 @@ const s = StyleSheet.create({
     paddingVertical: 7,
   },
   decorBuyText: { color: colors.primaryText, fontWeight: "700", fontSize: 13 },
+  growthCard: {
+    width: "100%",
+    backgroundColor: colors.bg,
+    borderRadius: radius.card,
+    padding: 26,
+    alignItems: "center",
+    gap: 6,
+    ...shadow,
+  },
+  growthEmoji: { fontSize: 44 },
+  growthTitle: { fontSize: 19, fontWeight: "800", color: colors.text },
+  growthStage: { fontSize: 14, fontWeight: "700", color: "#C9822F" },
+  growthStats: {
+    fontSize: 13.5,
+    color: colors.subtext,
+    textAlign: "center",
+    lineHeight: 20,
+    marginTop: 4,
+  },
+  growthBtn: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.card,
+    paddingHorizontal: 40,
+    paddingVertical: 12,
+    marginTop: 10,
+  },
+  growthBtnText: { color: colors.primaryText, fontWeight: "700", fontSize: 15 },
   forestClose: {
     textAlign: "center",
     color: colors.subtext,

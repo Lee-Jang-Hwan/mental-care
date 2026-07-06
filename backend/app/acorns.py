@@ -9,6 +9,16 @@ import zlib
 
 DAILY_EARN_CAP = 5
 
+# 성장 단계 — 누적 돌봄 포인트(평생 적립 도토리, 사용해도 안 줄어듦)
+# 알은 첫 돌봄 행위로 바로 부화 (온보딩의 마법 순간)
+GROWTH_STAGES: list[tuple[str, int]] = [
+    ("알", 0),
+    ("아기", 1),
+    ("어린이", 15),
+    ("어른", 60),
+    ("빛나는", 150),
+]
+
 # 숲 장식 카탈로그 — {타입: (가격, 최대 개수)}
 DECOR_CATALOG: dict[str, tuple[int, int]] = {
     "flower": (2, 4),    # 🌼 들꽃
@@ -45,15 +55,48 @@ def earned_today(db: sqlite3.Connection, user_id: int) -> int:
     return row["e"]
 
 
-def award(db: sqlite3.Connection, user_id: int, reason: str) -> bool:
-    """케어 행위 +1 (일 상한 내에서만). 커밋은 호출자가."""
-    if earned_today(db, user_id) >= DAILY_EARN_CAP:
+def award(db: sqlite3.Connection, user_id: int, reason: str, amount: int = 1) -> bool:
+    """케어 행위 적립 (일 상한 내로 잘라서). 커밋은 호출자가."""
+    room = DAILY_EARN_CAP - earned_today(db, user_id)
+    grant = min(amount, room)
+    if grant <= 0:
         return False
     db.execute(
-        "INSERT INTO acorn_log (user_id, amount, reason) VALUES (?, 1, ?)",
-        (user_id, reason),
+        "INSERT INTO acorn_log (user_id, amount, reason) VALUES (?, ?, ?)",
+        (user_id, grant, reason),
     )
     return True
+
+
+def growth_points(db: sqlite3.Connection, user_id: int) -> int:
+    """평생 적립 합 — 성장 연료 (사용액과 무관)."""
+    row = db.execute(
+        "SELECT COALESCE(SUM(amount), 0) AS p FROM acorn_log"
+        " WHERE user_id = ? AND amount > 0",
+        (user_id,),
+    ).fetchone()
+    return row["p"]
+
+
+def stage_for(points: int) -> int:
+    """포인트 → 단계 인덱스 (0=알 ~ 4=빛나는)."""
+    idx = 0
+    for i, (_, need) in enumerate(GROWTH_STAGES):
+        if points >= need:
+            idx = i
+    return idx
+
+
+def growth_info(db: sqlite3.Connection, user_id: int) -> dict:
+    points = growth_points(db, user_id)
+    stage = stage_for(points)
+    next_at = GROWTH_STAGES[stage + 1][1] if stage + 1 < len(GROWTH_STAGES) else None
+    return {
+        "points": points,
+        "stage": stage,
+        "label": GROWTH_STAGES[stage][0],
+        "next_at": next_at,
+    }
 
 
 def spend(db: sqlite3.Connection, user_id: int, cost: int, reason: str) -> bool:

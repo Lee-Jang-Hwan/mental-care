@@ -72,3 +72,46 @@ def test_decorate_respects_catalog():
     r = client.post("/forest/decorate", json={"type": "없는거"},
                     headers={"Authorization": f"Bearer {TOKEN}"})
     assert r.status_code == 400
+
+
+# ── Wave 3: 성장·배움·웰빙 ─────────────────────────────
+def test_growth_stages():
+    from app.acorns import stage_for
+    assert stage_for(0) == 0    # 알
+    assert stage_for(1) == 1    # 아기 (첫 돌봄에 부화)
+    assert stage_for(15) == 2 and stage_for(59) == 2
+    assert stage_for(60) == 3 and stage_for(150) == 4
+
+
+def test_pet_home_has_growth_and_grew_flag():
+    r = client.get("/pet", headers={"Authorization": f"Bearer {TOKEN}"}).json()
+    g = r["growth"]
+    assert set(g) >= {"points", "stage", "label", "next_at", "grew"}
+    if g["grew"]:
+        client.post("/pet/stage-seen", headers={"Authorization": f"Bearer {TOKEN}"})
+        r2 = client.get("/pet", headers={"Authorization": f"Bearer {TOKEN}"}).json()
+        assert r2["growth"]["grew"] is False
+
+
+def test_learning_moment_flow():
+    for _ in range(3):  # 같은 표현 3회 → 배움
+        client.post("/chat", json={"text": "오늘 완전 재밌었어 ㅋㅋ"},
+                    headers={"Authorization": f"Bearer {TOKEN}"})
+    r = client.get("/pet", headers={"Authorization": f"Bearer {TOKEN}"}).json()
+    nl = r["new_learning"]
+    assert nl and nl["item"]
+    client.post(f"/pet/learning-seen/{nl['id']}", headers={"Authorization": f"Bearer {TOKEN}"})
+
+
+def test_wellbeing_flow():
+    st = client.get("/wellbeing/status", headers={"Authorization": f"Bearer {TOKEN}"}).json()
+    assert len(st["questions"]) == 5 and len(st["choices"]) == 6
+    r = client.post("/wellbeing", json={"answers": [3, 4, 2, 3, 3]},
+                    headers={"Authorization": f"Bearer {TOKEN}"})
+    body = r.json()
+    assert body["score"] == 60 and body["pet_comment"]
+    # 제출 직후엔 2주간 다시 안 물음
+    st2 = client.get("/wellbeing/status", headers={"Authorization": f"Bearer {TOKEN}"}).json()
+    assert st2["available"] is False
+    hist = client.get("/wellbeing/history", headers={"Authorization": f"Bearer {TOKEN}"}).json()
+    assert hist[-1]["score"] == 60

@@ -12,6 +12,7 @@ import sqlite3
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app import acorns
 from app.auth.deps import get_current_user, get_db
 from app.context import persona as persona_mod
 from app.context import state as ctx
@@ -156,10 +157,12 @@ async def submit_retro(
         (user["id"], week, question, vault.encrypt(body.answer),
          vault.encrypt(reply), decision),
     )
+    acorns.award(db, user["id"], "retro", amount=3)  # 주 1회 회고 = +3 (일 상한 내)
     # 말투 학습 (위기 제외, 스타일만)
     if not signal.is_crisis:
         context = ctx.load_context(db, user["id"])
         profile = persona_mod.update_profile(context["profile"], body.answer)
+        ctx.record_learnings(db, user["id"], profile)
         ctx.save_context(db, user["id"], profile, context["summary"], context["count"])
     db.commit()
 

@@ -75,6 +75,22 @@ CREATE TABLE IF NOT EXISTS acorn_log (
 );
 CREATE INDEX IF NOT EXISTS idx_acorn_user_day ON acorn_log(user_id, created_at);
 
+CREATE TABLE IF NOT EXISTS learnings (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    item        TEXT NOT NULL,                 -- 배운 표현/어미
+    seen        INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS wellbeing (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    score       INTEGER NOT NULL,              -- 0~100 (WHO-5 ×4)
+    answers     TEXT NOT NULL,                 -- [0~5] ×5
+    created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
 CREATE TABLE IF NOT EXISTS good_moments (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id     INTEGER NOT NULL REFERENCES users(id),
@@ -125,6 +141,7 @@ _MIGRATIONS = [
     "ALTER TABLE checkins ADD COLUMN route TEXT",
     "ALTER TABLE messages ADD COLUMN route TEXT",
     "ALTER TABLE users ADD COLUMN forest_items TEXT",
+    "ALTER TABLE users ADD COLUMN last_seen_stage INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE users ADD COLUMN provider TEXT NOT NULL DEFAULT 'local'",
     "ALTER TABLE users ADD COLUMN provider_uid TEXT",
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_provider"
@@ -171,6 +188,31 @@ def _drop_missions_unique(conn: sqlite3.Connection) -> None:
     """)
 
 
+def _backfill_acorns(conn: sqlite3.Connection) -> None:
+    """acorn_log 도입 전의 돌봄 기록(체크인·완료 미션)을 성장 포인트로 소급 적립.
+
+    1회성 — 'backfill' 행이 이미 있으면 건너뜀. 일 상한(5)을 소급에도 적용.
+    기존 유저의 펫이 '알'로 퇴행하지 않게 하는 장치.
+    """
+    done = conn.execute(
+        "SELECT 1 FROM acorn_log WHERE reason = 'backfill' LIMIT 1"
+    ).fetchone()
+    if done:
+        return
+    conn.execute(
+        """
+        INSERT INTO acorn_log (user_id, amount, reason, created_at)
+        SELECT user_id, MIN(5, COUNT(*)), 'backfill', DATE(created_at) || ' 12:00:00'
+        FROM checkins c
+        WHERE NOT EXISTS (
+            SELECT 1 FROM acorn_log a
+            WHERE a.user_id = c.user_id AND date(a.created_at) = date(c.created_at)
+        )
+        GROUP BY user_id, DATE(created_at)
+        """
+    )
+
+
 def init_db(db_path: Path | None = None) -> None:
     conn = get_conn(db_path)
     try:
@@ -187,6 +229,7 @@ def init_db(db_path: Path | None = None) -> None:
                 conn.execute(stmt)
             except sqlite3.OperationalError:
                 pass  # json_extract 미지원 등 — 신규 행부터는 route 직접 기록됨
+        _backfill_acorns(conn)
         conn.commit()
     finally:
         conn.close()

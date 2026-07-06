@@ -148,6 +148,21 @@ export interface SafetyPayload {
   primary_hotline?: Hotline;
 }
 
+export interface Growth {
+  points: number;
+  stage: number; // 0 알 ~ 4 빛나는
+  label: string;
+  next_at: number | null;
+  grew: boolean;
+  care_stats: { checkins: number; missions: number } | null;
+}
+
+export interface WellbeingStatus {
+  available: boolean;
+  questions: string[];
+  choices: string[];
+}
+
 export interface ForestStatus {
   acorns: number;
   earned_today: number;
@@ -192,6 +207,8 @@ export interface PetHome {
   last_checkin_at: string | null;
   checked_in_today: boolean;
   checkin_count: number;
+  growth: Growth;
+  new_learning: { id: number; item: string } | null;
 }
 
 export interface Mission {
@@ -260,6 +277,16 @@ export const api = {
 
   chat: (text: string) => request<ChatResponse>("POST", "/chat", { text }, 90000),
   forestStatus: () => request<ForestStatus>("GET", "/forest"),
+  stageSeen: () => request<{ ok: boolean }>("POST", "/pet/stage-seen"),
+  learningSeen: (id: number) =>
+    request<{ ok: boolean }>("POST", `/pet/learning-seen/${id}`),
+  wellbeingStatus: () => request<WellbeingStatus>("GET", "/wellbeing/status"),
+  wellbeingSubmit: (answers: number[]) =>
+    request<{ score: number; delta: number | null; pet_comment: string }>(
+      "POST",
+      "/wellbeing",
+      { answers },
+    ),
   forestTreat: () =>
     request<{ reaction: string; acorns: number }>("POST", "/forest/treat"),
   forestDecorate: (type: string) =>

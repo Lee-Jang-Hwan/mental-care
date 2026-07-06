@@ -19,7 +19,11 @@ interface Props {
   costume?: string;   // 코스튬 (SVG 레이어)
   wander?: boolean;   // 공간 안 자유 산책
   pettable?: boolean; // 쓰다듬기 가능 (탭 → 하트+반응)
+  stage?: number;     // 성장 단계 0(알)~4(빛나는) — 크기·모습이 변한다
 }
+
+// 단계별 몸집 배율 (알은 별도 렌더)
+const STAGE_SCALE = [1, 0.7, 0.85, 1, 1.06];
 
 // 쓰다듬기 반응 — 사분면 무관 애정 표현 (가라앉은 날엔 잔잔하게)
 const PAT_REACTIONS: Record<string, string[]> = {
@@ -64,6 +68,7 @@ export default function PetAvatar({
   costume = "none",
   wander = false,
   pettable = false,
+  stage = 3,
 }: Props) {
   const behavior = QUADRANT_BEHAVIOR[quadrant] ?? QUADRANT_BEHAVIOR.neutral;
   const translateY = useRef(new Animated.Value(0)).current;
@@ -219,6 +224,23 @@ export default function PetAvatar({
     outputRange: ["-5deg", "5deg"],
   });
 
+  // ── 알 단계 (stage 0) — 부화 전. 톡톡 씰룩이는 알 ──
+  if (stage === 0) {
+    return (
+      <View style={s.wrap}>
+        <Animated.Text style={[{ fontSize: size * 0.62 }, { transform: [{ rotate: spin }] }]}>
+          🥚
+        </Animated.Text>
+        <View style={[s.shadow, { width: size * 0.5 }]} />
+        <View style={s.murmurBubble}>
+          <Text style={s.murmurText}>톡… 톡… (마음을 돌보면 태어나요)</Text>
+        </View>
+      </View>
+    );
+  }
+
+  const effSize = size * (STAGE_SCALE[stage] ?? 1);
+
   return (
     <Animated.View
       style={
@@ -251,6 +273,14 @@ export default function PetAvatar({
       <Pressable onPress={onPat} disabled={!pettable} hitSlop={8}>
         <Animated.View style={{ transform: [{ scale: popScale }] }}>
           <View style={s.wrap}>
+            {stage >= 4 && (
+              <View
+                style={[
+                  s.aura,
+                  { width: effSize * 1.25, height: effSize * 1.25, borderRadius: effSize },
+                ]}
+              />
+            )}
             <Animated.View
               style={{
                 transform: [
@@ -262,11 +292,11 @@ export default function PetAvatar({
                 ],
               }}
             >
-              <PetSprite species={species} quadrant={quadrant} costume={costume} size={size} />
+              <PetSprite species={species} quadrant={quadrant} costume={costume} size={effSize} />
             </Animated.View>
             {/* 바닥 그림자 — 잔디 위에 서 있는 느낌 */}
-            <View style={[s.shadow, { width: size * 0.72 }]} />
-            <Text style={[s.accessory, { fontSize: size * 0.24 }]}>{behavior.accessory}</Text>
+            <View style={[s.shadow, { width: effSize * 0.72 }]} />
+            <Text style={[s.accessory, { fontSize: effSize * 0.24 }]}>{behavior.accessory}</Text>
           </View>
         </Animated.View>
       </Pressable>
@@ -298,6 +328,13 @@ const s = StyleSheet.create({
     elevation: 2,
   },
   murmurText: { fontSize: 12, color: "#6b6259" },
+  aura: {
+    position: "absolute",
+    top: "-8%",
+    alignSelf: "center",
+    backgroundColor: "#FFE9A8",
+    opacity: 0.35,
+  },
   heart: {
     position: "absolute",
     top: -14,

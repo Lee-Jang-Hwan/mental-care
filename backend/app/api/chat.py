@@ -11,6 +11,7 @@ import sqlite3
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
+from app import acorns
 from app.auth.deps import get_current_user, get_db
 from app.context import persona as persona_mod
 from app.context import state as ctx
@@ -132,6 +133,7 @@ async def chat(
     if not signal.is_crisis:
         context = context or ctx.load_context(db, user["id"])
         profile = persona_mod.update_profile(context["profile"], body.text)
+        ctx.record_learnings(db, user["id"], profile)
         ctx.save_context(
             db, user["id"], profile, context["summary"], context["count"]
         )
@@ -185,6 +187,28 @@ def pet_home(
 
     emotion = row["emotion"] if row else None
     intensity = (row["intensity"] or 3) if row else 3
+
+    # 성장 (Wave 3) — grew는 마지막으로 본 단계보다 올라갔을 때
+    growth = acorns.growth_info(db, user["id"])
+    grew = growth["stage"] > (user["last_seen_stage"] or 0)
+    care_stats = None
+    if grew:
+        done = db.execute(
+            "SELECT COUNT(*) AS c FROM missions WHERE user_id = ? AND status = 'done'",
+            (user["id"],),
+        ).fetchone()["c"]
+        care_stats = {
+            "checkins": context["checkin_count"] if context else 0,
+            "missions": done,
+        }
+
+    # 배움의 순간 — 아직 안 보여준 것 하나
+    learning = db.execute(
+        "SELECT id, item FROM learnings WHERE user_id = ? AND seen = 0"
+        " ORDER BY id LIMIT 1",
+        (user["id"],),
+    ).fetchone()
+
     return {
         "pet_name": user["pet_name"] or "토리",
         "pet_species": user["pet_species"],
@@ -196,4 +220,34 @@ def pet_home(
         "last_checkin_at": row["created_at"] if row else None,
         "checked_in_today": (today["c"] or 0) > 0,
         "checkin_count": context["checkin_count"] if context else 0,
+        "growth": {**growth, "grew": grew, "care_stats": care_stats},
+        "new_learning": {"id": learning["id"], "item": learning["item"]} if learning else None,
     }
+
+
+@router.post("/pet/stage-seen")
+def stage_seen(
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    """성장 축하를 봤음 — 다음부터 grew=false."""
+    stage = acorns.growth_info(db, user["id"])["stage"]
+    db.execute(
+        "UPDATE users SET last_seen_stage = ? WHERE id = ?", (stage, user["id"])
+    )
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/pet/learning-seen/{learning_id}")
+def learning_seen(
+    learning_id: int,
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    db.execute(
+        "UPDATE learnings SET seen = 1 WHERE id = ? AND user_id = ?",
+        (learning_id, user["id"]),
+    )
+    db.commit()
+    return {"ok": True}

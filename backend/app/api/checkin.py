@@ -139,6 +139,7 @@ async def create_checkin(
     profile = context["profile"]
     if body.free_text and not signal.is_crisis:
         profile = persona_mod.update_profile(profile, body.free_text)
+        ctx.record_learnings(db, user["id"], profile)
     new_count = context["count"] + 1
     ctx.save_context(db, user["id"], profile, ctx.build_summary(db, user["id"]), new_count)
     db.commit()
@@ -255,6 +256,7 @@ async def checkin_followup(
     if not signal.is_crisis:
         context = ctx.load_context(db, user["id"])
         profile = persona_mod.update_profile(context["profile"], body.text)
+        ctx.record_learnings(db, user["id"], profile)
         ctx.save_context(db, user["id"], profile, context["summary"], context["count"])
 
     # 돌봄 도토리 +1 — 체크인당 첫 후속 답변만 (일 상한 내)

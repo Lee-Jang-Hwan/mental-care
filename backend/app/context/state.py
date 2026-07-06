@@ -105,3 +105,21 @@ def save_context(
             user_id,
         ),
     )
+
+
+def record_learnings(db, user_id: int, profile: dict) -> None:
+    """update_profile이 남긴 _just_learned를 learnings에 기록 (정규화 중복 제거)."""
+    items = profile.pop("_just_learned", None)
+    if not items:
+        return
+    for item in items:
+        norm = item.lstrip("~")
+        dup = db.execute(
+            "SELECT 1 FROM learnings WHERE user_id = ? AND (item = ? OR item = ?)",
+            (user_id, item, norm),
+        ).fetchone()
+        if not dup:
+            db.execute(
+                "INSERT INTO learnings (user_id, item) VALUES (?, ?)",
+                (user_id, norm),
+            )

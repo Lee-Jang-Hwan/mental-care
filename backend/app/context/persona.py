@@ -35,12 +35,20 @@ def load_profile(raw: str | None) -> dict:
         return empty_profile()
 
 
+LEARN_THRESHOLD = 3  # 같은 표현 3회 = 펫이 '배웠다' (1회는 노이즈)
+
+
 def update_profile(profile: dict, text: str) -> dict:
-    """자유텍스트 1건에서 스타일 특징을 추출해 프로파일에 누적."""
+    """자유텍스트 1건에서 스타일 특징을 추출해 프로파일에 누적.
+
+    부수 출력: profile["_just_learned"] — 이번 갱신에서 3회에 도달한 표현/어미
+    (배움의 순간 — 호출자가 pop해서 learnings에 기록)
+    """
     if not text or not text.strip():
         return profile
     text = text.strip()
     profile["sample_count"] = profile.get("sample_count", 0) + 1
+    just_learned: list[str] = []
 
     # 문장 단위 어미 수집
     sentences = [s.strip() for s in re.split(r"[.!?\n]+", text) if s.strip()]
@@ -52,12 +60,18 @@ def update_profile(profile: dict, text: str) -> dict:
             if m:
                 key = m.group()
                 profile["endings"][key] = profile["endings"].get(key, 0) + 1
+                if profile["endings"][key] == LEARN_THRESHOLD:
+                    just_learned.append(f"~{key}")
                 break
 
     # 표현 토큰 수집
     for token in _EXPRESSION_TOKENS:
         if token in text:
             profile["expressions"][token] = profile["expressions"].get(token, 0) + 1
+            if profile["expressions"][token] == LEARN_THRESHOLD:
+                just_learned.append(token)
+    if just_learned:
+        profile["_just_learned"] = just_learned
     return profile
 
 
