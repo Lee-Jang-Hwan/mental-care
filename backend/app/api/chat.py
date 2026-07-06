@@ -8,11 +8,12 @@
 import json
 import sqlite3
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends
 from pydantic import BaseModel, Field
 
-from app import acorns
+from app import acorns, needs
 from app.auth.deps import get_current_user, get_db
+from app.db.database import get_conn
 from app.context import persona as persona_mod
 from app.context import state as ctx
 from app.crypto import vault
@@ -166,6 +167,7 @@ def chat_history(
 
 @router.get("/pet")
 def pet_home(
+    background_tasks: BackgroundTasks,
     user: sqlite3.Row = Depends(get_current_user),
     db: sqlite3.Connection = Depends(get_db),
 ):
@@ -202,6 +204,22 @@ def pet_home(
             "missions": done,
         }
 
+    # 필요 표출 (하루 1개 고정) — 투영 돌봄 층2
+    need = needs.today_need(db, user["id"])
+    db.commit()
+
+    # 오늘의 개인화 혼잣말 (없으면 백그라운드 생성 예약)
+    murmur_row = db.execute(
+        "SELECT items FROM murmurs WHERE user_id = ?"
+        " AND murmur_date = date('now', 'localtime')",
+        (user["id"],),
+    ).fetchone()
+    day_murmurs = json.loads(murmur_row["items"]) if murmur_row else []
+    if not murmur_row and (context["checkin_count"] if context else 0) > 0:
+        background_tasks.add_task(
+            _generate_murmurs, user["id"], user["pet_name"] or "토리"
+        )
+
     # 배움의 순간 — 아직 안 보여준 것 하나
     learning = db.execute(
         "SELECT id, item FROM learnings WHERE user_id = ? AND seen = 0"
@@ -222,7 +240,64 @@ def pet_home(
         "checkin_count": context["checkin_count"] if context else 0,
         "growth": {**growth, "grew": grew, "care_stats": care_stats},
         "new_learning": {"id": learning["id"], "item": learning["item"]} if learning else None,
+        "need": need,
+        "murmurs": day_murmurs,
     }
+
+
+async def _generate_murmurs(user_id: int, pet_name: str) -> None:
+    """하루 1회, 최근 감정 통계로 개인화 혼잣말 3개 생성 (백그라운드).
+
+    프라이버시: 사용자 원문 텍스트는 쓰지 않는다 — 감정 이름·횟수·맥락 태그만.
+    """
+    conn = get_conn()
+    try:
+        done = conn.execute(
+            "SELECT 1 FROM murmurs WHERE user_id = ?"
+            " AND murmur_date = date('now', 'localtime')",
+            (user_id,),
+        ).fetchone()
+        if done:
+            return
+        stats = conn.execute(
+            "SELECT emotion, COUNT(*) AS c FROM checkins WHERE user_id = ?"
+            " AND created_at >= datetime('now', 'localtime', '-7 days')"
+            " AND COALESCE(route,'') NOT LIKE 'crisis%'"
+            " GROUP BY emotion ORDER BY c DESC LIMIT 3",
+            (user_id,),
+        ).fetchall()
+        if not stats:
+            return
+        emo = ", ".join(f"{r['emotion']}({r['c']}회)" for r in stats)
+        system = (
+            f"너는 숲에 사는 작은 펫 {pet_name}야. 혼자 있을 때 중얼거리는 혼잣말을 만들어.\n"
+            f"- 주인의 최근 일주일 감정: {emo}\n"
+            "- 주인을 아끼는 마음이 묻어나는 혼잣말 3개. 각각 20자 이내, 반말.\n"
+            "- 주인에게 직접 말 걸지 말고 혼잣말투로. ('주인이 요즘 지쳐 보이던데...' 같은)\n"
+            "- 위기·죽음·비하 단어 금지. 조언 금지.\n"
+            "- 출력: 한 줄에 하나씩 3줄만. 번호·기호 없이."
+        )
+        raw = await ollama_client.chat(
+            [{"role": "system", "content": system},
+             {"role": "user", "content": "혼잣말 3개를 써줘."}],
+            pet_name,
+            allow_suggestion=True,
+            skip_postprocess=True,
+        )
+        items = []
+        for line in raw.splitlines():
+            line = line.strip().strip("-•*1234567890. ").strip("\"'")
+            if 2 <= len(line) <= 30 and not ollama_client._FORBIDDEN.search(line):
+                items.append(line)
+        if items:
+            conn.execute(
+                "INSERT INTO murmurs (user_id, murmur_date, items) VALUES"
+                " (?, date('now', 'localtime'), ?)",
+                (user_id, json.dumps(items[:3], ensure_ascii=False)),
+            )
+            conn.commit()
+    finally:
+        conn.close()
 
 
 @router.post("/pet/stage-seen")

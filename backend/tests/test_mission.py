@@ -115,3 +115,35 @@ def test_wellbeing_flow():
     assert st2["available"] is False
     hist = client.get("/wellbeing/history", headers={"Authorization": f"Bearer {TOKEN}"}).json()
     assert hist[-1]["score"] == 60
+
+
+# ── Wave 5: 필요 표출 ─────────────────────────────────
+def test_need_detection_negative_streak():
+    """이틀 연속 부정 과반 → 펫이 산책의 필요를 내비친다 (격리 유저)."""
+    from app.db.database import get_conn
+    from app.needs import today_need
+    client.post("/auth/signup", json={
+        "username": "needtester", "password": "test-pass-123",
+        "nickname": "니드", "pet_name": "니디",
+    })
+    conn = get_conn()
+    uid = conn.execute("SELECT id FROM users WHERE username='needtester'").fetchone()["id"]
+    for day in ("-1 days", "0 days"):
+        conn.execute(
+            "INSERT INTO checkins (user_id, emotion, valence, arousal, intensity, created_at)"
+            " VALUES (?, '우울', -0.7, -0.5, 3, datetime('now', 'localtime', ?))",
+            (uid, day),
+        )
+    conn.commit()
+    need = today_need(conn, uid)
+    conn.commit()
+    assert need is not None and need["kind"] == "walk"
+    need2 = today_need(conn, uid)  # 같은 날엔 같은 필요 (고정)
+    assert need2 == need
+    conn.close()
+
+
+def test_pet_home_includes_need_and_murmurs():
+    r = client.get("/pet", headers={"Authorization": f"Bearer {TOKEN}"}).json()
+    assert "need" in r and "murmurs" in r
+    assert isinstance(r["murmurs"], list)

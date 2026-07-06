@@ -20,6 +20,7 @@ interface Props {
   wander?: boolean;   // 공간 안 자유 산책
   pettable?: boolean; // 쓰다듬기 가능 (탭 → 하트+반응)
   stage?: number;     // 성장 단계 0(알)~4(빛나는) — 크기·모습이 변한다
+  extraMurmurs?: string[]; // 데이터 기반 개인화 혼잣말 (기본 뱅크와 섞임)
 }
 
 // 단계별 몸집 배율 (알은 별도 렌더)
@@ -69,6 +70,7 @@ export default function PetAvatar({
   wander = false,
   pettable = false,
   stage = 3,
+  extraMurmurs = [],
 }: Props) {
   const behavior = QUADRANT_BEHAVIOR[quadrant] ?? QUADRANT_BEHAVIOR.neutral;
   const translateY = useRef(new Animated.Value(0)).current;
@@ -208,7 +210,10 @@ export default function PetAvatar({
 
     const speak = () => {
       if (!alive) return;
-      setMurmur(profile.murmurs[Math.floor(Math.random() * profile.murmurs.length)]);
+      // 개인화 혼잣말이 있으면 절반 확률로 그쪽을 — "얘가 날 지켜보고 있구나"
+      const bank =
+        extraMurmurs.length > 0 && Math.random() < 0.5 ? extraMurmurs : profile.murmurs;
+      setMurmur(bank[Math.floor(Math.random() * bank.length)]);
       setTimeout(() => alive && setMurmur(null), 3200);
       timer = setTimeout(speak, rand(9000, 18000));
     };
@@ -217,7 +222,7 @@ export default function PetAvatar({
       alive = false;
       clearTimeout(timer);
     };
-  }, [wander, quadrant]);
+  }, [wander, quadrant, extraMurmurs]);
 
   const spin = rotate.interpolate({
     inputRange: [-1, 1],

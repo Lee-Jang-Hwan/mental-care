@@ -76,6 +76,8 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [wellbeingOpen, setWellbeingOpen] = useState(false);
   const [growthOpen, setGrowthOpen] = useState(false);
   const [learningMsg, setLearningMsg] = useState<string | null>(null);
+  const [needMsg, setNeedMsg] = useState<string | null>(null);
+  const needShownRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const t = timeTheme();
 
@@ -104,6 +106,15 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     const timer = setTimeout(() => setLearningMsg(null), 4500);
     return () => clearTimeout(timer);
   }, [home?.new_learning]);
+
+  // 필요 표출 — 하루 1개, 세션당 1번 잠깐 보여준다 (잔소리 방지)
+  useEffect(() => {
+    if (!home?.need || needShownRef.current) return;
+    needShownRef.current = true;
+    const t1 = setTimeout(() => setNeedMsg(home.need!.text), 2500);
+    const t2 = setTimeout(() => setNeedMsg(null), 10500);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [home?.need]);
 
   const closeGrowth = () => {
     setGrowthOpen(false);
@@ -247,6 +258,13 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       </View>
       )}
 
+      {/* 필요 표출 — 펫의 부탁 */}
+      {needMsg && !chatOpen && (
+        <View style={s.needBubbleWrap} pointerEvents="none">
+          <Text style={s.needBubble}>💭 {needMsg}</Text>
+        </View>
+      )}
+
       {/* 배움의 순간 토스트 */}
       {learningMsg && !chatOpen && (
         <View style={s.treatToast} pointerEvents="none">
@@ -345,6 +363,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           wander
           pettable
           stage={home.growth?.stage ?? 3}
+          extraMurmurs={home.murmurs ?? []}
         />
         <View style={s.nameTag}>
           <Text style={s.petName}>{home.pet_name}</Text>
@@ -711,6 +730,25 @@ const s = StyleSheet.create({
     paddingHorizontal: 3,
   },
   acornCountText: { color: "#fff", fontSize: 10, fontWeight: "800" },
+  needBubbleWrap: {
+    position: "absolute",
+    bottom: "44%",
+    left: 34,
+    right: 34,
+    alignItems: "center",
+    zIndex: 4,
+  },
+  needBubble: {
+    backgroundColor: "#FFF7E2F0",
+    borderRadius: 15,
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: "#5A4A32",
+    fontWeight: "600",
+    overflow: "hidden",
+  },
   treatToast: {
     position: "absolute",
     top: "34%",

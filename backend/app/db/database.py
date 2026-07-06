@@ -101,6 +101,24 @@ CREATE TABLE IF NOT EXISTS tales (
 );
 CREATE INDEX IF NOT EXISTS idx_tales_user_date ON tales(user_id, tale_date);
 
+CREATE TABLE IF NOT EXISTS pet_needs (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    need_date  TEXT NOT NULL,                  -- 하루 1개 고정
+    kind       TEXT NOT NULL,                  -- sleep | walk | sweet | none
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_needs_user_date ON pet_needs(user_id, need_date);
+
+CREATE TABLE IF NOT EXISTS murmurs (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    murmur_date TEXT NOT NULL,                 -- 하루 1배치
+    items       TEXT NOT NULL,                 -- JSON 배열 (감정 통계 유래 — 원문 미사용)
+    created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_murmurs_user_date ON murmurs(user_id, murmur_date);
+
 CREATE TABLE IF NOT EXISTS good_moments (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id     INTEGER NOT NULL REFERENCES users(id),

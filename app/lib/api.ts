@@ -220,6 +220,8 @@ export interface PetHome {
   checkin_count: number;
   growth: Growth;
   new_learning: { id: number; item: string } | null;
+  need: { kind: string; text: string } | null;
+  murmurs: string[];
 }
 
 export interface Mission {
