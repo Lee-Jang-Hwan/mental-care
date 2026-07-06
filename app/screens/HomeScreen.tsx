@@ -24,6 +24,7 @@ import ForestScene from "../components/ForestScene";
 import PetAvatar from "../components/PetAvatar";
 import PetHouse from "../components/PetHouse";
 import RainLayer from "../components/RainLayer";
+import SparkleLayer from "../components/SparkleLayer";
 import SafetyCard from "../components/SafetyCard";
 import { ErrorView, LoadingView } from "../components/StatusViews";
 import { api, CheckinResponse, ForestStatus, Mission, PetHome, RetroStatus, TaleStatus, WellbeingStatus } from "../lib/api";
@@ -223,6 +224,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     <View style={{ flex: 1 }}>
       <ForestScene t={t} mood={st.quadrant} items={forest?.items ?? []} />
       {st.quadrant === "negative_low" && <RainLayer />}
+      {st.quadrant === "positive_high" && <SparkleLayer />}
 
       {/* 상단: 인사말 필 (하늘 위 가독성용 반투명) — 채팅 중엔 숨김 */}
       {!chatOpen && (
