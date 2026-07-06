@@ -334,12 +334,14 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       {!chatOpen && speech && speechVisible && (
         <View style={s.speechWrap}>
           <View style={s.speechBubble}>
-            <View style={s.speechHeader}>
-              <Text style={s.speechText}>{speech.pet_reply}</Text>
-              <Pressable onPress={() => setSpeechVisible(false)} hitSlop={10}>
-                <Text style={s.speechClose}>✕</Text>
-              </Pressable>
-            </View>
+            <Text style={[s.speechText, { paddingRight: 20 }]}>{speech.pet_reply}</Text>
+            <Pressable
+              onPress={() => setSpeechVisible(false)}
+              hitSlop={10}
+              style={s.speechCloseBtn}
+            >
+              <Text style={s.speechClose}>✕</Text>
+            </Pressable>
 
             {/* 함께 숨쉬기 제안 (긴장 4+) */}
             {speech.suggest_breathing && followupThread.length === 0 && (
@@ -674,9 +676,10 @@ const s = StyleSheet.create({
     gap: 6,
     ...shadow,
   },
-  speechText: { fontSize: 15, lineHeight: 22, color: colors.text, flex: 1 },
+  speechText: { fontSize: 15, lineHeight: 22, color: colors.text },
   speechHeader: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   speechClose: { fontSize: 14, color: colors.subtext, fontWeight: "700", padding: 2 },
+  speechCloseBtn: { position: "absolute", top: 10, right: 12, zIndex: 1 },
   followupQ: {
     fontSize: 14.5,
     lineHeight: 21,

@@ -69,6 +69,13 @@ def postprocess(
         else:
             return None  # 전부 권유뿐 → 재생성
 
+    # ②-b 상담사 클리셰 트리밍 — 항상 적용 ("~하길 바라", "감정이 정말 중요해" 등)
+    kept = [p for p in parts if not _CLICHE.search(p)]
+    if kept:
+        parts = kept
+    else:
+        return None  # 전부 클리셰뿐 → 재생성
+
     # ③ 존댓말 혼입 검사 (반말 설정 시) — 어미만 검사해 '필요' 같은 오탐 방지
     if expect_banmal and any(_POLITE_ENDING.search(p.strip()) for p in parts):
         return None  # 재생성
@@ -93,6 +100,15 @@ async def warmup() -> None:
             )
     except httpx.HTTPError:
         pass  # ollama 미기동 시 /health가 unreachable로 알려줌
+
+
+# 상담사 클리셰 — 친구는 이렇게 말하지 않는다 (해당 문장 통째로 제거, 항상 적용)
+_CLICHE = re.compile(
+    r"[가-힣]길\s*바라|[가-힣]길\s*바랄|바랍니다$"
+    r"|감정(이|은) (정말 |너무 )?(중요|소중)"
+    r"|긍정적인 (순간|생각|마음|면|에너지)"
+    r"|기억해\s*낼 수 있을까"
+)
 
 
 def _strip_markdown(text: str) -> str:

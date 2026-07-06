@@ -128,10 +128,10 @@ def test_need_detection_negative_streak():
     })
     conn = get_conn()
     uid = conn.execute("SELECT id FROM users WHERE username='needtester'").fetchone()["id"]
-    for day in ("-1 days", "0 days"):
+    for day in ("-1 days", "0 days"):  # 정오 고정 — 새벽 실행 시 sleep 우선순위에 걸리지 않게
         conn.execute(
             "INSERT INTO checkins (user_id, emotion, valence, arousal, intensity, created_at)"
-            " VALUES (?, '우울', -0.7, -0.5, 3, datetime('now', 'localtime', ?))",
+            " VALUES (?, '우울', -0.7, -0.5, 3, date('now', 'localtime', ?) || ' 12:00:00')",
             (uid, day),
         )
     conn.commit()
