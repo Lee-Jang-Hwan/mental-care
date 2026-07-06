@@ -66,6 +66,15 @@ CREATE TABLE IF NOT EXISTS missions (
 );
 CREATE INDEX IF NOT EXISTS idx_missions_user_date ON missions(user_id, mission_date);
 
+CREATE TABLE IF NOT EXISTS acorn_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    amount      INTEGER NOT NULL,              -- +적립 / -사용
+    reason      TEXT NOT NULL,                 -- checkin | mission | followup | treat | decorate
+    created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_acorn_user_day ON acorn_log(user_id, created_at);
+
 CREATE TABLE IF NOT EXISTS good_moments (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id     INTEGER NOT NULL REFERENCES users(id),
@@ -115,6 +124,7 @@ _MIGRATIONS = [
     "ALTER TABLE users ADD COLUMN pet_costume TEXT NOT NULL DEFAULT 'none'",
     "ALTER TABLE checkins ADD COLUMN route TEXT",
     "ALTER TABLE messages ADD COLUMN route TEXT",
+    "ALTER TABLE users ADD COLUMN forest_items TEXT",
     "ALTER TABLE users ADD COLUMN provider TEXT NOT NULL DEFAULT 'local'",
     "ALTER TABLE users ADD COLUMN provider_uid TEXT",
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_provider"

@@ -21,7 +21,7 @@ import PetAvatar from "../components/PetAvatar";
 import PetHouse from "../components/PetHouse";
 import SafetyCard from "../components/SafetyCard";
 import { ErrorView, LoadingView } from "../components/StatusViews";
-import { api, CheckinResponse, Mission, PetHome, RetroStatus } from "../lib/api";
+import { api, CheckinResponse, ForestStatus, Mission, PetHome, RetroStatus } from "../lib/api";
 import { colors, radius, shadow, timeTheme } from "../lib/theme";
 import PetSettingsScreen from "./PetSettingsScreen";
 
@@ -32,6 +32,14 @@ interface Props {
   onPetName: (name: string) => void;
   speech?: CheckinResponse | null;
 }
+
+
+const DECOR_META: Record<string, { emoji: string; name: string }> = {
+  flower: { emoji: "🌼", name: "들꽃" },
+  mushroom: { emoji: "🍄", name: "버섯" },
+  lantern: { emoji: "🏮", name: "랜턴" },
+  pond: { emoji: "🪷", name: "연못" },
+};
 
 const STATE_COMMENT: Record<string, string> = {
   positive_high: "기분 좋아서 폴짝폴짝",
@@ -56,6 +64,10 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [followupBusy, setFollowupBusy] = useState(false);
   const followupBusyRef = useRef(false);
   const [breathingOpen, setBreathingOpen] = useState(false);
+  const [forest, setForest] = useState<ForestStatus | null>(null);
+  const [forestOpen, setForestOpen] = useState(false);
+  const [treatMsg, setTreatMsg] = useState<string | null>(null);
+  const [forestBusy, setForestBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const t = timeTheme();
 
@@ -63,6 +75,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     api.petHome().then(setHome).catch((e: Error) => setError(e.message));
     api.missionToday().then(setMission).catch(() => {});
     api.retroStatus().then(setRetro).catch(() => {});
+    api.forestStatus().then(setForest).catch(() => {});
   }, []);
 
   useEffect(refresh, [refresh, speech]);
@@ -89,6 +102,36 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     } finally {
       followupBusyRef.current = false;
       setFollowupBusy(false);
+    }
+  };
+
+  const giveTreat = async () => {
+    if (forestBusy) return;
+    setForestBusy(true);
+    try {
+      const res = await api.forestTreat();
+      setTreatMsg(res.reaction);
+      setForest((f) => (f ? { ...f, acorns: res.acorns } : f));
+      setTimeout(() => setTreatMsg(null), 3000);
+    } catch (e) {
+      setTreatMsg(e instanceof Error ? e.message : "도토리가 부족해요");
+      setTimeout(() => setTreatMsg(null), 2500);
+    } finally {
+      setForestBusy(false);
+    }
+  };
+
+  const buyDecor = async (type: string) => {
+    if (forestBusy) return;
+    setForestBusy(true);
+    try {
+      const res = await api.forestDecorate(type);
+      setForest((f) => (f ? { ...f, items: res.items, acorns: res.acorns } : f));
+    } catch (e) {
+      setTreatMsg(e instanceof Error ? e.message : "지금은 놓을 수 없어요");
+      setTimeout(() => setTreatMsg(null), 2500);
+    } finally {
+      setForestBusy(false);
     }
   };
 
@@ -132,7 +175,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const st = home.pet_state;
   return (
     <View style={{ flex: 1 }}>
-      <ForestScene t={t} />
+      <ForestScene t={t} mood={st.quadrant} items={forest?.items ?? []} />
 
       {/* 상단: 인사말 필 (하늘 위 가독성용 반투명) — 채팅 중엔 숨김 */}
       {!chatOpen && (
@@ -163,7 +206,22 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           <Text style={s.icon}>🌱</Text>
           {mission?.status === "pending" && <View style={s.badge} />}
         </Pressable>
+        <Pressable style={s.iconBtn} onPress={() => setForestOpen(true)} hitSlop={6}>
+          <Text style={s.icon}>🌰</Text>
+          {forest && forest.acorns > 0 && (
+            <View style={s.acornCount}>
+              <Text style={s.acornCountText}>{forest.acorns}</Text>
+            </View>
+          )}
+        </Pressable>
       </View>
+      )}
+
+      {/* 간식·장식 반응 토스트 */}
+      {treatMsg && (
+        <View style={s.treatToast} pointerEvents="none">
+          <Text style={s.treatToastText}>{treatMsg}</Text>
+        </View>
       )}
 
       {/* 펫의 집 — 터치하면 설정 (⚙️ 대체) */}
@@ -240,7 +298,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       )}
 
       {/* 펫 — 잔디 위에서 산책 */}
-      <View style={s.petArea} pointerEvents="none">
+      <View style={s.petArea} pointerEvents="box-none">
         <PetAvatar
           species={home.pet_species}
           quadrant={st.quadrant}
@@ -248,6 +306,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           costume={home.pet_costume}
           size={92}
           wander
+          pettable
         />
         <View style={s.nameTag}>
           <Text style={s.petName}>{home.pet_name}</Text>
@@ -286,6 +345,50 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           onDone={refresh}
         />
       )}
+
+      {/* 숲 상점 — 도토리로 간식·장식 */}
+      <Modal visible={forestOpen} transparent animationType="fade" onRequestClose={() => setForestOpen(false)}>
+        <Pressable style={s.modalDim} onPress={() => setForestOpen(false)}>
+          <Pressable style={s.forestCard} onPress={() => {}}>
+            <Text style={s.forestTitle}>🌰 도토리 {forest?.acorns ?? 0}개</Text>
+            <Text style={s.forestSub}>
+              체크인·대화·미션으로 하루 {forest?.daily_cap ?? 5}개까지 모여요
+            </Text>
+
+            <Pressable
+              style={[s.treatBtn, forestBusy && { opacity: 0.5 }]}
+              onPress={giveTreat}
+              disabled={forestBusy}
+            >
+              <Text style={s.treatBtnText}>🍪 {home.pet_name}에게 간식 주기 (🌰1)</Text>
+            </Pressable>
+
+            <Text style={s.decorHeader}>숲 꾸미기</Text>
+            {Object.entries(forest?.catalog ?? {}).map(([type, info]) => {
+              const owned = (forest?.items ?? []).filter((i) => i === type).length;
+              const soldout = owned >= info.max;
+              return (
+                <View key={type} style={s.decorRow}>
+                  <Text style={s.decorName}>
+                    {DECOR_META[type]?.emoji ?? "🎍"} {DECOR_META[type]?.name ?? type}
+                    <Text style={s.decorOwned}>  {owned}/{info.max}</Text>
+                  </Text>
+                  <Pressable
+                    style={[s.decorBuy, (soldout || forestBusy) && { opacity: 0.4 }]}
+                    onPress={() => buyDecor(type)}
+                    disabled={soldout || forestBusy}
+                  >
+                    <Text style={s.decorBuyText}>{soldout ? "완성" : `🌰${info.cost}`}</Text>
+                  </Pressable>
+                </View>
+              );
+            })}
+            <Pressable onPress={() => setForestOpen(false)} hitSlop={8}>
+              <Text style={s.forestClose}>닫기</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* 함께 숨쉬기 (A2) */}
       {breathingOpen && (
@@ -488,6 +591,78 @@ const s = StyleSheet.create({
     alignItems: "center",
   },
   breathBtnText: { fontSize: 14, fontWeight: "700", color: "#3A5A7A" },
+  acornCount: {
+    position: "absolute",
+    top: -3,
+    right: -3,
+    backgroundColor: "#C9822F",
+    borderRadius: 9,
+    minWidth: 17,
+    height: 17,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+  },
+  acornCountText: { color: "#fff", fontSize: 10, fontWeight: "800" },
+  treatToast: {
+    position: "absolute",
+    top: "34%",
+    left: 40,
+    right: 40,
+    alignItems: "center",
+    zIndex: 5,
+  },
+  treatToastText: {
+    backgroundColor: "#ffffffee",
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    fontSize: 14,
+    color: colors.text,
+    overflow: "hidden",
+    fontWeight: "600",
+  },
+  forestCard: {
+    width: "100%",
+    backgroundColor: colors.bg,
+    borderRadius: radius.card,
+    padding: 20,
+    gap: 8,
+    ...shadow,
+  },
+  forestTitle: { fontSize: 17, fontWeight: "800", color: colors.text },
+  forestSub: { fontSize: 12, color: colors.subtext, marginBottom: 4 },
+  treatBtn: {
+    backgroundColor: "#F7E7C8",
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: "center",
+    marginBottom: 4,
+  },
+  treatBtnText: { fontSize: 14.5, fontWeight: "700", color: "#7A5A2A" },
+  decorHeader: { fontSize: 13, fontWeight: "700", color: colors.subtext, marginTop: 6 },
+  decorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 4,
+  },
+  decorName: { fontSize: 14.5, color: colors.text },
+  decorOwned: { fontSize: 11.5, color: colors.subtext },
+  decorBuy: {
+    backgroundColor: colors.primary,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  decorBuyText: { color: colors.primaryText, fontWeight: "700", fontSize: 13 },
+  forestClose: {
+    textAlign: "center",
+    color: colors.subtext,
+    fontSize: 13.5,
+    paddingTop: 8,
+    textDecorationLine: "underline",
+  },
   petArea: {
     position: "absolute",
     bottom: "17%",

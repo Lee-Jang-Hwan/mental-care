@@ -8,6 +8,7 @@ import sqlite3
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from app import acorns
 from app.auth.deps import get_current_user, get_db
 from app.emotions import EMOTIONS
 from app.missions import (COSTUME_UNLOCKS, celebration_for, newly_unlocked,
@@ -136,6 +137,7 @@ def complete_mission(
         " completed_at = datetime('now', 'localtime') WHERE id = ?",
         (row["id"],),
     )
+    acorns.award(db, user["id"], "mission")  # 돌봄 도토리 +1 (일 상한 내)
     db.commit()
     refreshed = db.execute("SELECT * FROM missions WHERE id = ?", (row["id"],)).fetchone()
     res = _row_to_response(refreshed, celebration_for(row["mission_key"]))

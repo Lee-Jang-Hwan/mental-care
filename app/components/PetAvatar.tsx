@@ -7,7 +7,7 @@
  * 홈이 '펫이 사는 공간'이 되게 하는 핵심.
  */
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { QUADRANT_BEHAVIOR } from "../lib/pets";
 import PetSprite from "./PetSprite";
 
@@ -18,7 +18,14 @@ interface Props {
   size?: number;      // 펫 렌더 폭(px)
   costume?: string;   // 코스튬 (SVG 레이어)
   wander?: boolean;   // 공간 안 자유 산책
+  pettable?: boolean; // 쓰다듬기 가능 (탭 → 하트+반응)
 }
+
+// 쓰다듬기 반응 — 사분면 무관 애정 표현 (가라앉은 날엔 잔잔하게)
+const PAT_REACTIONS: Record<string, string[]> = {
+  default: ["헤헤, 간지러워~", "부비부비", "기분 좋다!", "히히 또 만져줘", "고마워, 힘난다!"],
+  negative_low: ["...고마워", "네 손, 따뜻하다", "조금 힘이 나는 것 같아", "곁에 있어줘서 좋아"],
+};
 
 // 사분면별 산책 성격: 이동 범위(px)·속도·혼잣말
 const WANDER_PROFILE: Record<
@@ -56,6 +63,7 @@ export default function PetAvatar({
   size = 96,
   costume = "none",
   wander = false,
+  pettable = false,
 }: Props) {
   const behavior = QUADRANT_BEHAVIOR[quadrant] ?? QUADRANT_BEHAVIOR.neutral;
   const translateY = useRef(new Animated.Value(0)).current;
@@ -65,6 +73,28 @@ export default function PetAvatar({
   const wanderPos = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const facing = useRef(new Animated.Value(1)).current; // 이동 방향으로 몸 뒤집기
   const [murmur, setMurmur] = useState<string | null>(null);
+  const popScale = useRef(new Animated.Value(1)).current;   // 쓰다듬기 폴짝
+  const heart = useRef(new Animated.Value(0)).current;      // 하트 떠오름
+  const [heartVisible, setHeartVisible] = useState(false);
+  const murmurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const onPat = () => {
+    if (!pettable) return;
+    // 하트 + 폴짝
+    setHeartVisible(true);
+    heart.setValue(0);
+    Animated.timing(heart, { toValue: 1, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: true })
+      .start(() => setHeartVisible(false));
+    Animated.sequence([
+      Animated.timing(popScale, { toValue: 1.12, duration: 110, useNativeDriver: true }),
+      Animated.timing(popScale, { toValue: 1, duration: 160, easing: Easing.bounce, useNativeDriver: true }),
+    ]).start();
+    // 반응 한마디
+    const bank = PAT_REACTIONS[quadrant] ?? PAT_REACTIONS.default;
+    setMurmur(bank[Math.floor(Math.random() * bank.length)]);
+    if (murmurTimer.current) clearTimeout(murmurTimer.current);
+    murmurTimer.current = setTimeout(() => setMurmur(null), 2600);
+  };
 
   // ── 상태별 제자리 행동 (기존) ──────────────────────────
   useEffect(() => {
@@ -202,24 +232,44 @@ export default function PetAvatar({
           <Text style={s.murmurText}>{murmur}</Text>
         </View>
       )}
-      <View style={s.wrap}>
-        <Animated.View
-          style={{
-            transform: [
-              { translateY },
-              { translateX },
-              { rotate: spin },
-              { scale },
-              { scaleX: facing },
-            ],
-          }}
+      {heartVisible && (
+        <Animated.Text
+          style={[
+            s.heart,
+            {
+              opacity: heart.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }),
+              transform: [
+                { translateY: heart.interpolate({ inputRange: [0, 1], outputRange: [0, -34] }) },
+                { scale: heart.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.6, 1.15, 1] }) },
+              ],
+            },
+          ]}
         >
-          <PetSprite species={species} quadrant={quadrant} costume={costume} size={size} />
+          💛
+        </Animated.Text>
+      )}
+      <Pressable onPress={onPat} disabled={!pettable} hitSlop={8}>
+        <Animated.View style={{ transform: [{ scale: popScale }] }}>
+          <View style={s.wrap}>
+            <Animated.View
+              style={{
+                transform: [
+                  { translateY },
+                  { translateX },
+                  { rotate: spin },
+                  { scale },
+                  { scaleX: facing },
+                ],
+              }}
+            >
+              <PetSprite species={species} quadrant={quadrant} costume={costume} size={size} />
+            </Animated.View>
+            {/* 바닥 그림자 — 잔디 위에 서 있는 느낌 */}
+            <View style={[s.shadow, { width: size * 0.72 }]} />
+            <Text style={[s.accessory, { fontSize: size * 0.24 }]}>{behavior.accessory}</Text>
+          </View>
         </Animated.View>
-        {/* 바닥 그림자 — 잔디 위에 서 있는 느낌 */}
-        <View style={[s.shadow, { width: size * 0.72 }]} />
-        <Text style={[s.accessory, { fontSize: size * 0.24 }]}>{behavior.accessory}</Text>
-      </View>
+      </Pressable>
     </Animated.View>
   );
 }
@@ -248,4 +298,11 @@ const s = StyleSheet.create({
     elevation: 2,
   },
   murmurText: { fontSize: 12, color: "#6b6259" },
+  heart: {
+    position: "absolute",
+    top: -14,
+    alignSelf: "center",
+    fontSize: 20,
+    zIndex: 3,
+  },
 });

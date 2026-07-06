@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.auth.deps import get_current_user, get_db
+from app import acorns
 from app.api.chat import _chat_turns
 from app.care import followup_for
 from app.context import persona as persona_mod
@@ -130,6 +131,9 @@ async def create_checkin(
         "INSERT INTO messages (user_id, role, content_enc, route) VALUES (?, 'pet', ?, ?)",
         (user["id"], vault.encrypt(pet_reply), decision),
     )
+
+    # 돌봄 도토리 +1 (일 상한 내)
+    acorns.award(db, user["id"], "checkin")
 
     # ④ 맥락 갱신 — 말투 학습(스타일만) + 요약 + 교정수위 (①에서 로드한 context 재사용)
     profile = context["profile"]
@@ -252,6 +256,15 @@ async def checkin_followup(
         context = ctx.load_context(db, user["id"])
         profile = persona_mod.update_profile(context["profile"], body.text)
         ctx.save_context(db, user["id"], profile, context["summary"], context["count"])
+
+    # 돌봄 도토리 +1 — 체크인당 첫 후속 답변만 (일 상한 내)
+    reason = f"followup:{body.checkin_id}"
+    already = db.execute(
+        "SELECT 1 FROM acorn_log WHERE user_id = ? AND reason = ?",
+        (user["id"], reason),
+    ).fetchone()
+    if not already and not signal.is_crisis:
+        acorns.award(db, user["id"], reason)
     db.commit()
 
     return {"reply": reply, "route": decision, "safety": safety_payload}

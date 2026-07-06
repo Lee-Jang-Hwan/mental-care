@@ -148,6 +148,15 @@ export interface SafetyPayload {
   primary_hotline?: Hotline;
 }
 
+export interface ForestStatus {
+  acorns: number;
+  earned_today: number;
+  daily_cap: number;
+  items: string[];
+  catalog: Record<string, { cost: number; max: number }>;
+  treat_cost: number;
+}
+
 export interface CheckinResponse {
   checkin_id: number;
   route: "normal" | "correction" | "crisis_l2" | "crisis_l3";
@@ -250,6 +259,11 @@ export const api = {
   }) => request<CheckinResponse>("POST", "/checkin", body, 90000),
 
   chat: (text: string) => request<ChatResponse>("POST", "/chat", { text }, 90000),
+  forestStatus: () => request<ForestStatus>("GET", "/forest"),
+  forestTreat: () =>
+    request<{ reaction: string; acorns: number }>("POST", "/forest/treat"),
+  forestDecorate: (type: string) =>
+    request<{ items: string[]; acorns: number }>("POST", "/forest/decorate", { type }),
   checkinFollowup: (checkin_id: number, text: string) =>
     request<{ reply: string; route: string; safety: SafetyPayload | null }>(
       "POST",
