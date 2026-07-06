@@ -88,7 +88,10 @@ export default function App() {
       {screen === "home" && (
         <HomeScreen
           speech={speech}
-          onCheckin={() => setScreen("checkin")}
+          onCheckin={() => {
+            setSpeech(null); // 이전 체크인의 말풍선 세션 종료 (스레드는 로컬이라 되살릴 수 없음)
+            setScreen("checkin");
+          }}
           onTrend={() => setScreen("trend")}
           onLogout={handleLogout}
           onPetName={(name) => {
