@@ -427,7 +427,13 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
 
       {/* 대화 오버레이 — 숲과 펫이 뒤로 비침 */}
       {chatOpen && (
-        <ChatOverlay petName={home.pet_name} onClose={() => setChatOpen(false)} />
+        <ChatOverlay
+          petName={home.pet_name}
+          onClose={() => {
+            setChatOpen(false);
+            refresh(); // 대화에서 생긴 변화(배움·도토리)를 홈에 반영
+          }}
+        />
       )}
 
       {/* 주간 회고 오버레이 */}
