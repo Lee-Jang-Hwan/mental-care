@@ -49,14 +49,6 @@ const DECOR_META: Record<string, { emoji: string; name: string }> = {
   pond: { emoji: "🪷", name: "연못" },
 };
 
-const STATE_COMMENT: Record<string, string> = {
-  positive_high: "기분 좋아서 폴짝폴짝",
-  positive_low: "숲에서 편안하게 쉬는 중",
-  negative_high: "안절부절… 그래도 곁을 지키는 중",
-  negative_low: "당신 곁에 폭 붙어 있어요",
-  neutral: "무던하게 숲을 거니는 중",
-};
-
 export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, speech }: Props) {
   const [home, setHome] = useState<PetHome | null>(null);
   const [mission, setMission] = useState<Mission | null>(null);
@@ -409,10 +401,6 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           alertVisible={!!petAlert}
           onAlertPress={openPetAlert}
         />
-        <View style={s.nameTag}>
-          <Text style={s.petName}>{home.pet_name}</Text>
-          <Text style={s.stateComment}>{STATE_COMMENT[st.quadrant]}</Text>
-        </View>
       </View>
 
 
