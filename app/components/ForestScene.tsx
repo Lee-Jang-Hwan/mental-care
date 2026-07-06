@@ -36,65 +36,13 @@ const SEASON_TREE: Partial<Record<Season, string>> = {
 };
 
 // 장식 슬롯 — 같은 타입 n번째가 놓일 위치 (잔디 위, 펫 동선 피해서)
-// 오브젝트(텃밭 좌하단·모닥불 중앙하단·게시판 좌측·우체통 우측)를 피해 배치
-const DECOR_SLOTS: Record<string, { x: number; y: number }[]> = {
-  flower: [
-    { x: 30, y: 88 }, { x: 76, y: 85 }, { x: 42, y: 95 }, { x: 24, y: 79 },
-  ],
-  mushroom: [{ x: 35, y: 91 }, { x: 70, y: 95 }, { x: 80, y: 90 }],
-  lantern: [{ x: 22, y: 74 }, { x: 78, y: 76 }],
-  pond: [{ x: 63, y: 90 }],
-};
-
-function Decor({ type, x, y, night }: { type: string; x: number; y: number; night: boolean }) {
-  switch (type) {
-    case "flower":
-      return (
-        <G>
-          <Path d={`M${x},${y} Q${x + 0.3},${y - 2.4} ${x + 0.8},${y - 3}`} stroke="#5E8C4A" strokeWidth={0.5} fill="none" />
-          <Circle cx={x + 0.9} cy={y - 3.4} r={1.15} fill="#F2A9B8" />
-          <Circle cx={x + 0.9} cy={y - 3.4} r={0.45} fill="#F5D76E" />
-        </G>
-      );
-    case "mushroom":
-      return (
-        <G>
-          <Rect x={x - 0.7} y={y - 1.8} width={1.4} height={1.9} rx={0.5} fill="#F3E4C8" />
-          <Path d={`M${x - 2},${y - 1.6} Q${x},${y - 4.6} ${x + 2},${y - 1.6} Z`} fill="#D96A5B" />
-          <Circle cx={x - 0.7} cy={y - 2.6} r={0.32} fill="#ffffff" opacity={0.9} />
-          <Circle cx={x + 0.8} cy={y - 3} r={0.26} fill="#ffffff" opacity={0.9} />
-        </G>
-      );
-    case "lantern":
-      return (
-        <G>
-          <Rect x={x - 0.25} y={y - 7} width={0.5} height={7} fill="#8A6A4E" />
-          <Rect x={x - 1.5} y={y - 9.6} width={3} height={3.2} rx={0.8} fill={night ? "#FFD98A" : "#F3E4C8"} stroke="#8A6A4E" strokeWidth={0.4} opacity={0.95} />
-          {night && <Circle cx={x} cy={y - 8} r={3.4} fill="#FFD98A" opacity={0.18} />}
-        </G>
-      );
-    case "pond":
-      return (
-        <G>
-          <Ellipse cx={x} cy={y} rx={8} ry={2.6} fill="#9DC6DE" opacity={0.9} />
-          <Ellipse cx={x} cy={y} rx={8} ry={2.6} fill="none" stroke="#7FA8C4" strokeWidth={0.4} />
-          <Ellipse cx={x - 2.5} cy={y - 0.5} rx={2.2} ry={0.6} fill="#ffffff" opacity={0.5} />
-          <Circle cx={x + 4.4} cy={y - 1.2} r={0.9} fill="#F2A9B8" opacity={0.9} />
-        </G>
-      );
-    default:
-      return null;
-  }
-}
 
 export default function ForestScene({
   t,
   mood = "neutral",
-  items = [],
 }: {
   t: ReturnType<typeof timeTheme>;
   mood?: string;
-  items?: string[];
 }) {
   const season = currentSeason();
   const treeColor = SEASON_TREE[season] ?? t.treeNear;
@@ -102,17 +50,6 @@ export default function ForestScene({
   const tense = mood === "negative_high";
   const bright = mood === "positive_high";
   const calm = mood === "positive_low";
-
-  // 타입별로 몇 번째인지 세어 슬롯 배정
-  const counts: Record<string, number> = {};
-  const placed = items
-    .map((type) => {
-      const idx = counts[type] ?? 0;
-      counts[type] = idx + 1;
-      const slot = DECOR_SLOTS[type]?.[idx];
-      return slot ? { type, ...slot } : null;
-    })
-    .filter(Boolean) as { type: string; x: number; y: number }[];
 
   return (
     <Svg
@@ -245,10 +182,6 @@ export default function ForestScene({
         </G>
       )}
 
-      {/* 도토리로 산 장식들 */}
-      {placed.map((d, i) => (
-        <Decor key={`${d.type}-${i}`} type={d.type} x={d.x} y={d.y} night={t.night} />
-      ))}
     </Svg>
   );
 }

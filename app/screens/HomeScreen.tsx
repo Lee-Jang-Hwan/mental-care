@@ -23,6 +23,7 @@ import RetroOverlay from "../components/RetroOverlay";
 import ForestScene from "../components/ForestScene";
 import PetAvatar from "../components/PetAvatar";
 import PetHouse from "../components/PetHouse";
+import DecorField from "../components/ForestDecor";
 import RainLayer from "../components/RainLayer";
 import SparkleLayer from "../components/SparkleLayer";
 import SafetyCard from "../components/SafetyCard";
@@ -73,6 +74,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [forest, setForest] = useState<ForestStatus | null>(null);
   const [forestOpen, setForestOpen] = useState(false);
   const [treatMsg, setTreatMsg] = useState<string | null>(null);
+  const [shopMsg, setShopMsg] = useState<string | null>(null);
   const [forestBusy, setForestBusy] = useState(false);
   const [wellbeing, setWellbeing] = useState<WellbeingStatus | null>(null);
   const [taleStatus, setTaleStatus] = useState<TaleStatus | null>(null);
@@ -157,12 +159,13 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     setForestBusy(true);
     try {
       const res = await api.forestTreat();
-      setTreatMsg(res.reaction);
       setForest((f) => (f ? { ...f, acorns: res.acorns } : f));
-      setTimeout(() => setTreatMsg(null), 3000);
+      setForestOpen(false); // 상점 닫고 — 펫이 직접 반응하는 걸 보여준다
+      setTreatMsg(res.reaction);
+      setTimeout(() => setTreatMsg(null), 3500);
     } catch (e) {
-      setTreatMsg(e instanceof Error ? e.message : "도토리가 부족해요");
-      setTimeout(() => setTreatMsg(null), 2500);
+      setShopMsg(e instanceof Error ? e.message : "도토리가 부족해요");
+      setTimeout(() => setShopMsg(null), 2500);
     } finally {
       setForestBusy(false);
     }
@@ -175,8 +178,8 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       const res = await api.forestDecorate(type);
       setForest((f) => (f ? { ...f, items: res.items, acorns: res.acorns } : f));
     } catch (e) {
-      setTreatMsg(e instanceof Error ? e.message : "지금은 놓을 수 없어요");
-      setTimeout(() => setTreatMsg(null), 2500);
+      setShopMsg(e instanceof Error ? e.message : "지금은 놓을 수 없어요");
+      setTimeout(() => setShopMsg(null), 2500);
     } finally {
       setForestBusy(false);
     }
@@ -222,7 +225,8 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const st = home.pet_state;
   return (
     <View style={{ flex: 1 }}>
-      <ForestScene t={t} mood={st.quadrant} items={forest?.items ?? []} />
+      <ForestScene t={t} mood={st.quadrant} />
+      <DecorField items={forest?.items ?? []} night={t.night} />
       {st.quadrant === "negative_low" && <RainLayer />}
       {st.quadrant === "positive_high" && <SparkleLayer />}
 
@@ -313,13 +317,6 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
         </>
       )}
 
-      {/* 간식·장식 반응 토스트 */}
-      {treatMsg && (
-        <View style={s.treatToast} pointerEvents="none">
-          <Text style={s.treatToastText}>{treatMsg}</Text>
-        </View>
-      )}
-
       {/* 펫의 집 — 터치하면 설정 (⚙️ 대체) */}
       {!chatOpen && !settingsOpen && (
         <View style={s.houseWrap}>
@@ -407,7 +404,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           pettable
           stage={home.growth?.stage ?? 3}
           extraMurmurs={home.murmurs ?? []}
-          announcement={learningMsg}
+          announcement={learningMsg ?? treatMsg}
         />
         <View style={s.nameTag}>
           <Text style={s.petName}>{home.pet_name}</Text>
@@ -478,6 +475,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
                 </View>
               );
             })}
+            {shopMsg && <Text style={s.shopMsg}>{shopMsg}</Text>}
             <Pressable onPress={() => setForestOpen(false)} hitSlop={8}>
               <Text style={s.forestClose}>닫기</Text>
             </Pressable>
@@ -855,6 +853,13 @@ const s = StyleSheet.create({
     marginTop: 10,
   },
   growthBtnText: { color: colors.primaryText, fontWeight: "700", fontSize: 15 },
+  shopMsg: {
+    textAlign: "center",
+    color: "#C9822F",
+    fontSize: 13,
+    fontWeight: "700",
+    paddingTop: 4,
+  },
   forestClose: {
     textAlign: "center",
     color: colors.subtext,
