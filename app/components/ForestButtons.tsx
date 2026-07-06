@@ -26,15 +26,21 @@ export function AcornButton({ count, onPress }: { count: number; onPress: () => 
   return (
     <Pressable onPress={onPress} hitSlop={12}>
       <Animated.View style={{ transform: [{ rotate: rot }], alignItems: "center" }}>
-        <Svg width={46} height={62} viewBox="0 0 46 62">
-          {/* 줄기에서 내려온 실 */}
-          <Line x1={23} y1={0} x2={23} y2={16} stroke="#6B5138" strokeWidth={1.6} />
-          {/* 도토리 모자 */}
-          <Path d="M10,24 Q23,12 36,24 L34,28 L12,28 Z" fill="#8A6A4E" />
-          <Circle cx={23} cy={15} r={2.4} fill="#6B5138" />
-          {/* 도토리 몸통 */}
-          <Path d="M12,27 Q12,48 23,52 Q34,48 34,27 Z" fill="#C9822F" />
-          <Path d="M17,30 Q17,44 22,48" stroke="#E0A860" strokeWidth={2} fill="none" opacity={0.7} />
+        <Svg width={62} height={64} viewBox="0 0 62 64">
+          {/* 가지에서 내려온 줄기들 */}
+          <Line x1={31} y1={0} x2={26} y2={14} stroke="#6B5138" strokeWidth={1.6} />
+          <Line x1={31} y1={0} x2={40} y2={12} stroke="#6B5138" strokeWidth={1.4} />
+          <Line x1={31} y1={0} x2={14} y2={18} stroke="#6B5138" strokeWidth={1.2} />
+          {/* 큰 도토리 (가운데) */}
+          <Path d="M17,20 Q26,11 35,20 L34,23 L18,23 Z" fill="#8A6A4E" />
+          <Path d="M18,22 Q18,40 26,44 Q34,40 34,22 Z" fill="#C9822F" />
+          <Path d="M22,25 Q22,36 25,40" stroke="#E0A860" strokeWidth={1.8} fill="none" opacity={0.7} />
+          {/* 작은 도토리 (오른쪽) */}
+          <Path d="M34,16 Q40,10 46,16 L45.5,18.5 L34.5,18.5 Z" fill="#8A6A4E" />
+          <Path d="M35,18 Q35,30 40,33 Q45,30 45,18 Z" fill="#D0913F" />
+          {/* 작은 도토리 (왼쪽) */}
+          <Path d="M8,22 Q14,17 20,22 L19.5,24 L8.5,24 Z" fill="#8A6A4E" />
+          <Path d="M9,23.5 Q9,33 14,36 Q19,33 19,23.5 Z" fill="#C9822F" opacity={0.95} />
         </Svg>
         {count > 0 && (
           <View style={s.acornBadge}>
@@ -137,32 +143,65 @@ export function Campfire({ lit, onPress }: { lit: boolean; onPress: () => void }
   );
 }
 
-// ── 우체통 (오늘의 동화) — 준비되면 빨간 깃발이 올라간다 ──
-export function Mailbox({ flagUp, onPress }: { flagUp: boolean; onPress: () => void }) {
+// ── 능선의 나무 벤치 (오늘의 동화) — 이야기가 준비되면 책이 놓이고 은은히 빛난다 ──
+export function StoryBench({ ready, onPress }: { ready: boolean; onPress: () => void }) {
+  const glow = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!ready) return;
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glow, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(glow, { toValue: 0, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, [ready, glow]);
+
   return (
-    <Pressable onPress={onPress} hitSlop={10} style={{ alignItems: "center" }}>
-      <Svg width={46} height={63} viewBox="0 0 54 74">
-        <Ellipse cx={27} cy={71} rx={16} ry={2.6} fill="#00000018" />
-        <Rect x={24} y={38} width={6} height={33} rx={2.5} fill="#8A6A4E" />
-        <Path d="M8,22 Q8,10 20,10 L34,10 Q46,10 46,22 L46,38 L8,38 Z" fill="#D96A5B" />
-        <Path d="M8,22 Q8,10 20,10 L26,10 L26,38 L8,38 Z" fill="#C55A4C" />
-        <Rect x={16} y={17} width={22} height={4.5} rx={2.2} fill="#7A3830" />
-        <Rect x={8} y={36} width={38} height={2.4} fill="#A84A3E" />
-        {flagUp ? (
-          <G>
-            <Rect x={45} y={6} width={2.6} height={20} rx={1.3} fill="#8A6A4E" />
-            <Path d="M47.5,6 L54,10 L47.5,14 Z" fill="#F5C93E" />
-          </G>
-        ) : (
-          <Rect x={44} y={26} width={10} height={2.6} rx={1.3} fill="#8A6A4E" transform="rotate(20 49 27)" />
-        )}
-      </Svg>
+    <Pressable onPress={onPress} hitSlop={12} style={{ alignItems: "center" }}>
+      <Animated.View
+        style={
+          ready && {
+            opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }),
+            transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }],
+          }
+        }
+      >
+        <Svg width={74} height={40} viewBox="0 0 74 40">
+          <Ellipse cx={37} cy={37} rx={26} ry={2.6} fill="#00000015" />
+          {/* 등받이 */}
+          <Rect x={10} y={6} width={54} height={4.5} rx={2.2} fill="#B08D60" />
+          <Rect x={10} y={13} width={54} height={4.5} rx={2.2} fill="#B08D60" />
+          {/* 앉는 판 */}
+          <Rect x={8} y={21} width={58} height={5.5} rx={2.6} fill="#C9A47E" stroke="#8A6A4E" strokeWidth={1} />
+          {/* 다리 */}
+          <Rect x={13} y={26} width={4} height={10} rx={1.8} fill="#8A6A4E" />
+          <Rect x={57} y={26} width={4} height={10} rx={1.8} fill="#8A6A4E" />
+          {/* 준비되면 — 펼쳐진 책 */}
+          {ready && (
+            <G>
+              <Path d="M28,20 Q33,17 37,19 Q41,17 46,20 L46,15 Q41,12 37,14 Q33,12 28,15 Z" fill="#FFFDF6" stroke="#D9C9A8" strokeWidth={0.8} />
+              <Line x1={37} y1={14} x2={37} y2={19} stroke="#D9C9A8" strokeWidth={0.7} />
+              <Path d="M31,10 l0.8,1.8 1.8,0.8 -1.8,0.8 -0.8,1.8 -0.8,-1.8 -1.8,-0.8 1.8,-0.8 Z" fill="#F5D76E" />
+            </G>
+          )}
+        </Svg>
+      </Animated.View>
     </Pressable>
   );
 }
 
 // ── 텃밭 (미션) — 대기 미션이 있으면 새싹이 반짝인다 ──
-export function SproutPatch({ pending, onPress }: { pending: boolean; onPress: () => void }) {
+export function SproutPatch({
+  pending,
+  bloomed = false,
+  onPress,
+}: {
+  pending: boolean;
+  bloomed?: boolean;
+  onPress: () => void;
+}) {
   const pulse = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!pending) return;
@@ -197,41 +236,66 @@ export function SproutPatch({ pending, onPress }: { pending: boolean; onPress: (
           {pending && (
             <Path d="M42,10 l1,2.2 2.2,1 -2.2,1 -1,2.2 -1,-2.2 -2.2,-1 2.2,-1 Z" fill="#F5D76E" />
           )}
+          {/* 미션 완료 — 꽃이 핀다 */}
+          {bloomed && (
+            <G>
+              <Circle cx={15} cy={22} r={2.6} fill="#F2A9B8" />
+              <Circle cx={15} cy={22} r={1} fill="#F5D76E" />
+              <Circle cx={35} cy={17} r={3} fill="#F5D76E" />
+              <Circle cx={35} cy={17} r={1.1} fill="#E8913F" />
+              <Circle cx={55} cy={22} r={2.6} fill="#B9DCF2" />
+              <Circle cx={55} cy={22} r={1} fill="#F5D76E" />
+            </G>
+          )}
         </Svg>
       </Animated.View>
     </Pressable>
   );
 }
 
-// ── 그네 (대화) — 나무에 매달린 그네, 살랑살랑 ──
-export function SwingButton({ onPress }: { onPress: () => void }) {
-  const sway = useRef(new Animated.Value(0)).current;
+// ── 새 둥지 (대화) — 수관 위 둥지, 아기새가 콩콩 뛰며 재잘거린다 ──
+export function BirdNest({ onPress }: { onPress: () => void }) {
+  const hop = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const anim = Animated.loop(
       Animated.sequence([
-        Animated.timing(sway, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(sway, { toValue: -1, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(hop, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(hop, { toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+        Animated.delay(300),
+        Animated.timing(hop, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(hop, { toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+        Animated.delay(2600),
       ]),
     );
     anim.start();
     return () => anim.stop();
-  }, [sway]);
-  const rot = sway.interpolate({ inputRange: [-1, 1], outputRange: ["-5deg", "5deg"] });
+  }, [hop]);
 
   return (
     <Pressable onPress={onPress} hitSlop={12} style={{ alignItems: "center" }}>
-      <Animated.View style={{ transform: [{ rotate: rot }] }}>
-        <Svg width={54} height={74} viewBox="0 0 54 74">
-          {/* 밧줄 — 화면 밖(나무 수관 속)에서 내려온다 */}
-          <Line x1={15} y1={0} x2={17} y2={56} stroke="#B39A6E" strokeWidth={2.2} />
-          <Line x1={41} y1={0} x2={39} y2={56} stroke="#B39A6E" strokeWidth={2.2} />
-          {/* 앉는 판 */}
-          <Rect x={10} y={55} width={36} height={6.5} rx={3} fill="#C9A47E" stroke="#8A6A4E" strokeWidth={1.4} />
-          {/* 매듭 */}
-          <Circle cx={17} cy={57} r={2} fill="#8A6A4E" />
-          <Circle cx={39} cy={57} r={2} fill="#8A6A4E" />
+      <View>
+        {/* 아기새 — 콩콩 */}
+        <Animated.View
+          style={{
+            alignItems: "center",
+            transform: [{ translateY: hop.interpolate({ inputRange: [0, 1], outputRange: [0, -5] }) }],
+          }}
+        >
+          <Svg width={30} height={26} viewBox="0 0 30 26">
+            <Ellipse cx={15} cy={16} rx={9} ry={8} fill="#F5D76E" />
+            <Circle cx={15} cy={8} r={6} fill="#F5D76E" />
+            <Circle cx={17.5} cy={7} r={1.1} fill="#4A3A2A" />
+            <Path d="M21,8 L25.5,9.5 L21,11 Z" fill="#E8913F" />
+            <Path d="M8,15 Q4,17 7,20 Q10,19 10,16 Z" fill="#E8C04F" />
+          </Svg>
+        </Animated.View>
+        {/* 둥지 */}
+        <Svg width={52} height={22} viewBox="0 0 52 22" style={{ marginTop: -7 }}>
+          <Ellipse cx={26} cy={10} rx={22} ry={8} fill="#8A6A4E" />
+          <Ellipse cx={26} cy={8} rx={17} ry={5} fill="#5C4632" />
+          <Path d="M6,8 Q14,3 24,6 M46,9 Q38,3 30,6 M8,14 Q18,18 30,15" stroke="#A98B62" strokeWidth={1.4} fill="none" opacity={0.8} />
         </Svg>
-      </Animated.View>
+      </View>
     </Pressable>
   );
 }

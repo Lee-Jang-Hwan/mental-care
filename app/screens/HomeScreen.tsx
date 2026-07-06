@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import BreathingOverlay from "../components/BreathingOverlay";
 import CelestialButton from "../components/CelestialButton";
-import { AcornButton, Campfire, Mailbox, NoticeBoard, SproutPatch, SwingButton } from "../components/ForestButtons";
+import { AcornButton, BirdNest, Campfire, NoticeBoard, SproutPatch, StoryBench } from "../components/ForestButtons";
 import TaleOverlay from "../components/TaleOverlay";
 import WellbeingOverlay from "../components/WellbeingOverlay";
 import ChatOverlay from "../components/ChatOverlay";
@@ -295,18 +295,19 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       {/* 그네 → 대화 / 텃밭 → 미션 / 우체통 → 오늘의 동화 */}
       {!chatOpen && (
         <>
-          <View style={s.swingWrap}>
-            <SwingButton onPress={() => setChatOpen(true)} />
+          <View style={s.nestWrap}>
+            <BirdNest onPress={() => setChatOpen(true)} />
           </View>
           <View style={s.patchWrap}>
             <SproutPatch
               pending={mission?.status === "pending" || !mission}
+              bloomed={mission?.status === "done"}
               onPress={() => setMissionOpen(true)}
             />
           </View>
-          <View style={s.mailboxWrap}>
-            <Mailbox
-              flagUp={taleStatus?.reason === "ready"}
+          <View style={s.benchWrap}>
+            <StoryBench
+              ready={taleStatus?.reason === "ready"}
               onPress={() => setTaleOpen(true)}
             />
           </View>
@@ -747,12 +748,12 @@ const s = StyleSheet.create({
   },
   acornCountText: { color: "#fff", fontSize: 10, fontWeight: "800" },
   celestialWrap: { position: "absolute", top: "5%", left: 14, zIndex: 3 },
-  swingWrap: { position: "absolute", top: "35%", left: "3%", zIndex: 3 },      // 왼쪽 나무 수관에서 밧줄이 내려옴
-  patchWrap: { position: "absolute", bottom: "5%", left: "4%", zIndex: 3 },    // 왼쪽 아래 구석
-  mailboxWrap: { position: "absolute", bottom: "15%", right: 16, zIndex: 3 },  // 집 앞, 오른쪽 끝
+  nestWrap: { position: "absolute", top: "22%", left: "6%", zIndex: 3 },      // 왼쪽 나무 수관 위 둥지
+  patchWrap: { position: "absolute", bottom: "11%", left: "5%", zIndex: 3 },   // 왼쪽 아래 (한 뼘 위로)
+  benchWrap: { position: "absolute", top: "53%", left: 0, right: 0, alignItems: "center", zIndex: 3 }, // 가운데 능선
   acornWrap: { position: "absolute", top: "26%", right: "4%", zIndex: 3 },     // 오른쪽 나무 수관
-  boardWrap: { position: "absolute", left: 6, bottom: "27%", zIndex: 3 },      // 왼쪽 나무 밑동
-  campfireWrap: { position: "absolute", bottom: "3.5%", left: 0, right: 0, alignItems: "center", zIndex: 3 },
+  boardWrap: { position: "absolute", left: 20, bottom: "27%", zIndex: 3 },     // 왼쪽 나무 밑동 (살짝 오른쪽)
+  campfireWrap: { position: "absolute", bottom: "9%", left: 0, right: 0, alignItems: "center", zIndex: 3 },
   needBubbleWrap: {
     position: "absolute",
     bottom: "44%",
