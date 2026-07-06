@@ -143,8 +143,8 @@ export function Campfire({ lit, onPress }: { lit: boolean; onPress: () => void }
   );
 }
 
-// ── 능선의 나무 벤치 (오늘의 동화) — 이야기가 준비되면 책이 놓이고 은은히 빛난다 ──
-export function StoryBench({ ready, onPress }: { ready: boolean; onPress: () => void }) {
+// ── 작은 책장 (오늘의 동화) — 이야기가 준비되면 책 한 권이 빛나며 튀어나온다 ──
+export function StoryShelf({ ready, onPress }: { ready: boolean; onPress: () => void }) {
   const glow = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!ready) return;
@@ -164,28 +164,33 @@ export function StoryBench({ ready, onPress }: { ready: boolean; onPress: () => 
         style={
           ready && {
             opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }),
-            transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) }],
+            transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }],
           }
         }
       >
-        <Svg width={74} height={40} viewBox="0 0 74 40">
-          <Ellipse cx={37} cy={37} rx={26} ry={2.6} fill="#00000015" />
-          {/* 등받이 */}
-          <Rect x={10} y={6} width={54} height={4.5} rx={2.2} fill="#B08D60" />
-          <Rect x={10} y={13} width={54} height={4.5} rx={2.2} fill="#B08D60" />
-          {/* 앉는 판 */}
-          <Rect x={8} y={21} width={58} height={5.5} rx={2.6} fill="#C9A47E" stroke="#8A6A4E" strokeWidth={1} />
-          {/* 다리 */}
-          <Rect x={13} y={26} width={4} height={10} rx={1.8} fill="#8A6A4E" />
-          <Rect x={57} y={26} width={4} height={10} rx={1.8} fill="#8A6A4E" />
-          {/* 준비되면 — 펼쳐진 책 */}
-          {ready && (
+        <Svg width={58} height={64} viewBox="0 0 58 64">
+          <Ellipse cx={29} cy={61} rx={22} ry={2.6} fill="#00000015" />
+          {/* 책장 몸통 */}
+          <Rect x={7} y={4} width={44} height={56} rx={3.5} fill="#B08D60" stroke="#8A6A4E" strokeWidth={2} />
+          {/* 칸막이 */}
+          <Rect x={10} y={30} width={38} height={3} fill="#8A6A4E" />
+          {/* 위 칸 책들 */}
+          <Rect x={12} y={11} width={6} height={19} rx={1.2} fill="#D96A5B" />
+          <Rect x={19} y={13} width={6} height={17} rx={1.2} fill="#7FA8C4" />
+          <Rect x={26} y={10} width={6} height={20} rx={1.2} fill="#A8C89A" />
+          {/* 준비되면 — 금색 책이 반쯤 튀어나와 빛난다 */}
+          {ready ? (
             <G>
-              <Path d="M28,20 Q33,17 37,19 Q41,17 46,20 L46,15 Q41,12 37,14 Q33,12 28,15 Z" fill="#FFFDF6" stroke="#D9C9A8" strokeWidth={0.8} />
-              <Line x1={37} y1={14} x2={37} y2={19} stroke="#D9C9A8" strokeWidth={0.7} />
-              <Path d="M31,10 l0.8,1.8 1.8,0.8 -1.8,0.8 -0.8,1.8 -0.8,-1.8 -1.8,-0.8 1.8,-0.8 Z" fill="#F5D76E" />
+              <Rect x={34} y={7} width={7} height={23} rx={1.4} fill="#F5C93E" stroke="#E0A860" strokeWidth={0.8} transform="rotate(8 37 18)" />
+              <Path d="M46,4 l1,2.2 2.2,1 -2.2,1 -1,2.2 -1,-2.2 -2.2,-1 2.2,-1 Z" fill="#F5D76E" />
             </G>
+          ) : (
+            <Rect x={34} y={13} width={6} height={17} rx={1.2} fill="#C9A47E" />
           )}
+          {/* 아래 칸 책들 — 눕혀 쌓임 */}
+          <Rect x={12} y={49} width={20} height={5} rx={1.4} fill="#B9DCF2" />
+          <Rect x={14} y={44} width={18} height={5} rx={1.4} fill="#F2A9B8" />
+          <Rect x={36} y={38} width={6} height={16} rx={1.2} fill="#D9C9A8" />
         </Svg>
       </Animated.View>
     </Pressable>
