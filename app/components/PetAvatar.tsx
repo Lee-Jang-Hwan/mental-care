@@ -22,6 +22,8 @@ interface Props {
   stage?: number;     // 성장 단계 0(알)~4(빛나는) — 크기·모습이 변한다
   extraMurmurs?: string[]; // 데이터 기반 개인화 혼잣말 (기본 뱅크와 섞임)
   announcement?: string | null; // 펫의 특별한 한마디 (배움의 순간 등) — 강조 말풍선
+  alertVisible?: boolean;       // ❗ 할 말이 있어요 — 누르기 전엔 소비되지 않는 알림
+  onAlertPress?: () => void;
 }
 
 // 단계별 몸집 배율 (알은 별도 렌더)
@@ -73,6 +75,8 @@ export default function PetAvatar({
   stage = 3,
   extraMurmurs = [],
   announcement = null,
+  alertVisible = false,
+  onAlertPress,
 }: Props) {
   const behavior = QUADRANT_BEHAVIOR[quadrant] ?? QUADRANT_BEHAVIOR.neutral;
   const translateY = useRef(new Animated.Value(0)).current;
@@ -86,6 +90,19 @@ export default function PetAvatar({
   const heart = useRef(new Animated.Value(0)).current;      // 하트 떠오름
   const [heartVisible, setHeartVisible] = useState(false);
   const murmurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const alertBob = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!alertVisible) return;
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(alertBob, { toValue: 1, duration: 500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(alertBob, { toValue: 0, duration: 500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, [alertVisible, alertBob]);
 
   const onPat = () => {
     if (!pettable) return;
@@ -246,6 +263,19 @@ export default function PetAvatar({
         }
       }
     >
+      {alertVisible && !announcement && (
+        <Pressable onPress={onAlertPress} hitSlop={14} style={s.alertWrap}>
+          <Animated.View
+            style={{
+              transform: [{ translateY: alertBob.interpolate({ inputRange: [0, 1], outputRange: [0, -5] }) }],
+            }}
+          >
+            <View style={s.alertBadge}>
+              <Text style={s.alertMark}>!</Text>
+            </View>
+          </Animated.View>
+        </Pressable>
+      )}
       {announcement ? (
         <View style={s.announceBubble}>
           <Text style={s.announceText}>💡 {announcement}</Text>
@@ -397,6 +427,22 @@ const s = StyleSheet.create({
     elevation: 4,
   },
   announceText: { fontSize: 12.5, color: "#5A4A32", fontWeight: "700", lineHeight: 18 },
+  alertWrap: { position: "absolute", top: -34, alignSelf: "center", zIndex: 3 },
+  alertBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: "#F5C93E",
+    borderWidth: 2,
+    borderColor: "#E0A860",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#C9822F",
+    shadowOpacity: 0.35,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  alertMark: { fontSize: 16, fontWeight: "900", color: "#7A5A2A" },
   aura: {
     position: "absolute",
     top: "-8%",

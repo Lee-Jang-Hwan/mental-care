@@ -82,8 +82,8 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [taleOpen, setTaleOpen] = useState(false);
   const [wellbeingOpen, setWellbeingOpen] = useState(false);
   const [growthOpen, setGrowthOpen] = useState(false);
-  const [learningMsg, setLearningMsg] = useState<string | null>(null);
-  const [needMsg, setNeedMsg] = useState<string | null>(null);
+  const [petAlert, setPetAlert] = useState<{ text: string; onSeen?: () => void } | null>(null);
+  const [announceMsg, setAnnounceMsg] = useState<string | null>(null);
   const needShownRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const t = timeTheme();
@@ -104,26 +104,32 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     if (home?.growth?.grew) setGrowthOpen(true);
   }, [home?.growth?.grew]);
 
-  // 배움의 순간 — 펫 위 강조 말풍선 (id 기준: 홈 갱신에도 타이머 유지 → 5초 뒤 확실히 사라짐)
+  // ❗ 알림 큐 — 펫이 할 말이 있으면 느낌표만 띄우고, 누를 때만 공개·소비
   const lastLearningId = useRef<number | null>(null);
   useEffect(() => {
     const nl = home?.new_learning;
-    if (!nl || lastLearningId.current === nl.id) return;
+    if (!nl || lastLearningId.current === nl.id || petAlert) return;
     lastLearningId.current = nl.id;
-    setLearningMsg(`나 방금 '${nl.item}' 배웠다? 헤헤, 너한테 배웠어.`);
-    api.learningSeen(nl.id).catch(() => {});
-    const timer = setTimeout(() => setLearningMsg(null), 5000);
-    return () => clearTimeout(timer);
-  }, [home?.new_learning?.id]);
+    setPetAlert({
+      text: `나 방금 '${nl.item}' 배웠다? 헤헤, 너한테 배웠어.`,
+      onSeen: () => api.learningSeen(nl.id).catch(() => {}),
+    });
+  }, [home?.new_learning?.id, petAlert]);
 
-  // 필요 표출 — 하루 1개, 세션당 1번 잠깐 보여준다 (잔소리 방지)
+  const openPetAlert = () => {
+    if (!petAlert) return;
+    setAnnounceMsg(petAlert.text);
+    petAlert.onSeen?.();
+    setPetAlert(null);
+    setTimeout(() => setAnnounceMsg(null), 6000);
+  };
+
+  // 필요 표출 — 배움이 대기 중이 아닐 때, 세션당 1번 ❗로
   useEffect(() => {
-    if (!home?.need || needShownRef.current) return;
+    if (!home?.need || needShownRef.current || petAlert) return;
     needShownRef.current = true;
-    const t1 = setTimeout(() => setNeedMsg(home.need!.text), 2500);
-    const t2 = setTimeout(() => setNeedMsg(null), 10500);
-    return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, [home?.need]);
+    setPetAlert({ text: home.need.text });
+  }, [home?.need, petAlert]);
 
   const closeGrowth = () => {
     setGrowthOpen(false);
@@ -248,13 +254,6 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       </View>
       )}
 
-
-      {/* 필요 표출 — 펫의 부탁 */}
-      {needMsg && !chatOpen && (
-        <View style={s.needBubbleWrap} pointerEvents="none">
-          <Text style={s.needBubble}>💭 {needMsg}</Text>
-        </View>
-      )}
 
       {/* 하늘의 해/달 — 체크인 (집=설정과 같은 문법) */}
       {!chatOpen && (
@@ -406,7 +405,9 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           pettable
           stage={home.growth?.stage ?? 3}
           extraMurmurs={home.murmurs ?? []}
-          announcement={learningMsg ?? treatMsg}
+          announcement={announceMsg ?? treatMsg}
+          alertVisible={!!petAlert}
+          onAlertPress={openPetAlert}
         />
         <View style={s.nameTag}>
           <Text style={s.petName}>{home.pet_name}</Text>
