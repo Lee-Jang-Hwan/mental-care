@@ -281,9 +281,10 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
 
       {/* 날짜 상세 팝업 */}
       <Modal visible={!!selected} transparent animationType="fade" onRequestClose={() => setSelected(null)}>
-        <Pressable style={s.modalDim} onPress={() => setSelected(null)}>
-          {/* View + responder 클레임 — Pressable이 ScrollView 스와이프를 먹지 않게 */}
-          <View style={s.modalCard} onStartShouldSetResponder={() => true}>
+        <View style={s.modalDim}>
+          {/* 배경 탭 캐처는 형제로 — 카드 터치가 애초에 딤에 닿지 않아 스크롤이 즉시 반응 */}
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelected(null)} />
+          <View style={s.modalCard}>
             {selected && (
               <>
                 <View style={s.modalHeader}>
@@ -315,7 +316,7 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
               </>
             )}
           </View>
-        </Pressable>
+        </View>
       </Modal>
     </ScrollView>
   );
