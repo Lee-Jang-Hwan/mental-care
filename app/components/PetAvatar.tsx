@@ -229,19 +229,9 @@ export default function PetAvatar({
     outputRange: ["-5deg", "5deg"],
   });
 
-  // ── 알 단계 (stage 0) — 부화 전. 톡톡 씰룩이는 알 ──
+  // ── 알 단계 (stage 0) — 부화 전. 만지면 씰룩이며 반응한다 ──
   if (stage === 0) {
-    return (
-      <View style={s.wrap}>
-        <Animated.Text style={[{ fontSize: size * 0.62 }, { transform: [{ rotate: spin }] }]}>
-          🥚
-        </Animated.Text>
-        <View style={[s.shadow, { width: size * 0.5 }]} />
-        <View style={s.murmurBubble}>
-          <Text style={s.murmurText}>톡… 톡… (마음을 돌보면 태어나요)</Text>
-        </View>
-      </View>
-    );
+    return <EggView size={size} />;
   }
 
   const effSize = size * (STAGE_SCALE[stage] ?? 1);
@@ -306,6 +296,56 @@ export default function PetAvatar({
         </Animated.View>
       </Pressable>
     </Animated.View>
+  );
+}
+
+// 알 — 만지면 씰룩 + 안에서 반응. 첫 힌트는 잠깐 보여주고 사라진다.
+const EGG_MSGS = [
+  "톡… 톡…",
+  "안에서 꼬물거리는 소리가 나요",
+  "…따뜻해",
+  "마음을 한 번 기록하면 깨어날 거예요",
+];
+
+function EggView({ size }: { size: number }) {
+  const tilt = useRef(new Animated.Value(0)).current;
+  const [msg, setMsg] = useState<string | null>("(마음을 돌보면 태어나요)");
+  const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    msgTimer.current = setTimeout(() => setMsg(null), 4500);
+    return () => {
+      if (msgTimer.current) clearTimeout(msgTimer.current);
+    };
+  }, []);
+
+  const tap = () => {
+    Animated.sequence([
+      Animated.timing(tilt, { toValue: 1, duration: 70, useNativeDriver: true }),
+      Animated.timing(tilt, { toValue: -1, duration: 90, useNativeDriver: true }),
+      Animated.timing(tilt, { toValue: 0.6, duration: 80, useNativeDriver: true }),
+      Animated.timing(tilt, { toValue: 0, duration: 90, useNativeDriver: true }),
+    ]).start();
+    setMsg(EGG_MSGS[Math.floor(Math.random() * EGG_MSGS.length)]);
+    if (msgTimer.current) clearTimeout(msgTimer.current);
+    msgTimer.current = setTimeout(() => setMsg(null), 2600);
+  };
+
+  const rot = tilt.interpolate({ inputRange: [-1, 1], outputRange: ["-12deg", "12deg"] });
+  return (
+    <View style={s.wrap}>
+      {msg && (
+        <View style={s.murmurBubble}>
+          <Text style={s.murmurText}>{msg}</Text>
+        </View>
+      )}
+      <Pressable onPress={tap} hitSlop={14}>
+        <Animated.Text style={{ fontSize: size * 0.62, transform: [{ rotate: rot }] }}>
+          🥚
+        </Animated.Text>
+      </Pressable>
+      <View style={[s.shadow, { width: size * 0.5 }]} />
+    </View>
   );
 }
 

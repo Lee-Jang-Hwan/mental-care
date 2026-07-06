@@ -14,6 +14,7 @@ import {
   View,
 } from "react-native";
 import BreathingOverlay from "../components/BreathingOverlay";
+import CelestialButton from "../components/CelestialButton";
 import TaleOverlay from "../components/TaleOverlay";
 import WellbeingOverlay from "../components/WellbeingOverlay";
 import ChatOverlay from "../components/ChatOverlay";
@@ -255,6 +256,10 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
             </View>
           )}
         </Pressable>
+        <Pressable style={s.iconBtn} onPress={() => setTaleOpen(true)} hitSlop={6}>
+          <Text style={s.icon}>📖</Text>
+          {taleStatus?.reason === "ready" && <View style={s.badge} />}
+        </Pressable>
       </View>
       )}
 
@@ -269,6 +274,13 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       {learningMsg && !chatOpen && (
         <View style={s.treatToast} pointerEvents="none">
           <Text style={s.treatToastText}>💡 {learningMsg}</Text>
+        </View>
+      )}
+
+      {/* 하늘의 해/달 — 체크인 (집=설정과 같은 문법) */}
+      {!chatOpen && (
+        <View style={s.celestialWrap}>
+          <CelestialButton night={t.night} checkedIn={home.checked_in_today} onPress={onCheckin} />
         </View>
       )}
 
@@ -387,25 +399,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
         </Pressable>
       )}
 
-      {/* 오늘의 동화 초대 — 체크인한 날, 회고·웰빙보다 낮은 우선순위 */}
-      {!chatOpen && !retro?.available && !wellbeing?.available &&
-        (taleStatus?.reason === "ready" || taleStatus?.reason === "done") && (
-        <Pressable style={s.retroCard} onPress={() => setTaleOpen(true)}>
-          <Text style={s.retroText}>
-            {taleStatus.reason === "done" ? "📖 오늘의 동화 다시 읽기" : "📖 오늘의 동화가 준비됐어요"}
-          </Text>
-          <Text style={s.retroSub}>{home.pet_name}가 네 하루를 이야기로 살아봤대요</Text>
-        </Pressable>
-      )}
 
-      {/* 하단 CTA — 채팅 중엔 숨김 */}
-      {!chatOpen && (
-      <Pressable style={s.cta} onPress={onCheckin}>
-        <Text style={s.ctaText}>
-          {home.checked_in_today ? "오늘 마음 더 남기기" : "오늘 하루 어땠어?"}
-        </Text>
-      </Pressable>
-      )}
 
       {/* 대화 오버레이 — 숲과 펫이 뒤로 비침 */}
       {chatOpen && (
@@ -730,6 +724,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 3,
   },
   acornCountText: { color: "#fff", fontSize: 10, fontWeight: "800" },
+  celestialWrap: { position: "absolute", top: "9%", right: 22, zIndex: 3 },
   needBubbleWrap: {
     position: "absolute",
     bottom: "44%",

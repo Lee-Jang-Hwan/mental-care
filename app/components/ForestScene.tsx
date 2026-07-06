@@ -146,7 +146,6 @@ export default function ForestScene({
           <Circle cx={74} cy={6} r={0.5} fill="#EDEAF7" opacity={0.7} />
           <Circle cx={87} cy={16} r={0.7} fill="#EDEAF7" opacity={0.9} />
           <Circle cx={63} cy={24} r={0.4} fill="#EDEAF7" opacity={0.6} />
-          <Path d="M78,10 A5,5 0 1,1 73,4 A4,4 0 0,0 78,10 Z" fill="#F3EBC9" opacity={0.95} />
         </G>
       ) : (
         <G opacity={0.85}>
@@ -185,10 +184,10 @@ export default function ForestScene({
 
       {/* 평온한 날 — 은은한 무지개 */}
       {calm && !t.night && (
-        <G fill="none" opacity={0.35}>
-          <Path d="M30,50 A22,22 0 0,1 74,50" stroke="#F2A9B8" strokeWidth={1.6} />
-          <Path d="M32,50 A20,20 0 0,1 72,50" stroke="#F5D76E" strokeWidth={1.6} />
-          <Path d="M34,50 A18,18 0 0,1 70,50" stroke="#A8D8B9" strokeWidth={1.6} />
+        <G fill="none" opacity={0.55}>
+          <Path d="M26,46 A26,26 0 0,1 78,46" stroke="#F2A9B8" strokeWidth={2.2} />
+          <Path d="M28.5,46 A23.5,23.5 0 0,1 75.5,46" stroke="#F5D76E" strokeWidth={2.2} />
+          <Path d="M31,46 A21,21 0 0,1 73,46" stroke="#A8D8B9" strokeWidth={2.2} />
         </G>
       )}
 
@@ -239,9 +238,17 @@ export default function ForestScene({
       )}
       {season === "summer" && !t.night && (
         <G>
-          {/* 나비 */}
-          <Ellipse cx={33} cy={35} rx={1.2} ry={0.7} transform="rotate(-25 33 35)" fill="#F5D76E" />
-          <Ellipse cx={34.6} cy={34.6} rx={1.2} ry={0.7} transform="rotate(25 34.6 34.6)" fill="#F2A9B8" />
+          {/* 나비 두 마리 — 잘 보이게 큼직하게 */}
+          <G>
+            <Ellipse cx={30} cy={34} rx={2.4} ry={1.4} transform="rotate(-30 30 34)" fill="#F5D76E" />
+            <Ellipse cx={33.2} cy={33.4} rx={2.4} ry={1.4} transform="rotate(30 33.2 33.4)" fill="#F2A9B8" />
+            <Ellipse cx={31.6} cy={34} rx={0.55} ry={1.5} fill="#8A6A4E" />
+          </G>
+          <G opacity={0.85}>
+            <Ellipse cx={66} cy={44} rx={1.8} ry={1} transform="rotate(-25 66 44)" fill="#B9DCF2" />
+            <Ellipse cx={68.4} cy={43.6} rx={1.8} ry={1} transform="rotate(25 68.4 43.6)" fill="#F2A9B8" />
+            <Ellipse cx={67.2} cy={44} rx={0.45} ry={1.1} fill="#8A6A4E" />
+          </G>
         </G>
       )}
 

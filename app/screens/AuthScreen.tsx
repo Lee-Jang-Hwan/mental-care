@@ -3,7 +3,9 @@ import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -90,7 +92,12 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
   };
 
   return (
-    <View style={s.page}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+    <ScrollView
+      style={{ backgroundColor: colors.bg }}
+      contentContainerStyle={s.page}
+      keyboardShouldPersistTaps="handled"
+    >
       <PetSprite species="hamster" quadrant="positive_high" size={76} />
       <Text style={s.logo}>위미</Text>
       <Text style={s.tagline}>혼자였던 me가, 함께인 we로</Text>
@@ -176,7 +183,8 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
         {busy && <ActivityIndicator color={colors.subtext} />}
         {error && <Text style={s.error}>{error}</Text>}
       </View>
-    </View>
+    </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
