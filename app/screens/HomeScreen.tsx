@@ -664,7 +664,7 @@ const s = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: "#E8875C",
   },
-  speechWrap: { position: "absolute", top: "11%", left: 24, right: 24, alignItems: "center" },
+  speechWrap: { position: "absolute", top: "11%", left: 24, right: 24, alignItems: "center", zIndex: 10 }, // 대화 UI는 오브젝트(3)보다 앞
   speechBubble: {
     backgroundColor: "#ffffffee",
     borderRadius: radius.bubble,
