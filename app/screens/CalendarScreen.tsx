@@ -3,8 +3,6 @@
  * 하루 = 스티커 1개(그날 가장 강했던 감정의 사분면 얼굴), 탭하면 그날 기록 팝업.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import ViewShot from "react-native-view-shot";
-import * as Sharing from "expo-sharing";
 import {
   ActivityIndicator,
   Modal,
@@ -14,6 +12,21 @@ import {
   Text,
   View,
 } from "react-native";
+
+// 공유 캡처 — 네이티브 모듈이라 새 개발 빌드에만 존재.
+// 구 빌드에서는 require가 던지므로 가드: 없으면 공유 버튼을 숨기고 앱은 정상 동작.
+let ViewShotLib: any = null;
+let SharingLib: any = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  ViewShotLib = require("react-native-view-shot").default;
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  SharingLib = require("expo-sharing");
+} catch {
+  ViewShotLib = null;
+  SharingLib = null;
+}
+const CaptureView: any = ViewShotLib ?? View;
 import EmotionSticker, { QUAD_COLORS } from "../components/EmotionSticker";
 import { ErrorView } from "../components/StatusViews";
 import { api, CheckinHistoryItem, RetroHistoryItem } from "../lib/api";
@@ -102,16 +115,17 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
     return { days, top };
   }, [byDate, year, month]);
 
-  const shotRef = useRef<ViewShot>(null);
+  const shotRef = useRef<any>(null);
   const [sharing, setSharing] = useState(false);
+  const canShare = ViewShotLib !== null && SharingLib !== null;
 
   const shareMonth = async () => {
-    if (sharing) return;
+    if (sharing || !canShare) return;
     setSharing(true);
     try {
       const uri = await shotRef.current?.capture?.();
-      if (uri && (await Sharing.isAvailableAsync())) {
-        await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: "이 달의 내 마음" });
+      if (uri && (await SharingLib.isAvailableAsync())) {
+        await SharingLib.shareAsync(uri, { mimeType: "image/png", dialogTitle: "이 달의 내 마음" });
       }
     } catch {}
     setSharing(false);
@@ -148,8 +162,12 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
 
       {history && (
         <>
-          {/* 캘린더 (공유 캡처 대상) */}
-          <ViewShot ref={shotRef} options={{ format: "png", quality: 1 }} style={s.shotWrap}>
+          {/* 캘린더 (공유 캡처 대상 — 모듈 없으면 일반 View로 폴백) */}
+          <CaptureView
+            ref={shotRef}
+            {...(canShare ? { options: { format: "png", quality: 1 } } : {})}
+            style={s.shotWrap}
+          >
           <Text style={s.shotTitle}>{year}년 {month + 1}월의 내 마음</Text>
           <View style={s.calendar}>
             <View style={s.weekRow}>
@@ -183,12 +201,14 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
           </View>
 
           <Text style={s.watermark}>위미 🌱 나를 닮은 숲속 친구</Text>
-          </ViewShot>
+          </CaptureView>
 
-          {/* 공유 */}
-          <Pressable style={s.shareBtn} onPress={shareMonth} disabled={sharing}>
-            <Text style={s.shareBtnText}>{sharing ? "만드는 중…" : "📤 이 달의 마음 공유하기"}</Text>
-          </Pressable>
+          {/* 공유 — 새 빌드에서만 노출 (구 빌드엔 캡처 모듈 없음) */}
+          {canShare && (
+            <Pressable style={s.shareBtn} onPress={shareMonth} disabled={sharing}>
+              <Text style={s.shareBtnText}>{sharing ? "만드는 중…" : "📤 이 달의 마음 공유하기"}</Text>
+            </Pressable>
+          )}
 
           {/* 이번 달 요약 */}
           <View style={s.summaryCard}>
