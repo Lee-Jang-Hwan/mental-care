@@ -141,21 +141,6 @@ export default function ForestScene({
           <Circle cx={65} cy={44} r={0.55} />
         </G>
       )}
-      {season === "summer" && !t.night && (
-        <G>
-          {/* 나비 두 마리 — 잘 보이게 큼직하게 */}
-          <G>
-            <Ellipse cx={30} cy={34} rx={2.4} ry={1.4} transform="rotate(-30 30 34)" fill="#F5D76E" />
-            <Ellipse cx={33.2} cy={33.4} rx={2.4} ry={1.4} transform="rotate(30 33.2 33.4)" fill="#F2A9B8" />
-            <Ellipse cx={31.6} cy={34} rx={0.55} ry={1.5} fill="#8A6A4E" />
-          </G>
-          <G opacity={0.85}>
-            <Ellipse cx={66} cy={44} rx={1.8} ry={1} transform="rotate(-25 66 44)" fill="#B9DCF2" />
-            <Ellipse cx={68.4} cy={43.6} rx={1.8} ry={1} transform="rotate(25 68.4 43.6)" fill="#F2A9B8" />
-            <Ellipse cx={67.2} cy={44} rx={0.45} ry={1.1} fill="#8A6A4E" />
-          </G>
-        </G>
-      )}
 
       {/* 잔디 언덕 */}
       <Path d="M0,66 Q25,60 50,64 Q75,68 100,63 L100,100 L0,100 Z" fill="url(#grass)" />

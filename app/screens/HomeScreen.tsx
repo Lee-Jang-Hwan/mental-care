@@ -23,6 +23,7 @@ import RetroOverlay from "../components/RetroOverlay";
 import ForestScene from "../components/ForestScene";
 import PetAvatar from "../components/PetAvatar";
 import PetHouse from "../components/PetHouse";
+import Butterflies from "../components/Butterflies";
 import DecorField from "../components/ForestDecor";
 import RainLayer from "../components/RainLayer";
 import SparkleLayer from "../components/SparkleLayer";
@@ -227,6 +228,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     <View style={{ flex: 1 }}>
       <ForestScene t={t} mood={st.quadrant} />
       <DecorField items={forest?.items ?? []} night={t.night} />
+      <Butterflies night={t.night} />
       {st.quadrant === "negative_low" && <RainLayer />}
       {st.quadrant === "positive_high" && <SparkleLayer />}
 
