@@ -163,6 +163,17 @@ export interface WellbeingStatus {
   choices: string[];
 }
 
+export interface Tale {
+  title: string;
+  scenes: string[];
+}
+
+export interface TaleStatus {
+  tale: Tale | null;
+  can_generate: boolean;
+  reason: "done" | "ready" | "no_checkin" | "rest" | "weekly_limit";
+}
+
 export interface ForestStatus {
   acorns: number;
   earned_today: number;
@@ -278,6 +289,8 @@ export const api = {
   chat: (text: string) => request<ChatResponse>("POST", "/chat", { text }, 90000),
   forestStatus: () => request<ForestStatus>("GET", "/forest"),
   stageSeen: () => request<{ ok: boolean }>("POST", "/pet/stage-seen"),
+  taleToday: () => request<TaleStatus>("GET", "/tale/today"),
+  taleGenerate: () => request<TaleStatus>("POST", "/tale/generate", undefined, 90000),
   learningSeen: (id: number) =>
     request<{ ok: boolean }>("POST", `/pet/learning-seen/${id}`),
   wellbeingStatus: () => request<WellbeingStatus>("GET", "/wellbeing/status"),

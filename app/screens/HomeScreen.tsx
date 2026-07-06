@@ -14,6 +14,7 @@ import {
   View,
 } from "react-native";
 import BreathingOverlay from "../components/BreathingOverlay";
+import TaleOverlay from "../components/TaleOverlay";
 import WellbeingOverlay from "../components/WellbeingOverlay";
 import ChatOverlay from "../components/ChatOverlay";
 import RetroOverlay from "../components/RetroOverlay";
@@ -22,7 +23,7 @@ import PetAvatar from "../components/PetAvatar";
 import PetHouse from "../components/PetHouse";
 import SafetyCard from "../components/SafetyCard";
 import { ErrorView, LoadingView } from "../components/StatusViews";
-import { api, CheckinResponse, ForestStatus, Mission, PetHome, RetroStatus, WellbeingStatus } from "../lib/api";
+import { api, CheckinResponse, ForestStatus, Mission, PetHome, RetroStatus, TaleStatus, WellbeingStatus } from "../lib/api";
 import { colors, radius, shadow, timeTheme } from "../lib/theme";
 import PetSettingsScreen from "./PetSettingsScreen";
 
@@ -70,6 +71,8 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [treatMsg, setTreatMsg] = useState<string | null>(null);
   const [forestBusy, setForestBusy] = useState(false);
   const [wellbeing, setWellbeing] = useState<WellbeingStatus | null>(null);
+  const [taleStatus, setTaleStatus] = useState<TaleStatus | null>(null);
+  const [taleOpen, setTaleOpen] = useState(false);
   const [wellbeingOpen, setWellbeingOpen] = useState(false);
   const [growthOpen, setGrowthOpen] = useState(false);
   const [learningMsg, setLearningMsg] = useState<string | null>(null);
@@ -82,6 +85,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     api.retroStatus().then(setRetro).catch(() => {});
     api.forestStatus().then(setForest).catch(() => {});
     api.wellbeingStatus().then(setWellbeing).catch(() => {});
+    api.taleToday().then(setTaleStatus).catch(() => {});
   }, []);
 
   useEffect(refresh, [refresh, speech]);
@@ -364,6 +368,17 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
         </Pressable>
       )}
 
+      {/* 오늘의 동화 초대 — 체크인한 날, 회고·웰빙보다 낮은 우선순위 */}
+      {!chatOpen && !retro?.available && !wellbeing?.available &&
+        (taleStatus?.reason === "ready" || taleStatus?.reason === "done") && (
+        <Pressable style={s.retroCard} onPress={() => setTaleOpen(true)}>
+          <Text style={s.retroText}>
+            {taleStatus.reason === "done" ? "📖 오늘의 동화 다시 읽기" : "📖 오늘의 동화가 준비됐어요"}
+          </Text>
+          <Text style={s.retroSub}>{home.pet_name}가 네 하루를 이야기로 살아봤대요</Text>
+        </Pressable>
+      )}
+
       {/* 하단 CTA — 채팅 중엔 숨김 */}
       {!chatOpen && (
       <Pressable style={s.cta} onPress={onCheckin}>
@@ -431,6 +446,18 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           </Pressable>
         </Pressable>
       </Modal>
+
+      {/* 오늘의 동화 (한방 A) */}
+      {taleOpen && (
+        <TaleOverlay
+          petName={home.pet_name}
+          petSpecies={home.pet_species}
+          onClose={() => {
+            setTaleOpen(false);
+            api.taleToday().then(setTaleStatus).catch(() => {});
+          }}
+        />
+      )}
 
       {/* 마음 웰빙 체크 (K-WHO-5) */}
       {wellbeingOpen && wellbeing && (

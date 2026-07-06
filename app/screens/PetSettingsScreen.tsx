@@ -271,6 +271,16 @@ export default function PetSettingsScreen({
       </Pressable>
       {error && <Text style={s.error}>{error}</Text>}
 
+      {/* 위미 플러스 — 베타 기간 전면 무료 개방 */}
+      <View style={s.plusCard}>
+        <Text style={s.plusTitle}>🌟 위미 플러스</Text>
+        <Text style={s.plusDesc}>
+          매일 만나는 오늘의 동화 · 시즌 코스튬 · 숲 테마 · 상세 마음 리포트
+        </Text>
+        <Text style={s.plusBadge}>베타 기간엔 모두에게 무료로 열려 있어요 💛</Text>
+        <Text style={s.plusNote}>마음 돌봄의 핵심 기능은 앞으로도 영원히 무료입니다.</Text>
+      </View>
+
       <Pressable style={s.logoutBtn} onPress={onLogout}>
         <Text style={s.logoutText}>로그아웃</Text>
       </Pressable>
@@ -397,6 +407,17 @@ const s = StyleSheet.create({
   },
   primaryBtnText: { color: colors.primaryText, fontWeight: "700", fontSize: 16 },
   error: { color: colors.danger, textAlign: "center" },
+  plusCard: {
+    backgroundColor: "#FFF7E2",
+    borderRadius: 14,
+    padding: 14,
+    marginTop: 14,
+    gap: 4,
+  },
+  plusTitle: { fontSize: 14.5, fontWeight: "800", color: "#7A5A2A" },
+  plusDesc: { fontSize: 12.5, color: "#8A7A5C", lineHeight: 18 },
+  plusBadge: { fontSize: 12.5, fontWeight: "700", color: "#C9822F", marginTop: 2 },
+  plusNote: { fontSize: 11, color: colors.subtext },
   logoutBtn: { alignItems: "center", paddingVertical: 14, marginTop: 8 },
   logoutText: { fontSize: 13, color: colors.subtext, textDecorationLine: "underline" },
 });

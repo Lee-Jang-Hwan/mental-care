@@ -2,7 +2,9 @@
  * 마음 기록 — 월간 캘린더 + 감정 스티커 (하루콩 스타일).
  * 하루 = 스티커 1개(그날 가장 강했던 감정의 사분면 얼굴), 탭하면 그날 기록 팝업.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import ViewShot from "react-native-view-shot";
+import * as Sharing from "expo-sharing";
 import {
   ActivityIndicator,
   Modal,
@@ -100,6 +102,21 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
     return { days, top };
   }, [byDate, year, month]);
 
+  const shotRef = useRef<ViewShot>(null);
+  const [sharing, setSharing] = useState(false);
+
+  const shareMonth = async () => {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      const uri = await shotRef.current?.capture?.();
+      if (uri && (await Sharing.isAvailableAsync())) {
+        await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: "이 달의 내 마음" });
+      }
+    } catch {}
+    setSharing(false);
+  };
+
   const monthRetros = retros.filter((r) =>
     r.created_at.startsWith(`${year}-${String(month + 1).padStart(2, "0")}`),
   );
@@ -131,7 +148,9 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
 
       {history && (
         <>
-          {/* 캘린더 */}
+          {/* 캘린더 (공유 캡처 대상) */}
+          <ViewShot ref={shotRef} options={{ format: "png", quality: 1 }} style={s.shotWrap}>
+          <Text style={s.shotTitle}>{year}년 {month + 1}월의 내 마음</Text>
           <View style={s.calendar}>
             <View style={s.weekRow}>
               {WEEKDAYS.map((w, i) => (
@@ -162,6 +181,14 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
               })}
             </View>
           </View>
+
+          <Text style={s.watermark}>위미 🌱 나를 닮은 숲속 친구</Text>
+          </ViewShot>
+
+          {/* 공유 */}
+          <Pressable style={s.shareBtn} onPress={shareMonth} disabled={sharing}>
+            <Text style={s.shareBtnText}>{sharing ? "만드는 중…" : "📤 이 달의 마음 공유하기"}</Text>
+          </Pressable>
 
           {/* 이번 달 요약 */}
           <View style={s.summaryCard}>
@@ -274,6 +301,23 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
 }
 
 const s = StyleSheet.create({
+  shotWrap: { backgroundColor: colors.bg, borderRadius: 16, paddingBottom: 6 },
+  shotTitle: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: colors.text,
+    textAlign: "center",
+    marginBottom: 6,
+  },
+  watermark: { fontSize: 11, color: colors.subtext, textAlign: "center", marginTop: 4 },
+  shareBtn: {
+    backgroundColor: "#F7E7C8",
+    borderRadius: 12,
+    paddingVertical: 11,
+    alignItems: "center",
+    marginTop: 10,
+  },
+  shareBtnText: { fontSize: 14, fontWeight: "700", color: "#7A5A2A" },
   page: { padding: 20, paddingTop: 62, paddingBottom: 50, gap: 12 },
   back: { fontSize: 16, color: colors.subtext },
   title: { fontSize: 24, fontWeight: "700", color: colors.text },

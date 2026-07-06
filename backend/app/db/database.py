@@ -91,6 +91,16 @@ CREATE TABLE IF NOT EXISTS wellbeing (
     created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
+CREATE TABLE IF NOT EXISTS tales (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    tale_date   TEXT NOT NULL,                 -- YYYY-MM-DD (하루 1편)
+    title       TEXT NOT NULL,
+    body_enc    BLOB NOT NULL,                 -- 🔒 동화 본문 (체크인 유래라 암호화)
+    created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_tales_user_date ON tales(user_id, tale_date);
+
 CREATE TABLE IF NOT EXISTS good_moments (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id     INTEGER NOT NULL REFERENCES users(id),
@@ -142,6 +152,7 @@ _MIGRATIONS = [
     "ALTER TABLE messages ADD COLUMN route TEXT",
     "ALTER TABLE users ADD COLUMN forest_items TEXT",
     "ALTER TABLE users ADD COLUMN last_seen_stage INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE users ADD COLUMN plan TEXT NOT NULL DEFAULT 'beta'",
     "ALTER TABLE users ADD COLUMN provider TEXT NOT NULL DEFAULT 'local'",
     "ALTER TABLE users ADD COLUMN provider_uid TEXT",
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_provider"

@@ -95,13 +95,23 @@ async def warmup() -> None:
         pass  # ollama 미기동 시 /health가 unreachable로 알려줌
 
 
+def _strip_markdown(text: str) -> str:
+    """서식만 제거 (줄바꿈은 유지 — 동화 제목 파싱에 필요)."""
+    return re.sub(r"\*\*|__|#+\s*", "", text)
+
+
 async def chat(
     messages: list[dict],
     pet_name: str,
     allow_suggestion: bool = True,
     expect_banmal: bool = False,
+    skip_postprocess: bool = False,
 ) -> str:
-    """Ollama 호출 → 후처리. 금칙어/전량 권유/존댓말 혼입 시 재시도, 실패 시 폴백."""
+    """Ollama 호출 → 후처리. 금칙어/전량 권유/존댓말 혼입 시 재시도, 실패 시 폴백.
+
+    skip_postprocess: 동화 등 대사가 아닌 생성물 — 3문장 컷·권유 트리밍을 건너뛴다
+    (마크다운·이름표 제거는 유지).
+    """
     async with httpx.AsyncClient(timeout=90) as client:
         for attempt in range(2):
             try:
@@ -114,7 +124,7 @@ async def chat(
                         "keep_alive": _KEEP_ALIVE,
                         "options": {
                             "temperature": 0.7 if attempt == 0 else 0.4,
-                            "num_predict": 120,
+                            "num_predict": 300 if skip_postprocess else 120,
                         },
                     },
                 )
@@ -122,7 +132,10 @@ async def chat(
                 raw = r.json()["message"]["content"]
             except httpx.HTTPError:
                 continue  # ollama 미기동·타임아웃·5xx → 재시도 후 폴백 (500 금지)
-            cleaned = postprocess(raw, pet_name, allow_suggestion, expect_banmal)
+            if skip_postprocess:
+                cleaned = _strip_markdown(raw).strip()
+            else:
+                cleaned = postprocess(raw, pet_name, allow_suggestion, expect_banmal)
             if cleaned:
                 return cleaned
     return FALLBACK_REPLY
