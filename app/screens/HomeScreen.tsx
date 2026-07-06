@@ -753,7 +753,7 @@ const s = StyleSheet.create({
   celestialWrap: { position: "absolute", top: "5%", left: 14, zIndex: 3 },
   nestWrap: { position: "absolute", top: "31%", left: "5%", zIndex: 3 },      // 왼쪽 나무 중간 둥지
   patchWrap: { position: "absolute", bottom: "11%", left: "5%", zIndex: 3 },   // 왼쪽 아래 (한 뼘 위로)
-  benchWrap: { position: "absolute", bottom: "9%", right: "13%", zIndex: 3 }, // 작은 책장 — 모닥불 옆, 집 아래
+  benchWrap: { position: "absolute", bottom: "9%", right: "7%", zIndex: 3 }, // 작은 책장 — 모닥불 옆, 집 아래
   acornWrap: { position: "absolute", top: "26%", right: "4%", zIndex: 3 },     // 오른쪽 나무 수관
   boardWrap: { position: "absolute", left: 20, bottom: "27%", zIndex: 3 },     // 왼쪽 나무 밑동 (살짝 오른쪽)
   campfireWrap: { position: "absolute", bottom: "9%", left: 0, right: 0, alignItems: "center", zIndex: 3 },
