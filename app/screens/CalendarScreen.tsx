@@ -282,7 +282,8 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
       {/* 날짜 상세 팝업 */}
       <Modal visible={!!selected} transparent animationType="fade" onRequestClose={() => setSelected(null)}>
         <Pressable style={s.modalDim} onPress={() => setSelected(null)}>
-          <Pressable style={s.modalCard} onPress={() => {}}>
+          {/* View + responder 클레임 — Pressable이 ScrollView 스와이프를 먹지 않게 */}
+          <View style={s.modalCard} onStartShouldSetResponder={() => true}>
             {selected && (
               <>
                 <View style={s.modalHeader}>
@@ -296,7 +297,7 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
                     </Text>
                   </View>
                 </View>
-                <ScrollView style={{ maxHeight: 340 }} contentContainerStyle={{ gap: 10 }}>
+                <ScrollView style={{ maxHeight: 340 }} contentContainerStyle={{ gap: 10 }} nestedScrollEnabled showsVerticalScrollIndicator>
                   {selected.day.entries.map((e) => (
                     <View key={e.id} style={s.entry}>
                       <Text style={s.entryMeta}>
@@ -313,7 +314,7 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
                 </Pressable>
               </>
             )}
-          </Pressable>
+          </View>
         </Pressable>
       </Modal>
     </ScrollView>
