@@ -155,27 +155,28 @@ export default function ForestScene({
           <Circle cx={48} cy={62} r={1.2} fill="#D9F0A0" opacity={0.12} />
           <Circle cx={48} cy={62} r={0.45} fill="#EAF7C0" opacity={0.7} />
         </G>
-      ) : (
+      ) : !gloomy ? (
         <G opacity={0.85}>
-          <Ellipse cx={24} cy={13} rx={9} ry={3.2} fill={gloomy ? "#B9C0CC" : "#ffffff"} opacity={0.8} />
-          <Ellipse cx={30} cy={11} rx={6} ry={2.6} fill={gloomy ? "#B9C0CC" : "#ffffff"} opacity={0.7} />
-          <Ellipse cx={72} cy={20} rx={8} ry={2.8} fill={gloomy ? "#B9C0CC" : "#ffffff"} opacity={0.6} />
+          <Ellipse cx={24} cy={13} rx={9} ry={3.2} fill="#ffffff" opacity={0.8} />
+          <Ellipse cx={30} cy={11} rx={6} ry={2.6} fill="#ffffff" opacity={0.7} />
+          <Ellipse cx={72} cy={20} rx={8} ry={2.8} fill="#ffffff" opacity={0.6} />
         </G>
-      )}
+      ) : null}
 
-      {/* 가라앉은 날 — 보슬비 (확실히 보이게) */}
+      {/* 가라앉은 날 — 뭉게 비구름 (비 자체는 RainLayer가 애니메이션으로) */}
       {gloomy && (
         <G>
-          {/* 비구름 */}
-          <Ellipse cx={38} cy={16} rx={13} ry={4.4} fill="#93A0B5" opacity={0.75} />
-          <Ellipse cx={48} cy={13} rx={9} ry={3.6} fill="#9AA7BA" opacity={0.7} />
-          <Ellipse cx={64} cy={18} rx={11} ry={4} fill="#93A0B5" opacity={0.65} />
-          <G stroke="#5E7A9E" strokeWidth={0.55} strokeLinecap="round" opacity={0.8}>
-            <Path d="M20,26 L18.5,32" /><Path d="M31,22 L29.5,28" /><Path d="M44,28 L42.5,34" />
-            <Path d="M58,23 L56.5,29" /><Path d="M70,29 L68.5,35" /><Path d="M83,25 L81.5,31" />
-            <Path d="M26,38 L24.5,44" /><Path d="M52,40 L50.5,46" /><Path d="M76,41 L74.5,47" />
-            <Path d="M14,44 L12.5,50" /><Path d="M38,48 L36.5,54" /><Path d="M64,50 L62.5,56" />
-            <Path d="M88,46 L86.5,52" /><Path d="M46,15 L44.5,21" /><Path d="M75,13 L73.5,19" />
+          <G fill="#9AA7BA" opacity={0.9}>
+            <Ellipse cx={34} cy={17} rx={13} ry={4.8} />
+            <Circle cx={26} cy={14.5} r={4.8} />
+            <Circle cx={34} cy={12} r={6} />
+            <Circle cx={42} cy={14.5} r={4.4} />
+          </G>
+          <G fill="#93A0B5" opacity={0.85}>
+            <Ellipse cx={69} cy={23} rx={11} ry={4.2} />
+            <Circle cx={62} cy={20.5} r={4.2} />
+            <Circle cx={69} cy={18.5} r={5} />
+            <Circle cx={76} cy={21} r={3.8} />
           </G>
         </G>
       )}
