@@ -147,13 +147,6 @@ export default function ForestScene({
           <Circle cx={74} cy={6} r={0.5} fill="#EDEAF7" opacity={0.7} />
           <Circle cx={87} cy={16} r={0.7} fill="#EDEAF7" opacity={0.9} />
           <Circle cx={63} cy={24} r={0.4} fill="#EDEAF7" opacity={0.6} />
-          {/* 반딧불 — 중앙 여백에 은은하게 */}
-          <Circle cx={40} cy={56} r={1.6} fill="#D9F0A0" opacity={0.16} />
-          <Circle cx={40} cy={56} r={0.6} fill="#EAF7C0" opacity={0.9} />
-          <Circle cx={58} cy={50} r={1.4} fill="#D9F0A0" opacity={0.14} />
-          <Circle cx={58} cy={50} r={0.5} fill="#EAF7C0" opacity={0.8} />
-          <Circle cx={48} cy={62} r={1.2} fill="#D9F0A0" opacity={0.12} />
-          <Circle cx={48} cy={62} r={0.45} fill="#EAF7C0" opacity={0.7} />
         </G>
       ) : null}
 

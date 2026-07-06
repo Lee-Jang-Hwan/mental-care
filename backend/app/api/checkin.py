@@ -81,6 +81,7 @@ async def create_checkin(
             signal=signal,
             correction_level=context["level"],
             recent_turns=_chat_turns(db, user["id"], 3),  # 통합 기억 — 체크인·후속·채팅 한 흐름
+            gender=user["gender"] if "gender" in user.keys() else "none",
         )
         pet_reply = await ollama_client.chat(
             messages,
@@ -210,6 +211,7 @@ async def checkin_followup(
             signal=signal,
             correction_level=context["level"],
             recent_turns=_chat_turns(db, user["id"], 3),
+            gender=user["gender"] if "gender" in user.keys() else "none",
             extra_system=(
                 "\n[체크인 후속 대화]\n"
                 f"- 사용자가 '{emotion}' 체크인을 했고, 네가 이렇게 물었어: \"{care['question']}\"\n"

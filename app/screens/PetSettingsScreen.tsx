@@ -60,6 +60,7 @@ export default function PetSettingsScreen({
   const [reminderHour, setReminderHour] = useState<number | null>(null);
   const [costumeStat, setCostumeStat] = useState<CostumeStatus | null>(null);
   const [reminderMsg, setReminderMsg] = useState<string | null>(null);
+  const [gender, setGender] = useState<"male" | "female" | "none">("none");
 
   useEffect(() => {
     if (!initial) {
@@ -79,6 +80,7 @@ export default function PetSettingsScreen({
     // 잠금 현황·알림 상태는 백그라운드 로드 (UI는 먼저 뜸)
     getReminderHour().then(setReminderHour).catch(() => {});
     api.costumeStatus().then(setCostumeStat).catch(() => {});
+    api.me().then((me) => setGender(me.gender ?? "none")).catch(() => {});
   }, [initial]);
 
   const setReminder = async (hour: number | null) => {
@@ -115,6 +117,7 @@ export default function PetSettingsScreen({
         pet_name: petName.trim() || undefined,
         nickname: nickname.trim() || undefined,
         speech_style: speechStyle,
+        gender,
       });
       onDone(me.pet_name ?? "토리");
     } catch (e) {
@@ -217,6 +220,19 @@ export default function PetSettingsScreen({
         onChangeText={setNickname}
         maxLength={20}
       />
+
+      <Text style={s.label}>나의 성별 — 펫이 나를 헷갈리지 않게</Text>
+      <View style={s.toggleRow}>
+        {([["male", "남자"], ["female", "여자"], ["none", "비공개"]] as const).map(([key, label]) => (
+          <Pressable
+            key={key}
+            style={[s.toggle, gender === key && s.toggleOn]}
+            onPress={() => setGender(key)}
+          >
+            <Text style={[s.toggleText, gender === key && s.toggleTextOn]}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
 
       <Text style={s.label}>펫 말투</Text>
       <View style={s.toggleRow}>

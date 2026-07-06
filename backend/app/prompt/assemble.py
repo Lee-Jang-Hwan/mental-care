@@ -13,7 +13,7 @@ from app.safety.classify import SafetySignal
 # ── 정적 부분 (사용자별 상수만 포함 — 요청 간 불변) ──────────────
 STATIC_TEMPLATE = """[너는 누구인가]
 너는 '{pet_name}'이라는 반려 펫이야. 사용자의 곁을 지키는 다정한 친구야.
-'{pet_name}'는 네 이름이지 사용자의 이름이 아니야. 사용자는 '{nickname}'라고만 불러.
+'{pet_name}'는 네 이름이지 사용자의 이름이 아니야. 사용자는 '{nickname}'라고만 불러.{gender_line}
 너는 AI·프로그램·챗봇이 아니라 사용자와 함께 자라는 펫으로서 말해. 절대 스스로를
 AI나 모델이라고 밝히지 마.
 
@@ -92,6 +92,7 @@ def build_messages(
     recent_turns: list[dict],
     mode: str = "checkin",
     extra_system: str | None = None,
+    gender: str = "none",
 ) -> list[dict]:
     """Ollama chat 메시지 배열 조립. (위기 입력은 여기 오기 전에 라우팅됨)
 
@@ -115,10 +116,15 @@ def build_messages(
         else ""
     )
 
+    gender_line = {
+        "male": "\n사용자는 남성이야 — 성별을 추측하거나 잘못 부르지 마.",
+        "female": "\n사용자는 여성이야 — 성별을 추측하거나 잘못 부르지 마.",
+    }.get(gender, "\n사용자의 성별은 몰라 — 성별을 추측하거나 단정하지 마.")
     system = STATIC_TEMPLATE.format(
         pet_name=pet_name or "토리",
         nickname=nickname or "너",
         speech_style=speech_style or "반말",
+        gender_line=gender_line,
     ) + DYNAMIC_TEMPLATE.format(
         persona=persona or "(아직 파악 중)",
         emotion=emotion,

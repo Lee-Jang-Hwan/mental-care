@@ -37,6 +37,7 @@ class ProfileResponse(BaseModel):
     pet_species: str
     pet_costume: str
     speech_style: str
+    gender: str
     created_at: str
 
 
@@ -46,6 +47,7 @@ class ProfileUpdate(BaseModel):
     pet_species: str | None = Field(default=None, pattern=r"^(hamster|cat|dog|rabbit|penguin|chick)$")
     pet_costume: str | None = Field(default=None, pattern=r"^(none|straw_hat|ribbon|scarf|crown)$")
     speech_style: str | None = Field(default=None, pattern=r"^(반말|존댓말)$")
+    gender: str | None = Field(default=None, pattern=r"^(male|female|none)$")
 
 
 def _profile(user: sqlite3.Row) -> ProfileResponse:
@@ -57,6 +59,7 @@ def _profile(user: sqlite3.Row) -> ProfileResponse:
         pet_species=user["pet_species"],
         pet_costume=user["pet_costume"],
         speech_style=user["speech_style"],
+        gender=user["gender"] if "gender" in user.keys() else "none",
         created_at=user["created_at"],
     )
 

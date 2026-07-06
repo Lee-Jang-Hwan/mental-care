@@ -107,6 +107,7 @@ export interface Profile {
   pet_species: string;
   pet_costume: string;
   speech_style: "반말" | "존댓말";
+  gender: "male" | "female" | "none";
   created_at: string;
 }
 
@@ -337,7 +338,7 @@ export const api = {
 
   updateMe: (
     body: Partial<
-      Pick<Profile, "nickname" | "pet_name" | "pet_species" | "pet_costume" | "speech_style">
+      Pick<Profile, "nickname" | "pet_name" | "pet_species" | "pet_costume" | "speech_style" | "gender">
     >,
   ) => request<Profile>("PATCH", "/auth/me", body),
 };

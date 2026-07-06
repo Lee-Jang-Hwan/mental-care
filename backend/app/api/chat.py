@@ -102,6 +102,7 @@ async def chat(
             correction_level=context["level"],
             recent_turns=_chat_turns(db, user["id"], _HISTORY_TURNS),
             mode="chat",
+            gender=user["gender"] if "gender" in user.keys() else "none",
         )
         reply = await ollama_client.chat(
             messages,

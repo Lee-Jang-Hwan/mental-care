@@ -171,6 +171,7 @@ _MIGRATIONS = [
     "ALTER TABLE users ADD COLUMN forest_items TEXT",
     "ALTER TABLE users ADD COLUMN last_seen_stage INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE users ADD COLUMN plan TEXT NOT NULL DEFAULT 'beta'",
+    "ALTER TABLE users ADD COLUMN gender TEXT NOT NULL DEFAULT 'none'",
     "ALTER TABLE users ADD COLUMN provider TEXT NOT NULL DEFAULT 'local'",
     "ALTER TABLE users ADD COLUMN provider_uid TEXT",
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_provider"

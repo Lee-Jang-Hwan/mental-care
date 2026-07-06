@@ -136,6 +136,7 @@ async def submit_retro(
             signal=signal,
             correction_level=context["level"],
             recent_turns=[],  # 회고는 독립된 시간 — 대화 기억 미주입
+            gender=user["gender"] if "gender" in user.keys() else "none",
             extra_system=(
                 "\n[주간 회고 시간]\n"
                 f"- 이번 주 요약: {_summary_text(summary)}\n"
