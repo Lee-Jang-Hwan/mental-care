@@ -138,17 +138,6 @@ export default function ForestScene({
       {/* 가라앉은 날 — 하늘이 살짝 흐려진다 */}
       {gloomy && <Rect x={0} y={0} width={100} height={70} fill="#7A8699" opacity={0.22} />}
 
-      {/* 밤하늘 별 / 낮 구름 */}
-      {t.night ? (
-        <G>
-          <Circle cx={18} cy={12} r={0.7} fill="#EDEAF7" opacity={0.9} />
-          <Circle cx={34} cy={7} r={0.5} fill="#EDEAF7" opacity={0.7} />
-          <Circle cx={55} cy={14} r={0.6} fill="#EDEAF7" opacity={0.8} />
-          <Circle cx={74} cy={6} r={0.5} fill="#EDEAF7" opacity={0.7} />
-          <Circle cx={87} cy={16} r={0.7} fill="#EDEAF7" opacity={0.9} />
-          <Circle cx={63} cy={24} r={0.4} fill="#EDEAF7" opacity={0.6} />
-        </G>
-      ) : null}
 
 
       {/* 긴장한 날 — 바람결 */}
