@@ -101,6 +101,8 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 28,
+    zIndex: 60,
+    elevation: 60,
   },
   card: {
     width: "100%",

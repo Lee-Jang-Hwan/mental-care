@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import BreathingOverlay from "../components/BreathingOverlay";
 import CelestialButton from "../components/CelestialButton";
-import { AcornButton, Campfire, NoticeBoard } from "../components/ForestButtons";
+import { AcornButton, Campfire, Mailbox, NoticeBoard, SproutPatch, SwingButton } from "../components/ForestButtons";
 import TaleOverlay from "../components/TaleOverlay";
 import WellbeingOverlay from "../components/WellbeingOverlay";
 import ChatOverlay from "../components/ChatOverlay";
@@ -236,22 +236,6 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       </View>
       )}
 
-      {/* 왼쪽 세로 아이콘 — 채팅 중엔 숨김 */}
-      {!chatOpen && (
-      <View style={s.leftRail}>
-        <Pressable style={s.iconBtn} onPress={() => setChatOpen(true)} hitSlop={6}>
-          <Text style={s.icon}>💬</Text>
-        </Pressable>
-        <Pressable style={s.iconBtn} onPress={() => setMissionOpen(true)} hitSlop={6}>
-          <Text style={s.icon}>🌱</Text>
-          {mission?.status === "pending" && <View style={s.badge} />}
-        </Pressable>
-        <Pressable style={s.iconBtn} onPress={() => setTaleOpen(true)} hitSlop={6}>
-          <Text style={s.icon}>📖</Text>
-          {taleStatus?.reason === "ready" && <View style={s.badge} />}
-        </Pressable>
-      </View>
-      )}
 
       {/* 필요 표출 — 펫의 부탁 */}
       {needMsg && !chatOpen && (
@@ -306,6 +290,27 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
             }}
           />
         </View>
+      )}
+
+      {/* 그네 → 대화 / 텃밭 → 미션 / 우체통 → 오늘의 동화 */}
+      {!chatOpen && (
+        <>
+          <View style={s.swingWrap}>
+            <SwingButton onPress={() => setChatOpen(true)} />
+          </View>
+          <View style={s.patchWrap}>
+            <SproutPatch
+              pending={mission?.status === "pending" || !mission}
+              onPress={() => setMissionOpen(true)}
+            />
+          </View>
+          <View style={s.mailboxWrap}>
+            <Mailbox
+              flagUp={taleStatus?.reason === "ready"}
+              onPress={() => setTaleOpen(true)}
+            />
+          </View>
+        </>
       )}
 
       {/* 간식·장식 반응 토스트 */}
@@ -742,6 +747,9 @@ const s = StyleSheet.create({
   },
   acornCountText: { color: "#fff", fontSize: 10, fontWeight: "800" },
   celestialWrap: { position: "absolute", top: "6%", left: 16, zIndex: 3 },
+  swingWrap: { position: "absolute", top: "33%", left: "4%", zIndex: 3 },
+  patchWrap: { position: "absolute", bottom: "10%", left: "17%", zIndex: 3 },
+  mailboxWrap: { position: "absolute", bottom: "26.5%", right: "42%", zIndex: 3 },
   acornWrap: { position: "absolute", top: "31%", right: "5%", zIndex: 3 },
   boardWrap: { position: "absolute", left: 12, bottom: "26%", zIndex: 3 },
   campfireWrap: { position: "absolute", bottom: "7%", left: 0, right: 0, alignItems: "center", zIndex: 3 },

@@ -143,6 +143,117 @@ export function Campfire({ lit, onPress }: { lit: boolean; onPress: () => void }
   );
 }
 
+// ── 우체통 (오늘의 동화) — 준비되면 빨간 깃발이 올라간다 ──
+export function Mailbox({ flagUp, onPress }: { flagUp: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={10} style={{ alignItems: "center" }}>
+      <Svg width={54} height={74} viewBox="0 0 54 74">
+        <Ellipse cx={27} cy={71} rx={16} ry={2.6} fill="#00000018" />
+        <Rect x={24} y={38} width={6} height={33} rx={2.5} fill="#8A6A4E" />
+        <Path d="M8,22 Q8,10 20,10 L34,10 Q46,10 46,22 L46,38 L8,38 Z" fill="#D96A5B" />
+        <Path d="M8,22 Q8,10 20,10 L26,10 L26,38 L8,38 Z" fill="#C55A4C" />
+        <Rect x={16} y={17} width={22} height={4.5} rx={2.2} fill="#7A3830" />
+        <Rect x={8} y={36} width={38} height={2.4} fill="#A84A3E" />
+        {flagUp ? (
+          <G>
+            <Rect x={45} y={6} width={2.6} height={20} rx={1.3} fill="#8A6A4E" />
+            <Path d="M47.5,6 L54,10 L47.5,14 Z" fill="#F5C93E" />
+          </G>
+        ) : (
+          <Rect x={44} y={26} width={10} height={2.6} rx={1.3} fill="#8A6A4E" transform="rotate(20 49 27)" />
+        )}
+      </Svg>
+      <View style={s.boardLabel}>
+        <Text style={s.boardLabelText}>{flagUp ? "이야기 도착!" : "오늘의 동화"}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+// ── 텃밭 (미션) — 대기 미션이 있으면 새싹이 반짝인다 ──
+export function SproutPatch({ pending, onPress }: { pending: boolean; onPress: () => void }) {
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!pending) return;
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, [pending, pulse]);
+
+  return (
+    <Pressable onPress={onPress} hitSlop={10} style={{ alignItems: "center" }}>
+      <Animated.View
+        style={
+          pending && {
+            transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }],
+          }
+        }
+      >
+        <Svg width={70} height={44} viewBox="0 0 70 44">
+          <Ellipse cx={35} cy={36} rx={32} ry={7} fill="#9A7B54" />
+          <Ellipse cx={35} cy={34} rx={32} ry={6.4} fill="#B08D60" />
+          <Path d="M8,34 Q35,30 62,34" stroke="#8A6A4E" strokeWidth={1} fill="none" opacity={0.6} />
+          <G>
+            <Path d="M18,32 Q18,26 15,23 M18,32 Q18,25 21,22" stroke="#5E8C4A" strokeWidth={2} fill="none" strokeLinecap="round" />
+            <Path d="M35,31 Q35,23 31,19 M35,31 Q35,22 39,18" stroke="#4E7C3A" strokeWidth={2.4} fill="none" strokeLinecap="round" />
+            <Path d="M52,32 Q52,27 49,24 M52,32 Q52,26 55,23" stroke="#5E8C4A" strokeWidth={2} fill="none" strokeLinecap="round" />
+          </G>
+          {pending && (
+            <Path d="M42,10 l1,2.2 2.2,1 -2.2,1 -1,2.2 -1,-2.2 -2.2,-1 2.2,-1 Z" fill="#F5D76E" />
+          )}
+        </Svg>
+      </Animated.View>
+      <View style={s.boardLabel}>
+        <Text style={s.boardLabelText}>{pending ? "🌱 미션 있어요" : "텃밭"}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+// ── 그네 (대화) — 나무에 매달린 그네, 살랑살랑 ──
+export function SwingButton({ onPress }: { onPress: () => void }) {
+  const sway = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(sway, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(sway, { toValue: -1, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, [sway]);
+  const rot = sway.interpolate({ inputRange: [-1, 1], outputRange: ["-5deg", "5deg"] });
+
+  return (
+    <Pressable onPress={onPress} hitSlop={12} style={{ alignItems: "center" }}>
+      <Animated.View style={{ transform: [{ rotate: rot }] }}>
+        <Svg width={56} height={64} viewBox="0 0 56 64">
+          <Rect x={2} y={2} width={52} height={4.5} rx={2.2} fill="#6B5138" />
+          <Line x1={14} y1={6} x2={16} y2={46} stroke="#B39A6E" strokeWidth={2} />
+          <Line x1={42} y1={6} x2={40} y2={46} stroke="#B39A6E" strokeWidth={2} />
+          <Rect x={10} y={45} width={36} height={6} rx={2.5} fill="#C9A47E" stroke="#8A6A4E" strokeWidth={1.2} />
+          <G opacity={0.9}>
+            <Ellipse cx={28} cy={28} rx={9} ry={6.5} fill="#ffffff" />
+            <Path d="M25,33 L23,37 L29,34 Z" fill="#ffffff" />
+            <Circle cx={24.5} cy={28} r={1} fill="#8a7a5c" />
+            <Circle cx={28} cy={28} r={1} fill="#8a7a5c" />
+            <Circle cx={31.5} cy={28} r={1} fill="#8a7a5c" />
+          </G>
+        </Svg>
+      </Animated.View>
+      <View style={s.boardLabel}>
+        <Text style={s.boardLabelText}>얘기하기</Text>
+      </View>
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
   acornBadge: {
     position: "absolute",

@@ -56,7 +56,7 @@ export default function RetroOverlay({
 
   const w = status.week;
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <View style={[StyleSheet.absoluteFill, { zIndex: 60, elevation: 60 }]}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
           <View style={s.card}>
