@@ -865,6 +865,7 @@ const s = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: "center",
+    zIndex: 4, // 펫·혼잣말은 세계 오브젝트(zIndex 3)보다 앞 — 주인공은 펫
   },
   nameTag: { alignItems: "center", marginTop: 6, gap: 1 },
   petName: {
