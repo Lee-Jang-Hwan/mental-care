@@ -107,6 +107,10 @@ def save_context(
     )
 
 
+# 누구나 쓰는 일반 어미 — '배움의 순간'이 아니다 (ㅋㅋ·진짜·음 같은 개성만 배움)
+_GENERIC_ITEMS = {"어", "아", "다", "지", "죠", "네", "요", "네요"}
+
+
 def record_learnings(db, user_id: int, profile: dict) -> None:
     """update_profile이 남긴 _just_learned를 learnings에 기록 (정규화 중복 제거)."""
     items = profile.pop("_just_learned", None)
@@ -114,6 +118,8 @@ def record_learnings(db, user_id: int, profile: dict) -> None:
         return
     for item in items:
         norm = item.lstrip("~")
+        if norm in _GENERIC_ITEMS:
+            continue
         dup = db.execute(
             "SELECT 1 FROM learnings WHERE user_id = ? AND (item = ? OR item = ?)",
             (user_id, item, norm),

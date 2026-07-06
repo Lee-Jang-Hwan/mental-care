@@ -100,15 +100,17 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     if (home?.growth?.grew) setGrowthOpen(true);
   }, [home?.growth?.grew]);
 
-  // 배움의 순간 — "방금 'ㅋㅋ' 배웠어!" 토스트 (보여주면 seen 처리)
+  // 배움의 순간 — 펫 위 강조 말풍선 (id 기준: 홈 갱신에도 타이머 유지 → 5초 뒤 확실히 사라짐)
+  const lastLearningId = useRef<number | null>(null);
   useEffect(() => {
     const nl = home?.new_learning;
-    if (!nl) return;
+    if (!nl || lastLearningId.current === nl.id) return;
+    lastLearningId.current = nl.id;
     setLearningMsg(`나 방금 '${nl.item}' 배웠다? 헤헤, 너한테 배웠어.`);
     api.learningSeen(nl.id).catch(() => {});
-    const timer = setTimeout(() => setLearningMsg(null), 4500);
+    const timer = setTimeout(() => setLearningMsg(null), 5000);
     return () => clearTimeout(timer);
-  }, [home?.new_learning]);
+  }, [home?.new_learning?.id]);
 
   // 필요 표출 — 하루 1개, 세션당 1번 잠깐 보여준다 (잔소리 방지)
   useEffect(() => {
@@ -243,13 +245,6 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       {needMsg && !chatOpen && (
         <View style={s.needBubbleWrap} pointerEvents="none">
           <Text style={s.needBubble}>💭 {needMsg}</Text>
-        </View>
-      )}
-
-      {/* 배움의 순간 토스트 */}
-      {learningMsg && !chatOpen && (
-        <View style={s.treatToast} pointerEvents="none">
-          <Text style={s.treatToastText}>💡 {learningMsg}</Text>
         </View>
       )}
 
@@ -410,6 +405,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           pettable
           stage={home.growth?.stage ?? 3}
           extraMurmurs={home.murmurs ?? []}
+          announcement={learningMsg}
         />
         <View style={s.nameTag}>
           <Text style={s.petName}>{home.pet_name}</Text>

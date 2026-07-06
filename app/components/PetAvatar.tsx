@@ -21,6 +21,7 @@ interface Props {
   pettable?: boolean; // 쓰다듬기 가능 (탭 → 하트+반응)
   stage?: number;     // 성장 단계 0(알)~4(빛나는) — 크기·모습이 변한다
   extraMurmurs?: string[]; // 데이터 기반 개인화 혼잣말 (기본 뱅크와 섞임)
+  announcement?: string | null; // 펫의 특별한 한마디 (배움의 순간 등) — 강조 말풍선
 }
 
 // 단계별 몸집 배율 (알은 별도 렌더)
@@ -71,6 +72,7 @@ export default function PetAvatar({
   pettable = false,
   stage = 3,
   extraMurmurs = [],
+  announcement = null,
 }: Props) {
   const behavior = QUADRANT_BEHAVIOR[quadrant] ?? QUADRANT_BEHAVIOR.neutral;
   const translateY = useRef(new Animated.Value(0)).current;
@@ -244,11 +246,15 @@ export default function PetAvatar({
         }
       }
     >
-      {murmur && (
+      {announcement ? (
+        <View style={s.announceBubble}>
+          <Text style={s.announceText}>💡 {announcement}</Text>
+        </View>
+      ) : murmur ? (
         <View style={s.murmurBubble}>
           <Text style={s.murmurText}>{murmur}</Text>
         </View>
-      )}
+      ) : null}
       {heartVisible && (
         <Animated.Text
           style={[
@@ -373,6 +379,24 @@ const s = StyleSheet.create({
     elevation: 2,
   },
   murmurText: { fontSize: 12, color: "#6b6259" },
+  announceBubble: {
+    position: "absolute",
+    top: -38,
+    alignSelf: "center",
+    backgroundColor: "#FFF3C9",
+    borderWidth: 1.5,
+    borderColor: "#F0B429",
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    zIndex: 3,
+    minWidth: 150,
+    shadowColor: "#C9822F",
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  announceText: { fontSize: 12.5, color: "#5A4A32", fontWeight: "700", lineHeight: 18 },
   aura: {
     position: "absolute",
     top: "-8%",
