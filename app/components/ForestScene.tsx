@@ -46,18 +46,6 @@ const DECOR_SLOTS: Record<string, { x: number; y: number }[]> = {
   pond: [{ x: 63, y: 90 }],
 };
 
-// ☁️ 이모티콘형 구름 — 한 덩어리 패스 (평평한 바닥 + 세 봉우리)
-function Cloud({ x, y, s, fill, opacity = 1 }: { x: number; y: number; s: number; fill: string; opacity?: number }) {
-  return (
-    <G transform={`translate(${x},${y}) scale(${s})`} opacity={opacity}>
-      <Path
-        d="M7,16 Q0,16 0,10.5 Q0,6 4.5,5.5 Q5.5,1 10.5,1 Q14,-2 18.5,1 Q23.5,-0.5 25.5,4 Q30,4.5 30,9.5 Q30,16 23,16 Z"
-        fill={fill}
-      />
-    </G>
-  );
-}
-
 function Decor({ type, x, y, night }: { type: string; x: number; y: number; night: boolean }) {
   switch (type) {
     case "flower":
@@ -167,20 +155,8 @@ export default function ForestScene({
           <Circle cx={48} cy={62} r={1.2} fill="#D9F0A0" opacity={0.12} />
           <Circle cx={48} cy={62} r={0.45} fill="#EAF7C0" opacity={0.7} />
         </G>
-      ) : !gloomy ? (
-        <G>
-          <Cloud x={15} y={7} s={0.75} fill="#ffffff" opacity={0.92} />
-          <Cloud x={63} y={15} s={0.55} fill="#ffffff" opacity={0.75} />
-        </G>
       ) : null}
 
-      {/* 가라앉은 날 — 이모티콘형 비구름 (비 자체는 RainLayer가) */}
-      {gloomy && (
-        <G>
-          <Cloud x={22} y={9} s={0.85} fill="#9AA7BA" />
-          <Cloud x={60} y={16} s={0.62} fill="#93A0B5" opacity={0.95} />
-        </G>
-      )}
 
       {/* 긴장한 날 — 바람결 */}
       {tense && (
