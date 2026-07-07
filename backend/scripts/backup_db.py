@@ -1,7 +1,8 @@
 """DB 백업 — sqlite3 online backup API (WAL 안전) + 14일 로테이션.
 
-LaunchAgent kr.wemii.backup이 매일 04:30 실행.
-수동 실행: .venv/bin/python scripts/backup_db.py
+LaunchAgent kr.wemii.backup이 매일 04:30 + 로그인 시(RunAtLoad) 실행.
+--skip-if-fresh: 최근 백업이 20시간 이내면 건너뜀 (부팅 시 중복 방지).
+수동 실행: .venv/bin/python scripts/backup_db.py  (무조건 백업)
 """
 import datetime as dt
 import sqlite3
@@ -13,10 +14,27 @@ from app.config import settings  # noqa: E402
 
 BACKUP_DIR = Path.home() / "wemii-backup"
 KEEP_DAYS = 14
+FRESH_HOURS = 20  # 새벽 4:30 정기 백업(24h 주기)은 통과, 당일 재부팅은 스킵
+
+
+def latest_backup_at() -> dt.datetime | None:
+    stamps = []
+    for f in BACKUP_DIR.glob("wemii_*.db"):
+        try:
+            stamps.append(dt.datetime.strptime(f.stem.split("_", 1)[1], "%Y%m%d_%H%M"))
+        except ValueError:
+            pass
+    return max(stamps, default=None)
 
 
 def main() -> None:
     BACKUP_DIR.mkdir(exist_ok=True)
+
+    if "--skip-if-fresh" in sys.argv:
+        last = latest_backup_at()
+        if last and dt.datetime.now() - last < dt.timedelta(hours=FRESH_HOURS):
+            print(f"최근 백업({last:%Y-%m-%d %H:%M})이 신선해서 건너뜀")
+            return
     stamp = dt.datetime.now().strftime("%Y%m%d_%H%M")
     dest = BACKUP_DIR / f"wemii_{stamp}.db"
 
