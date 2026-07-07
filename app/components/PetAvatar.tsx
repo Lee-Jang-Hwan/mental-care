@@ -274,9 +274,20 @@ export default function PetAvatar({
         <Pressable onPress={onAlertPress} hitSlop={14} style={s.alertWrap}>
           <Animated.View
             style={{
+              alignItems: "center",
+              justifyContent: "center",
               transform: [{ translateY: alertBob.interpolate({ inputRange: [0, 1], outputRange: [0, -5] }) }],
             }}
           >
+            <Animated.View
+              style={[
+                s.alertHalo,
+                {
+                  opacity: alertBob.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.65] }),
+                  transform: [{ scale: alertBob.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] }) }],
+                },
+              ]}
+            />
             <View style={s.alertBadge}>
               <Text style={s.alertMark}>!</Text>
             </View>
@@ -403,8 +414,21 @@ function EggView({
       {alertVisible && !announcement && (
         <Pressable onPress={onAlertPress} hitSlop={14} style={s.alertWrap}>
           <Animated.View
-            style={{ transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -5] }) }] }}
+            style={{
+              alignItems: "center",
+              justifyContent: "center",
+              transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -5] }) }],
+            }}
           >
+            <Animated.View
+              style={[
+                s.alertHalo,
+                {
+                  opacity: bob.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.65] }),
+                  transform: [{ scale: bob.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] }) }],
+                },
+              ]}
+            />
             <View style={s.alertBadge}>
               <Text style={s.alertMark}>!</Text>
             </View>
@@ -473,6 +497,13 @@ const s = StyleSheet.create({
   },
   announceText: { fontSize: 12.5, color: "#5A4A32", fontWeight: "700", lineHeight: 18 },
   alertWrap: { position: "absolute", top: -34, alignSelf: "center", zIndex: 3 },
+  alertHalo: {
+    position: "absolute",
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: "#FFD98A",
+  },
   alertBadge: {
     width: 26,
     height: 26,
