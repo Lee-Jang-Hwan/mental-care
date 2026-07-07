@@ -303,3 +303,49 @@ def test_long_reply_allows_five_sentences():
     assert postprocess(five, "토리", max_sentences=5) == five
     capped = postprocess(five, "토리")  # 기본은 3문장
     assert capped == "하나야. 둘이야. 셋이야."
+
+
+# ── /chat/stream (SSE) ─────────────────────────────────────────────
+
+
+def _parse_sse(text: str) -> list[dict]:
+    import json as _json
+    return [
+        _json.loads(line[len("data: "):])
+        for line in text.splitlines()
+        if line.startswith("data: ")
+    ]
+
+
+def test_chat_stream_sentences_and_persist(monkeypatch):
+    async def fake_stream(messages, pet_name, **kw):
+        yield "몽글몽글 반가워!"
+        yield "오늘 뭐 했어?"
+    from app.api import chat as chat_api
+    monkeypatch.setattr(chat_api.ollama_client, "chat_stream", fake_stream)
+
+    r = client.post("/chat/stream", json={"text": "스트림 테스트야"}, headers=_h())
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/event-stream")
+    events = _parse_sse(r.text)
+    deltas = [e["delta"] for e in events if "delta" in e]
+    done = [e for e in events if e.get("done")][0]
+    assert deltas == ["몽글몽글 반가워!", "오늘 뭐 했어?"]
+    assert done["reply"] == "몽글몽글 반가워! 오늘 뭐 했어?"
+    assert done["route"] == "normal" and done["safety"] is None
+
+    # 스트림 종료 후 대화가 저장돼 히스토리에 보인다
+    h = client.get("/chat/history", headers=_h()).json()
+    assert h[-1]["content"] == "몽글몽글 반가워! 오늘 뭐 했어?"
+    assert h[-2]["content"] == "스트림 테스트야"
+
+
+def test_chat_stream_crisis_fixed_response():
+    r = client.post(
+        "/chat/stream", json={"text": "더는 못 버티겠어. 죽고 싶어"}, headers=_h()
+    )
+    events = _parse_sse(r.text)
+    done = [e for e in events if e.get("done")][0]
+    assert done["route"].startswith("crisis")
+    assert done["safety"] is not None
+    assert "1393" in str(done["safety"]) or "핫라인" in str(done["safety"]) or done["reply"]

@@ -62,18 +62,19 @@ def test_normal_checkin_calls_llm(mock_llm):
     assert body["pet_state"]["quadrant"] == "positive_low"
     assert body["safety"] is None
     # 교정 OFF 지시가 프롬프트에 포함
-    system = mock_llm.last_messages[0]["content"]
-    assert "자기비하 신호 없음" in system
+    tail = mock_llm.last_messages[-1]["content"]  # 동적 컨텍스트는 마지막 user 메시지에
+    assert "자기비하 신호 없음" in tail
 
 
 def test_correction_checkin_injects_seed(mock_llm):
     r = _post({"emotion": "무기력", "intensity": 3, "free_text": "오늘도 아무것도 못했어"})
     assert r.status_code == 200
     assert r.json()["route"] == "correction"
-    system = mock_llm.last_messages[0]["content"]
-    assert "흑백논리" in system            # 감지 유형 주입
-    assert "참고 시드" in system           # 교정 시드 주입
-    assert "'아무것도'는 좀 억울하다" in system  # 수위1(초기)→시드 (강도3, 수위1)
+    tail = mock_llm.last_messages[-1]["content"]  # 동적 컨텍스트는 마지막 user 메시지에
+    assert "흑백논리" in tail            # 감지 유형 주입
+    assert "참고 시드" in tail           # 교정 시드 주입
+    # 수위1(초기) 시드 — 종전엔 system의 [대화 예시] 문구에 우연히 매칭되던 것을 실제 시드로 교정
+    assert "오늘 힘이 많이 빠졌구나" in tail
 
 
 def test_crisis_l3_skips_llm(mock_llm):
@@ -264,9 +265,9 @@ def test_followup_fires_correction_engine(mock_llm):
     )
     body = r.json()
     assert body["route"] == "correction"
-    system = mock_llm.last_messages[0]["content"]
-    assert "사회비교" in system            # 새 8번째 유형 감지
-    assert "체크인 후속 대화" in system     # 후속 컨텍스트 주입
+    tail = mock_llm.last_messages[-1]["content"]  # 동적 컨텍스트는 마지막 user 메시지에
+    assert "사회비교" in tail            # 새 8번째 유형 감지
+    assert "체크인 후속 대화" in tail     # 후속 컨텍스트 주입
 
 
 def test_followup_positive_saves_good_moment(mock_llm):

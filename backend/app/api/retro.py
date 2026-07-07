@@ -137,8 +137,8 @@ async def submit_retro(
             correction_level=context["level"],
             recent_turns=[],  # 회고는 독립된 시간 — 대화 기억 미주입
             gender=user["gender"] if "gender" in user.keys() else "none",
-            extra_system=(
-                "\n[주간 회고 시간]\n"
+            extra_context=(
+                "[주간 회고 시간]\n"
                 f"- 이번 주 요약: {_summary_text(summary)}\n"
                 f"- 네가 물었던 질문: \"{question}\"\n"
                 "- 사용자의 답을 따뜻하게 받아주고, 이번 주 요약에서 잘한 점 하나를 구체적으로 짚어줘.\n"

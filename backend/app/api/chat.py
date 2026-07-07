@@ -9,6 +9,7 @@ import json
 import sqlite3
 
 from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app import acorns, needs
@@ -86,6 +87,7 @@ async def chat(
     else:
         context = ctx.load_context(db, user["id"])
         emotion, intensity = _latest_emotion(db, user["id"])
+        long_input = len(body.text.strip()) >= 80  # 긴 고민 — 성의 있는 길이로
         messages = build_messages(
             pet_name=pet_name,
             nickname=user["nickname"] or "너",
@@ -102,14 +104,9 @@ async def chat(
             correction_level=context["level"],
             recent_turns=_chat_turns(db, user["id"], _HISTORY_TURNS),
             mode="chat",
+            long_input=long_input,
             gender=user["gender"] if "gender" in user.keys() else "none",
         )
-        long_input = len(body.text.strip()) >= 80  # 긴 고민 — 성의 있는 길이로
-        if long_input:
-            messages[0]["content"] += (
-                "\n- 사용자가 긴 이야기를 꺼냈어. 이번엔 2문장 제한을 풀고"
-                " 3~5문장으로, 이야기의 구체적인 부분을 짚으며 성의 있게 답해."
-            )
         reply = await ollama_client.chat(
             messages,
             pet_name,
@@ -118,13 +115,18 @@ async def chat(
             long_reply=long_input,
         )
 
-    # 저장 (암호화) — 사용자 턴 + 펫 턴 (route는 쌍 모두 기록 → 위기쌍 필터 가능)
+    _persist_turn(db, user, body.text, reply, signal, decision, context)
+    return ChatResponse(reply=reply, route=decision, safety=safety_payload)
+
+
+def _persist_turn(db, user, text, reply, signal, decision, context=None):
+    """대화 한 쌍 저장(암호화) + 말투 학습 + 커밋 — /chat과 /chat/stream 공용."""
     db.execute(
         "INSERT INTO messages (user_id, role, content_enc, signals, route)"
         " VALUES (?, 'user', ?, ?, ?)",
         (
             user["id"],
-            vault.encrypt(body.text),
+            vault.encrypt(text),
             json.dumps(
                 {"route": decision, "crisis_level": signal.crisis_level,
                  "self_criticism": signal.self_criticism, "distortions": signal.distortions},
@@ -137,18 +139,97 @@ async def chat(
         "INSERT INTO messages (user_id, role, content_enc, route) VALUES (?, 'pet', ?, ?)",
         (user["id"], vault.encrypt(reply), decision),
     )
-
     # 말투 학습 (위기 턴 제외 — 스타일만, context는 로드된 경우 재사용)
     if not signal.is_crisis:
         context = context or ctx.load_context(db, user["id"])
-        profile = persona_mod.update_profile(context["profile"], body.text)
+        profile = persona_mod.update_profile(context["profile"], text)
         ctx.record_learnings(db, user["id"], profile)
         ctx.save_context(
             db, user["id"], profile, context["summary"], context["count"]
         )
     db.commit()
 
-    return ChatResponse(reply=reply, route=decision, safety=safety_payload)
+
+def _sse(payload: dict) -> str:
+    return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+@router.post("/chat/stream")
+async def chat_stream(
+    body: ChatRequest,
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    """문장 단위 SSE 스트리밍 채팅 — 첫 문장부터 표시해 체감 지연 최소화.
+
+    이벤트: {"delta": 문장} ×N → {"done": true, "reply", "route", "safety"}.
+    (구 빌드 호환을 위해 기존 /chat은 그대로 유지)
+    저장은 스트림 종료 후 새 커넥션으로 — 요청 커넥션 수명에 안 기댐.
+    """
+    pet_name = user["pet_name"] or "토리"
+    signal = classify(body.text)
+    decision = route(signal)
+    safety_payload = crisis_response_for(decision, pet_name)
+    sse_headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+
+    if safety_payload:
+        async def crisis_gen():
+            reply = safety_payload["message"]
+            yield _sse({"delta": reply})
+            conn = get_conn()
+            try:
+                _persist_turn(conn, user, body.text, reply, signal, decision)
+            finally:
+                conn.close()
+            yield _sse({"done": True, "reply": reply, "route": decision,
+                        "safety": safety_payload})
+        return StreamingResponse(
+            crisis_gen(), media_type="text/event-stream", headers=sse_headers
+        )
+
+    context = ctx.load_context(db, user["id"])
+    emotion, intensity = _latest_emotion(db, user["id"])
+    long_input = len(body.text.strip()) >= 80
+    messages = build_messages(
+        pet_name=pet_name,
+        nickname=user["nickname"] or "너",
+        speech_style=user["speech_style"] or "반말",
+        persona=persona_mod.render_profile(
+            context["profile"], user["speech_style"] or "반말"
+        ),
+        emotion=emotion,
+        intensity=intensity,
+        context_tag=None,
+        free_text=body.text,
+        summary=context["summary"],
+        signal=signal,
+        correction_level=context["level"],
+        recent_turns=_chat_turns(db, user["id"], _HISTORY_TURNS),
+        mode="chat",
+        long_input=long_input,
+        gender=user["gender"] if "gender" in user.keys() else "none",
+    )
+
+    async def gen():
+        parts: list[str] = []
+        async for sentence in ollama_client.chat_stream(
+            messages,
+            pet_name,
+            allow_suggestion=bool(ollama_client.ASK_FOR_ADVICE.search(body.text)),
+            expect_banmal=(user["speech_style"] or "반말") == "반말",
+            long_reply=long_input,
+        ):
+            parts.append(sentence)
+            yield _sse({"delta": sentence})
+        reply = " ".join(parts)
+        conn = get_conn()
+        try:
+            _persist_turn(conn, user, body.text, reply, signal, decision, context)
+        finally:
+            conn.close()
+        yield _sse({"done": True, "reply": reply, "route": decision, "safety": None})
+
+    return StreamingResponse(gen(), media_type="text/event-stream", headers=sse_headers)
 
 
 @router.get("/chat/history")

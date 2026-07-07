@@ -3,9 +3,11 @@
 근거: docs/펫대화프롬프트_설계.md §1 (스파이크에서 EXAONE 3.5로 검증·개선된 버전)
 원칙: 감정·신호는 규칙 프리패스가 뽑아 '사실'로 주입 — LLM은 말하기에만 집중.
 
-속도 개선 핵심 ②: 시스템 프롬프트를 [정적 앞부분 | 동적 뒷부분]으로 재배치.
-같은 사용자의 연속 요청에서 앞부분이 동일 → Ollama(llama.cpp)의 KV 프리픽스
-캐시가 재사용되어 프리필 시간이 크게 준다.
+속도 개선 핵심 ②(v2): 시스템 프롬프트에는 사용자별 '상수'만 남기고,
+매 턴 변하는 정보(감정·persona·교정 시드·모드 지시)는 전부 **마지막 user
+메시지**에 붙인다. → [정적 시스템 | 대화 히스토리]가 요청 간 불변 prefix가
+되어 KV 프리픽스 캐시가 히스토리까지 통째로 재사용된다.
+재프리필은 직전 턴 한 쌍 + 이번 꼬리(~200토큰)뿐 — 실측 1.5s → ~0.3s.
 """
 from app.prompt.seeds import seed_for
 from app.safety.classify import SafetySignal
@@ -60,15 +62,15 @@ AI나 모델이라고 밝히지 마.
 (나쁜 예 — 이렇게 답하면 실패: "산책을 해보는 건 어떨까?", "명상을 추천해", "긍정적으로 생각해보면 어때?",
  "네 감정이 정말 중요해", "마음이 편안해지길 바라", "작은 긍정적인 순간을 기억해낼 수 있을까?")"""
 
-# ── 동적 부분 (매 요청 변화 — 반드시 시스템 프롬프트 끝에) ────────
-DYNAMIC_TEMPLATE = """
-
-[지금 상황 (시스템 감지)]
+# ── 동적 부분 (매 요청 변화 — 마지막 user 메시지에 붙는 꼬리) ────────
+DYNAMIC_TEMPLATE = """[지금 상황 — 시스템이 감지한 참고 정보 (사용자가 쓴 말 아님, 그대로 인용 금지)]
 - 사용자의 말투 특징: {persona}
   위 특징이 있으면 은은하게 반영해서 말해.
 - 오늘 감정: {emotion} (강도 {intensity}/5) / 맥락: {context_tag}
 - 최근 흐름: {summary}
-{time_hint}{correction_block}"""
+{time_hint}{correction_block}{extra_block}
+[사용자의 말 — 이 말에만 답해]
+{user_text}"""
 
 _CORRECTION_ON = """- 방금 입력에서 자기비하 신호 감지(유형: {distortion}). 아래 참고 시드의
   결(감정 인정 → 부드러운 재구성)을 너의 말투로 변주해서 답해. 그대로 복붙하지 마.
@@ -91,13 +93,16 @@ def build_messages(
     correction_level: int,
     recent_turns: list[dict],
     mode: str = "checkin",
-    extra_system: str | None = None,
+    extra_context: str | None = None,
+    long_input: bool = False,
     gender: str = "none",
 ) -> list[dict]:
     """Ollama chat 메시지 배열 조립. (위기 입력은 여기 오기 전에 라우팅됨)
 
     recent_turns: [{user_text, pet_reply}, ...] — 체크인 이력 또는 채팅 이력.
     mode: "checkin"(감정 반응) | "chat"(자유 수다 — 감정 주제를 먼저 꺼내지 않음)
+    extra_context: 상황별 추가 지시(체크인 후속·회고 등) — 동적 꼬리에 합쳐짐.
+    long_input: 사용자가 긴 이야기를 꺼냄 — 문장 제한 완화 지시.
     """
     if signal.self_criticism and signal.primary_distortion:
         seed = seed_for(signal.primary_distortion, correction_level, intensity)
@@ -120,45 +125,57 @@ def build_messages(
         "male": "\n사용자는 남성이야 — 성별을 추측하거나 잘못 부르지 마.",
         "female": "\n사용자는 여성이야 — 성별을 추측하거나 잘못 부르지 마.",
     }.get(gender, "\n사용자의 성별은 몰라 — 성별을 추측하거나 단정하지 마.")
+    # 시스템 프롬프트 = 사용자별 상수만 (요청 간 불변 — KV 캐시 prefix)
     system = STATIC_TEMPLATE.format(
         pet_name=pet_name or "토리",
         nickname=nickname or "너",
         speech_style=speech_style or "반말",
         gender_line=gender_line,
-    ) + DYNAMIC_TEMPLATE.format(
+    )
+
+    # 상황별 추가 지시 — 전부 동적 꼬리로 (시스템에 넣으면 캐시가 깨진다)
+    extras: list[str] = []
+    if mode == "chat":
+        if signal.self_criticism:
+            # 수다 중이라도 자기비하가 나오면 케어 모드 — 겉핥기 금지
+            extras.append(
+                "- 사용자가 지금 힘든 마음을 꺼냈어. 수다가 아니라 체크인 때처럼"
+                " 충분히 공감하고, 위 교정 시드의 결을 살려서 답해."
+            )
+        else:
+            extras.append(
+                "- 지금은 가벼운 수다 시간이야. 오늘 감정 얘기를 네가 먼저 꺼내지 말고,"
+                " 사용자가 꺼낸 주제를 그대로 따라가. 단, 사용자가 감정이나 고민을 꺼내면"
+                " 그때는 수다를 멈추고 충분히 공감하며 짧게 되물어줘."
+            )
+    if long_input:
+        extras.append(
+            "- 사용자가 긴 이야기를 꺼냈어. 이번엔 2문장 제한을 풀고"
+            " 3~5문장으로, 이야기의 구체적인 부분을 짚으며 성의 있게 답해."
+        )
+    if extra_context:
+        extras.append(extra_context)
+    extra_block = ("\n".join(extras) + "\n") if extras else ""
+
+    tail = DYNAMIC_TEMPLATE.format(
         persona=persona or "(아직 파악 중)",
         emotion=emotion,
         intensity=intensity,
         context_tag=context_tag or "(없음)",
         summary=summary or "(첫 만남이야)",
         time_hint=time_hint,
-        correction_block=correction_block,
+        correction_block=correction_block + "\n",
+        extra_block=extra_block,
+        user_text=free_text or f"(오늘 기분: {emotion}, 강도 {intensity}/5)",
     )
-    if mode == "chat":
-        if signal.self_criticism:
-            # 수다 중이라도 자기비하가 나오면 케어 모드 — 겉핥기 금지
-            system += (
-                "\n- 사용자가 지금 힘든 마음을 꺼냈어. 수다가 아니라 체크인 때처럼"
-                " 충분히 공감하고, 위 교정 시드의 결을 살려서 답해."
-            )
-        else:
-            system += (
-                "\n- 지금은 가벼운 수다 시간이야. 오늘 감정 얘기를 네가 먼저 꺼내지 말고,"
-                " 사용자가 꺼낸 주제를 그대로 따라가. 단, 사용자가 감정이나 고민을 꺼내면"
-                " 그때는 수다를 멈추고 충분히 공감하며 짧게 되물어줘."
-            )
-    if extra_system:
-        system += "\n" + extra_system
 
     messages: list[dict] = [{"role": "system", "content": system}]
-    # 최근 대화 기억 (세션을 넘어 이어짐)
+    # 최근 대화 기억 (세션을 넘어 이어짐) — 원문 그대로 = 불변 prefix
     for turn in recent_turns:
         if turn.get("user_text"):
             messages.append({"role": "user", "content": turn["user_text"]})
         if turn.get("pet_reply"):
             messages.append({"role": "assistant", "content": turn["pet_reply"]})
-    # 이번 입력
-    messages.append(
-        {"role": "user", "content": free_text or f"(오늘 기분: {emotion}, 강도 {intensity}/5)"}
-    )
+    # 이번 입력 (동적 컨텍스트 + 사용자의 말)
+    messages.append({"role": "user", "content": tail})
     return messages

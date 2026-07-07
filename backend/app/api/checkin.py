@@ -212,8 +212,9 @@ async def checkin_followup(
             correction_level=context["level"],
             recent_turns=_chat_turns(db, user["id"], 3),
             gender=user["gender"] if "gender" in user.keys() else "none",
-            extra_system=(
-                "\n[체크인 후속 대화]\n"
+            long_input=len(body.text.strip()) >= 80,
+            extra_context=(
+                "[체크인 후속 대화]\n"
                 f"- 사용자가 '{emotion}' 체크인을 했고, 네가 이렇게 물었어: \"{care['question']}\"\n"
                 "- 그 질문에서 이어지는 대화야. 친구처럼 자연스럽게 받아줘.\n"
                 "- 사용자가 '없어', '몰라', '그냥'이라고 하면 그 답을 그대로 존중해 —"
@@ -224,11 +225,6 @@ async def checkin_followup(
             ),
         )
         long_input = len(body.text.strip()) >= 80
-        if long_input:
-            messages[0]["content"] += (
-                "\n- 사용자가 긴 이야기를 꺼냈어. 이번엔 2문장 제한을 풀고"
-                " 3~5문장으로, 이야기의 구체적인 부분을 짚으며 성의 있게 답해."
-            )
         reply = await ollama_client.chat(
             messages,
             pet_name,

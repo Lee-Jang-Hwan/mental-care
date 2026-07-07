@@ -5,7 +5,9 @@
   ② 문장 수 제한 (지시 무시하고 길게 씀 → 3문장에서 자름)
   ③ 금칙어(AI/모델/챗봇 등) → 1회 재생성, 재실패 시 안전 폴백 문구
 """
+import json
 import re
+from collections.abc import AsyncIterator
 
 import httpx
 
@@ -88,7 +90,8 @@ def postprocess(
 
 
 # 모델을 메모리에 상주시켜 재로딩 지연(수십 초) 제거 — 속도 개선 핵심 ①
-_KEEP_ALIVE = "4h"
+# -1 = 무제한 (맥미니 상시 가동 서버 — 새벽 유휴 후 첫 사용자도 재로딩 없음)
+_KEEP_ALIVE = -1
 
 
 async def warmup() -> None:
@@ -160,3 +163,108 @@ async def chat(
             if cleaned:
                 return cleaned
     return FALLBACK_REPLY
+
+
+# ── 스트리밍 (속도 개선 A: 첫 문장부터 내보내 체감 지연 최소화) ──────────
+
+class _Regen(Exception):
+    """스트림 도중 재생성 필요 (금칙어·존댓말 혼입 — 아직 아무것도 내보내기 전)."""
+
+
+_SENTENCE_END = re.compile(r"(.*?[.!?~]+[\"')\]]*)(\s+|$)", re.S)
+
+
+def _clean_sentence(
+    s: str, pet_name: str, first: bool, allow_suggestion: bool, expect_banmal: bool
+) -> str | None:
+    """문장 하나 검증·정리. None=버림(권유·클리셰·비한글), _Regen=재생성 신호."""
+    if first:
+        s = re.sub(rf"^\s*({re.escape(pet_name)}|펫)\s*[:：]\s*", "", s)
+        s = s.strip("\"' \n")
+        s = re.sub(r"^\([^)]*\)\s*", "", s)  # 해설 괄호
+    s = re.sub(r"\*\*|__|#+\s*", "", s)  # 마크다운
+    s = re.sub(r"^\s*(\d+\.|[-•*])\s*", "", s).strip()
+    if not re.search(r"[가-힣]", s):
+        return None
+    if _FORBIDDEN.search(s):
+        raise _Regen()
+    if expect_banmal and _POLITE_ENDING.search(s):
+        raise _Regen()
+    if not allow_suggestion and _SUGGESTION.search(s):
+        return None
+    if _CLICHE.search(s):
+        return None
+    return s
+
+
+async def chat_stream(
+    messages: list[dict],
+    pet_name: str,
+    allow_suggestion: bool = True,
+    expect_banmal: bool = False,
+    long_reply: bool = False,
+) -> AsyncIterator[str]:
+    """Ollama 스트림을 문장 단위로 검증해 내보낸다.
+
+    - 첫 문장을 내보내기 전에 문제(금칙어·존댓말) 발견 → 1회 재생성.
+    - 이미 내보낸 뒤 발견 → 그 지점에서 조용히 중단 (되돌릴 수 없으므로).
+    - 문장 수 상한 도달 시 생성을 조기 종료해 시간도 아낀다.
+    - 두 번 다 첫 문장을 못 만들면 폴백 문구.
+    """
+    max_sentences = 5 if long_reply else _MAX_SENTENCES
+    for attempt in range(2):
+        emitted = 0
+        buf = ""
+        try:
+            async with httpx.AsyncClient(timeout=90) as client:
+                async with client.stream(
+                    "POST",
+                    f"{settings.OLLAMA_URL}/api/chat",
+                    json={
+                        "model": settings.LLM_MODEL,
+                        "messages": messages,
+                        "stream": True,
+                        "keep_alive": _KEEP_ALIVE,
+                        "options": {
+                            "temperature": 0.7 if attempt == 0 else 0.4,
+                            "num_predict": 220 if long_reply else 120,
+                        },
+                    },
+                ) as r:
+                    r.raise_for_status()
+                    async for line in r.aiter_lines():
+                        if not line.strip():
+                            continue
+                        data = json.loads(line)
+                        buf += data.get("message", {}).get("content", "")
+                        # 완성된 문장부터 검증해 내보냄
+                        while (m := _SENTENCE_END.match(buf)) and m.end() < len(buf):
+                            buf = buf[m.end():]
+                            s = _clean_sentence(
+                                m.group(1), pet_name, emitted == 0,
+                                allow_suggestion, expect_banmal,
+                            )
+                            if s:
+                                yield s
+                                emitted += 1
+                                if emitted >= max_sentences:
+                                    return  # 조기 종료 — 남은 생성 중단
+                        if data.get("done"):
+                            break
+            # 스트림 종료 — 남은 꼬리 flush
+            if buf.strip() and emitted < max_sentences:
+                s = _clean_sentence(
+                    buf, pet_name, emitted == 0, allow_suggestion, expect_banmal
+                )
+                if s:
+                    yield s
+                    emitted += 1
+        except _Regen:
+            if emitted:
+                return  # 이미 내보냄 — 여기서 끊는 게 최선
+            continue  # 아무것도 안 내보냄 — 온도 낮춰 재생성
+        except httpx.HTTPError:
+            continue  # 연결 실패·타임아웃 → 재시도 후 폴백
+        if emitted:
+            return
+    yield FALLBACK_REPLY
