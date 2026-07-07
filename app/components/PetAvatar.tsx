@@ -250,7 +250,14 @@ export default function PetAvatar({
 
   // ── 알 단계 (stage 0) — 부화 전. 만지면 씰룩이며 반응한다 ──
   if (stage === 0) {
-    return <EggView size={size} />;
+    return (
+      <EggView
+        size={size}
+        alertVisible={alertVisible}
+        onAlertPress={onAlertPress}
+        announcement={announcement}
+      />
+    );
   }
 
   const effSize = size * (STAGE_SCALE[stage] ?? 1);
@@ -343,8 +350,19 @@ const EGG_MSGS = [
   "마음을 한 번 기록하면 깨어날 거예요",
 ];
 
-function EggView({ size }: { size: number }) {
+function EggView({
+  size,
+  alertVisible = false,
+  onAlertPress,
+  announcement = null,
+}: {
+  size: number;
+  alertVisible?: boolean;
+  onAlertPress?: () => void;
+  announcement?: string | null;
+}) {
   const tilt = useRef(new Animated.Value(0)).current;
+  const bob = useRef(new Animated.Value(0)).current;
   const [msg, setMsg] = useState<string | null>("(마음을 돌보면 태어나요)");
   const msgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -354,6 +372,18 @@ function EggView({ size }: { size: number }) {
       if (msgTimer.current) clearTimeout(msgTimer.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!alertVisible) return;
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bob, { toValue: 1, duration: 500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(bob, { toValue: 0, duration: 500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, [alertVisible, bob]);
 
   const tap = () => {
     Animated.sequence([
@@ -370,11 +400,26 @@ function EggView({ size }: { size: number }) {
   const rot = tilt.interpolate({ inputRange: [-1, 1], outputRange: ["-12deg", "12deg"] });
   return (
     <View style={s.wrap}>
-      {msg && (
+      {alertVisible && !announcement && (
+        <Pressable onPress={onAlertPress} hitSlop={14} style={s.alertWrap}>
+          <Animated.View
+            style={{ transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -5] }) }] }}
+          >
+            <View style={s.alertBadge}>
+              <Text style={s.alertMark}>!</Text>
+            </View>
+          </Animated.View>
+        </Pressable>
+      )}
+      {announcement ? (
+        <View style={s.announceBubble}>
+          <Text style={s.announceText}>💡 {announcement}</Text>
+        </View>
+      ) : msg ? (
         <View style={s.murmurBubble}>
           <Text style={s.murmurText}>{msg}</Text>
         </View>
-      )}
+      ) : null}
       <Pressable onPress={tap} hitSlop={14}>
         <Animated.Text style={{ fontSize: size * 0.62, transform: [{ rotate: rot }] }}>
           🥚
