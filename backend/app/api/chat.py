@@ -104,11 +104,18 @@ async def chat(
             mode="chat",
             gender=user["gender"] if "gender" in user.keys() else "none",
         )
+        long_input = len(body.text.strip()) >= 80  # 긴 고민 — 성의 있는 길이로
+        if long_input:
+            messages[0]["content"] += (
+                "\n- 사용자가 긴 이야기를 꺼냈어. 이번엔 2문장 제한을 풀고"
+                " 3~5문장으로, 이야기의 구체적인 부분을 짚으며 성의 있게 답해."
+            )
         reply = await ollama_client.chat(
             messages,
             pet_name,
             allow_suggestion=bool(ollama_client.ASK_FOR_ADVICE.search(body.text)),
             expect_banmal=(user["speech_style"] or "반말") == "반말",
+            long_reply=long_input,
         )
 
     # 저장 (암호화) — 사용자 턴 + 펫 턴 (route는 쌍 모두 기록 → 위기쌍 필터 가능)

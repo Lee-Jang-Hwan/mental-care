@@ -223,11 +223,18 @@ async def checkin_followup(
                 "- 흐름이 자연스러우면 짧게 되물어도 좋아."
             ),
         )
+        long_input = len(body.text.strip()) >= 80
+        if long_input:
+            messages[0]["content"] += (
+                "\n- 사용자가 긴 이야기를 꺼냈어. 이번엔 2문장 제한을 풀고"
+                " 3~5문장으로, 이야기의 구체적인 부분을 짚으며 성의 있게 답해."
+            )
         reply = await ollama_client.chat(
             messages,
             pet_name,
             allow_suggestion=False,
             expect_banmal=(user["speech_style"] or "반말") == "반말",
+            long_reply=long_input,
         )
 
     # 대화 스트림(messages)에 저장 — 채팅 히스토리에서도 이어져 보임

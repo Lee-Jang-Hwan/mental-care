@@ -295,3 +295,11 @@ def test_multiple_missions_per_day_with_cap(mock_llm):
     assert done3["can_more"] is False               # 상한 도달
 
     assert client.post("/mission/next", headers=h).status_code == 409
+
+
+def test_long_reply_allows_five_sentences():
+    from app.llm.ollama_client import postprocess
+    five = "하나야. 둘이야. 셋이야. 넷이야. 다섯이야."
+    assert postprocess(five, "토리", max_sentences=5) == five
+    capped = postprocess(five, "토리")  # 기본은 3문장
+    assert capped == "하나야. 둘이야. 셋이야."

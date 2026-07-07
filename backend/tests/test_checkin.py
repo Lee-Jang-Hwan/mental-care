@@ -376,3 +376,11 @@ def test_tale_blocked_on_crisis_day(mock_llm):
     assert r.json()["reason"] == "rest"
     r2 = client.post("/tale/generate", headers={"Authorization": f"Bearer {TOKEN}"})
     assert r2.status_code == 409
+
+
+def test_insights_endpoint(mock_llm):
+    r = client.get("/insights", headers={"Authorization": f"Bearer {TOKEN}"})
+    assert r.status_code == 200
+    items = r.json()
+    assert isinstance(items, list)
+    assert any("함께 마음을 기록한 날" in i["text"] for i in items)  # 누적 항목은 항상 존재

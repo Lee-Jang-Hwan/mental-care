@@ -34,6 +34,14 @@ import { colors, radius, shadow } from "../lib/theme";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
+function petHint(wb: { score: number }[]): string {
+  if (wb.length < 2) return "2주마다 한 번씩, 마음의 흐름이 여기 쌓여요.";
+  const d = wb[wb.length - 1].score - wb[wb.length - 2].score;
+  if (d > 4) return "지난번보다 올라왔어요 🌱";
+  if (d < -4) return "조금 내려간 시기예요 — 그럴 수 있어요. 곁에 있을게요.";
+  return "잔잔하게 유지되고 있어요.";
+}
+
 interface DaySummary {
   quadrant: string;
   intensity: number;
@@ -49,6 +57,8 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<{ date: string; day: DaySummary } | null>(null);
   const [retros, setRetros] = useState<RetroHistoryItem[]>([]);
+  const [insights, setInsights] = useState<{ icon: string; text: string }[]>([]);
+  const [wellbeing, setWellbeing] = useState<{ score: number; created_at: string }[]>([]);
   const [openRetro, setOpenRetro] = useState<string | null>(null); // week_key
 
   const load = () => {
@@ -58,6 +68,8 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
       .then(setHistory)
       .catch((e: Error) => setError(e.message));
     api.retroHistory().then(setRetros).catch(() => {});
+    api.insights().then(setInsights).catch(() => {});
+    api.wellbeingHistory().then(setWellbeing).catch(() => {});
   };
   useEffect(load, []);
 
@@ -210,6 +222,33 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
             </Pressable>
           )}
 
+          {/* 펫이 알아챈 것 — 패턴 노티싱 (케어의 가시화) */}
+          {insights.length > 0 && (
+            <View style={s.insightCard}>
+              <Text style={s.insightTitle}>🐾 알아챈 것들</Text>
+              {insights.map((it, i) => (
+                <Text key={i} style={s.insightText}>{it.icon} {it.text}</Text>
+              ))}
+            </View>
+          )}
+
+          {/* 마음 웰빙 추이 (2주마다의 체크) */}
+          {wellbeing.length > 0 && (
+            <View style={s.insightCard}>
+              <Text style={s.insightTitle}>🌤️ 마음 웰빙 추이</Text>
+              <View style={s.wbRow}>
+                {wellbeing.map((w, i) => (
+                  <View key={i} style={s.wbItem}>
+                    <Text style={s.wbScore}>{w.score}</Text>
+                    <View style={[s.wbBar, { height: 8 + (w.score / 100) * 52 }]} />
+                    <Text style={s.wbDate}>{w.created_at.slice(5, 10).replace("-", "/")}</Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={s.wbHint}>{petHint(wellbeing)}</Text>
+            </View>
+          )}
+
           {/* 이번 달 요약 */}
           <View style={s.summaryCard}>
             <Text style={s.summaryTitle}>
@@ -332,6 +371,23 @@ const s = StyleSheet.create({
     marginBottom: 6,
   },
   watermark: { fontSize: 11, color: colors.subtext, textAlign: "center", marginTop: 4 },
+  insightCard: {
+    backgroundColor: "#FFFDF6",
+    borderRadius: 14,
+    padding: 16,
+    marginTop: 12,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: "#EFE6D2",
+  },
+  insightTitle: { fontSize: 14, fontWeight: "800", color: colors.text },
+  insightText: { fontSize: 13.5, color: colors.text, lineHeight: 20 },
+  wbRow: { flexDirection: "row", alignItems: "flex-end", gap: 14, paddingTop: 4 },
+  wbItem: { alignItems: "center", gap: 3 },
+  wbScore: { fontSize: 11.5, fontWeight: "700", color: colors.subtext },
+  wbBar: { width: 22, borderRadius: 7, backgroundColor: "#A8D8B9" },
+  wbDate: { fontSize: 10, color: colors.subtext },
+  wbHint: { fontSize: 12, color: colors.subtext, marginTop: 2 },
   shareBtn: {
     backgroundColor: "#F7E7C8",
     borderRadius: 12,

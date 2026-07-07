@@ -2,6 +2,7 @@
  * 홈 — 숲에 사는 펫 (무디 레퍼런스: 고정 단일 화면, 팝업 구조).
  *  풀스크린 숲 씬 / 왼쪽 세로 아이콘 / 미션·안전은 팝업 / 하단 체크인 CTA
  */
+import * as SecureStore from "expo-secure-store";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -74,7 +75,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [taleOpen, setTaleOpen] = useState(false);
   const [wellbeingOpen, setWellbeingOpen] = useState(false);
   const [growthOpen, setGrowthOpen] = useState(false);
-  const [petAlert, setPetAlert] = useState<{ text: string; onSeen?: () => void } | null>(null);
+  const [petAlerts, setPetAlerts] = useState<{ text: string; onSeen?: () => void }[]>([]);
   const [announceMsg, setAnnounceMsg] = useState<string | null>(null);
   const needShownRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,28 +101,57 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const lastLearningId = useRef<number | null>(null);
   useEffect(() => {
     const nl = home?.new_learning;
-    if (!nl || lastLearningId.current === nl.id || petAlert) return;
+    if (!nl || lastLearningId.current === nl.id) return;
     lastLearningId.current = nl.id;
-    setPetAlert({
-      text: `나 방금 '${nl.item}' 배웠다? 헤헤, 너한테 배웠어.`,
-      onSeen: () => api.learningSeen(nl.id).catch(() => {}),
-    });
-  }, [home?.new_learning?.id, petAlert]);
+    setPetAlerts((q) => [
+      ...q,
+      {
+        text: `나 방금 '${nl.item}' 배웠다? 헤헤, 너한테 배웠어.`,
+        onSeen: () => api.learningSeen(nl.id).catch(() => {}),
+      },
+    ]);
+  }, [home?.new_learning?.id]);
 
   const openPetAlert = () => {
-    if (!petAlert) return;
-    setAnnounceMsg(petAlert.text);
-    petAlert.onSeen?.();
-    setPetAlert(null);
-    setTimeout(() => setAnnounceMsg(null), 6000);
+    setPetAlerts((q) => {
+      const [head, ...rest] = q;
+      if (!head) return q;
+      setAnnounceMsg(head.text);
+      head.onSeen?.();
+      setTimeout(() => setAnnounceMsg(null), 6500);
+      return rest;
+    });
   };
+
+  // 🌲 첫 만남 온보딩 — 펫이 ❗로 하나씩 세계를 안내 (기기당 1회)
+  const onboardSeeded = useRef(false);
+  useEffect(() => {
+    if (!home || onboardSeeded.current || home.checkin_count > 0) return;
+    onboardSeeded.current = true;
+    (async () => {
+      try {
+        if (await SecureStore.getItemAsync("wemii_onboarded")) return;
+        await SecureStore.setItemAsync("wemii_onboarded", "1");
+        const name = home.pet_name;
+        setPetAlerts((q) => [
+          ...q,
+          { text: `안녕! 난 ${name}(이)야. 여기가 앞으로 우리가 함께 지낼 숲이야 🌲 (느낌표를 또 눌러봐!)` },
+          { text: "왼쪽 위의 해(밤엔 달)를 누르면 오늘 마음을 기록할 수 있어. 그게 제일 중요해!" },
+          { text: "나무 위 둥지의 아기새를 누르면 나랑 수다 떨 수 있어. 텃밭에선 작은 미션도 받을 수 있고!" },
+          { text: "마음을 돌보면 도토리가 모여 — 오른쪽 나무의 도토리를 눌러봐. 간식도 주고 숲도 꾸밀 수 있어." },
+          { text: "네 하루는 매일 책장에서 작은 동화가 돼. 그리고… 힘든 날엔 그냥 와. 내가 여기 있을게 💛" },
+        ]);
+      } catch {}
+    })();
+  }, [home]);
 
   // 필요 표출 — 배움이 대기 중이 아닐 때, 세션당 1번 ❗로
   useEffect(() => {
-    if (!home?.need || needShownRef.current || petAlert) return;
+    if (!home?.need || needShownRef.current) return;
     needShownRef.current = true;
-    setPetAlert({ text: home.need.text });
-  }, [home?.need, petAlert]);
+    const text = home.need.text;
+    setPetAlerts((q) => [...q, { text }]);
+  }, [home?.need]);
 
   const closeGrowth = () => {
     setGrowthOpen(false);
@@ -398,7 +428,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           stage={home.growth?.stage ?? 3}
           extraMurmurs={home.murmurs ?? []}
           announcement={announceMsg ?? treatMsg}
-          alertVisible={!!petAlert}
+          alertVisible={petAlerts.length > 0}
           onAlertPress={openPetAlert}
         />
       </View>

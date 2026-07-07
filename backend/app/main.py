@@ -15,6 +15,7 @@ from app.api.auth import router as auth_router
 from app.api.chat import router as chat_router
 from app.api.checkin import router as checkin_router
 from app.api.forest import router as forest_router
+from app.api.insights import router as insights_router
 from app.api.tale import router as tale_router
 from app.api.wellbeing import router as wellbeing_router
 from app.api.mission import router as mission_router
@@ -39,6 +40,7 @@ app.include_router(checkin_router)
 app.include_router(forest_router)
 app.include_router(wellbeing_router)
 app.include_router(tale_router)
+app.include_router(insights_router)
 app.include_router(chat_router)
 app.include_router(mission_router)
 app.include_router(social_router)

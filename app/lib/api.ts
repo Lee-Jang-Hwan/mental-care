@@ -299,6 +299,9 @@ export const api = {
   learningSeen: (id: number) =>
     request<{ ok: boolean }>("POST", `/pet/learning-seen/${id}`),
   wellbeingStatus: () => request<WellbeingStatus>("GET", "/wellbeing/status"),
+  wellbeingHistory: () =>
+    request<{ score: number; created_at: string }[]>("GET", "/wellbeing/history"),
+  insights: () => request<{ icon: string; text: string }[]>("GET", "/insights"),
   wellbeingSubmit: (answers: number[]) =>
     request<{ score: number; delta: number | null; pet_comment: string }>(
       "POST",

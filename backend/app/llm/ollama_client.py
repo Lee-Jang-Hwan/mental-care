@@ -33,6 +33,7 @@ def postprocess(
     pet_name: str,
     allow_suggestion: bool = True,
     expect_banmal: bool = False,
+    max_sentences: int = _MAX_SENTENCES,
 ) -> str | None:
     """정리된 대사 반환. 금칙어 위반이면 None (재생성 신호).
 
@@ -80,9 +81,9 @@ def postprocess(
     if expect_banmal and any(_POLITE_ENDING.search(p.strip()) for p in parts):
         return None  # 재생성
 
-    # ④ 문장 수 제한 — 종결부호 기준 앞 3문장
-    if len(parts) > _MAX_SENTENCES:
-        parts = parts[:_MAX_SENTENCES]
+    # ④ 문장 수 제한 — 종결부호 기준 (긴 고민엔 넉넉히)
+    if len(parts) > max_sentences:
+        parts = parts[:max_sentences]
     return " ".join(parts).strip()
 
 
@@ -122,6 +123,7 @@ async def chat(
     allow_suggestion: bool = True,
     expect_banmal: bool = False,
     skip_postprocess: bool = False,
+    long_reply: bool = False,
 ) -> str:
     """Ollama 호출 → 후처리. 금칙어/전량 권유/존댓말 혼입 시 재시도, 실패 시 폴백.
 
@@ -140,7 +142,7 @@ async def chat(
                         "keep_alive": _KEEP_ALIVE,
                         "options": {
                             "temperature": 0.7 if attempt == 0 else 0.4,
-                            "num_predict": 300 if skip_postprocess else 120,
+                            "num_predict": 300 if skip_postprocess else (220 if long_reply else 120),
                         },
                     },
                 )
@@ -151,7 +153,10 @@ async def chat(
             if skip_postprocess:
                 cleaned = _strip_markdown(raw).strip()
             else:
-                cleaned = postprocess(raw, pet_name, allow_suggestion, expect_banmal)
+                cleaned = postprocess(
+                    raw, pet_name, allow_suggestion, expect_banmal,
+                    max_sentences=5 if long_reply else _MAX_SENTENCES,
+                )
             if cleaned:
                 return cleaned
     return FALLBACK_REPLY
