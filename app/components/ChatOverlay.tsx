@@ -21,6 +21,7 @@ interface Bubble {
   role: "user" | "pet";
   content: string;
   safety?: SafetyPayload | null;
+  streaming?: boolean; // 스트리밍으로 채워지는 중인 펫 말풍선
 }
 
 export default function ChatOverlay({
@@ -50,17 +51,60 @@ export default function ChatOverlay({
     setInput("");
     setBusy(true);
     setBubbles((b) => [...b, { role: "user", content: text }]);
+
+    // 스트리밍 도착분을 펫 말풍선 하나에 이어 붙인다
+    const appendDelta = (sentence: string) => {
+      setBusy(false); // 첫 문장이 오면 '생각 중' 내림
+      setBubbles((b) => {
+        const last = b[b.length - 1];
+        if (last?.role === "pet" && last.streaming) {
+          return [
+            ...b.slice(0, -1),
+            { ...last, content: `${last.content} ${sentence}` },
+          ];
+        }
+        return [...b, { role: "pet", content: sentence, streaming: true }];
+      });
+    };
+    const finalize = (reply: string, safety: SafetyPayload | null) => {
+      setBubbles((b) => {
+        const last = b[b.length - 1];
+        if (last?.role === "pet" && last.streaming) {
+          return [...b.slice(0, -1), { role: "pet", content: reply, safety }];
+        }
+        return [...b, { role: "pet", content: reply, safety }];
+      });
+    };
+
+    let streamedAny = false;
     try {
-      const res = await api.chat(text);
-      setBubbles((b) => [
-        ...b,
-        { role: "pet", content: res.reply, safety: res.safety },
-      ]);
+      const res = await api.chatStream(text, (s) => {
+        streamedAny = true;
+        appendDelta(s);
+      });
+      finalize(res.reply, res.safety);
     } catch {
-      setBubbles((b) => [
-        ...b,
-        { role: "pet", content: "앗, 잠깐 연결이 흔들렸어. 다시 말해줄래?" },
-      ]);
+      if (streamedAny) {
+        // 일부는 이미 보여줌 — 그대로 두고 스트리밍 플래그만 정리
+        setBubbles((b) => {
+          const last = b[b.length - 1];
+          return last?.streaming ? [...b.slice(0, -1), { ...last, streaming: false }] : b;
+        });
+      } else {
+        // 스트리밍 자체가 안 되는 환경/일시 오류 — 기존 방식으로 폴백
+        try {
+          const res = await api.chat(text);
+          setBubbles((b) => [
+            ...b,
+            { role: "pet", content: res.reply, safety: res.safety },
+          ]);
+        } catch {
+          setBubbles((b) => [
+            ...b,
+            { role: "pet", content: "앗, 잠깐 연결이 흔들렸어. 다시 말해줄래?" },
+          ]);
+        }
+      }
     } finally {
       busyRef.current = false;
       setBusy(false);

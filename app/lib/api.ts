@@ -10,6 +10,7 @@
 // 필요 시 EXPO_PUBLIC_API_URL 환경변수로 오버라이드 가능
 export const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "https://api.wemii.kr";
 
+import { fetch as streamingFetch } from "expo/fetch";
 import * as SecureStore from "expo-secure-store";
 
 const TOKEN_KEY = "wemii_access_token";
@@ -290,6 +291,47 @@ export const api = {
   }) => request<CheckinResponse>("POST", "/checkin", body, 90000),
 
   chat: (text: string) => request<ChatResponse>("POST", "/chat", { text }, 90000),
+
+  /** SSE 스트리밍 채팅 — 문장이 완성될 때마다 onDelta 호출, 완료 시 전체 응답 반환.
+   *  실패하면 throw — 호출부에서 api.chat으로 폴백한다 (점진적 향상). */
+  chatStream: async (
+    text: string,
+    onDelta: (sentence: string) => void,
+  ): Promise<ChatResponse> => {
+    if (typeof TextDecoder === "undefined") {
+      throw new ApiError("스트리밍 미지원 런타임", 0); // → 폴백
+    }
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    const token = getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await streamingFetch(`${BASE_URL}/chat/stream`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ text }),
+    });
+    if (!res.ok || !res.body) throw new ApiError(`요청 실패 (${res.status})`, res.status);
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    let done: ChatResponse | null = null;
+    for (;;) {
+      const { value, done: eof } = await reader.read();
+      if (eof) break;
+      buf += decoder.decode(value, { stream: true });
+      let idx: number;
+      while ((idx = buf.indexOf("\n\n")) >= 0) {
+        const frame = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        const line = frame.split("\n").find((l) => l.startsWith("data: "));
+        if (!line) continue;
+        const evt = JSON.parse(line.slice(6));
+        if (evt.delta) onDelta(evt.delta as string);
+        if (evt.done) done = { reply: evt.reply, route: evt.route, safety: evt.safety };
+      }
+    }
+    if (!done) throw new ApiError("응답이 끊겼어요", 0);
+    return done;
+  },
   forestStatus: () => request<ForestStatus>("GET", "/forest"),
   stageSeen: () => request<{ ok: boolean }>("POST", "/pet/stage-seen"),
   taleToday: () => request<TaleStatus>("GET", "/tale/today"),
