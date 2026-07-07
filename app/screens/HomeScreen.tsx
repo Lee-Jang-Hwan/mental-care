@@ -42,6 +42,19 @@ interface Props {
 }
 
 
+// 온보딩 투어 진행 위치 — 화면 리마운트(체크인 다녀오기 등)에도 이어서 진행
+let tourIndex = 0;
+
+const TOUR_STEPS = (name: string): string[] => [
+  `안녕! 난 ${name}(이)야. 여기가 앞으로 우리가 함께 지낼 숲이야 🌲 (느낌표를 또 눌러봐!)`,
+  "왼쪽 위의 해(밤엔 달)를 누르면 오늘 마음을 기록할 수 있어. 그게 제일 중요해!",
+  "나무 위 둥지의 아기새를 누르면 나랑 수다 떨 수 있어. 텃밭에선 작은 미션도 받을 수 있고!",
+  "마음을 돌보면 도토리가 모여 — 오른쪽 나무의 도토리를 눌러봐. 간식도 주고 숲도 꾸밀 수 있어.",
+  "왼쪽 게시판엔 네 마음이 스티커 달력으로 쌓여. 가운데 모닥불은 일주일에 한 번, 같이 한 주를 돌아보는 자리야 🔥",
+  "오른쪽 집은 우리 집이야 — 내 모습이나 이름을 바꿀 수 있어. 그 옆 책장에선 네 하루가 매일 작은 동화가 돼 📖",
+  "그리고… 힘든 날엔 그냥 와. 내가 여기 있을게 💛",
+];
+
 const DECOR_META: Record<string, { emoji: string; name: string }> = {
   flower: { emoji: "🌼", name: "들꽃" },
   mushroom: { emoji: "🍄", name: "버섯" },
@@ -122,24 +135,22 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     });
   };
 
-  // 🌲 첫 만남 온보딩 — 체크인 0회인 동안은 앱을 열 때마다 안내 (첫 기록 후 영원히 종료)
+  // 🌲 첫 만남 온보딩 — 체크인 0회인 동안, 중단한 지점부터 이어서 (첫 기록 후 영원히 종료)
   const onboardSeeded = useRef(false);
   useEffect(() => {
     if (!home || onboardSeeded.current || home.checkin_count > 0) return;
     onboardSeeded.current = true;
-    (async () => {
-      try {
-        const name = home.pet_name;
-        setPetAlerts((q) => [
-          ...q,
-          { text: `안녕! 난 ${name}(이)야. 여기가 앞으로 우리가 함께 지낼 숲이야 🌲 (느낌표를 또 눌러봐!)` },
-          { text: "왼쪽 위의 해(밤엔 달)를 누르면 오늘 마음을 기록할 수 있어. 그게 제일 중요해!" },
-          { text: "나무 위 둥지의 아기새를 누르면 나랑 수다 떨 수 있어. 텃밭에선 작은 미션도 받을 수 있고!" },
-          { text: "마음을 돌보면 도토리가 모여 — 오른쪽 나무의 도토리를 눌러봐. 간식도 주고 숲도 꾸밀 수 있어." },
-          { text: "네 하루는 매일 책장에서 작은 동화가 돼. 그리고… 힘든 날엔 그냥 와. 내가 여기 있을게 💛" },
-        ]);
-      } catch {}
-    })();
+    const steps = TOUR_STEPS(home.pet_name);
+    if (tourIndex >= steps.length) return;
+    setPetAlerts((q) => [
+      ...q,
+      ...steps.slice(tourIndex).map((text) => ({
+        text,
+        onSeen: () => {
+          tourIndex += 1;
+        },
+      })),
+    ]);
   }, [home]);
 
   // 필요 표출 — 배움이 대기 중이 아닐 때, 세션당 1번 ❗로
