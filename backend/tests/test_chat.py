@@ -35,7 +35,7 @@ def setup_module():
     init_db()
     r = client.post(
         "/auth/signup",
-        json={"username": "chatuser", "password": "supersecret1", "pet_name": "보리"},
+        json={"username": "chatuser@test.com", "password": "supersecret1", "pet_name": "보리"},
     )
     TOKEN = r.json()["access_token"]
 
@@ -108,7 +108,7 @@ def test_chat_requires_auth():
 def test_pet_species_in_signup_and_home():
     r = client.post(
         "/auth/signup",
-        json={"username": "catowner", "password": "supersecret1",
+        json={"username": "catowner@test.com", "password": "supersecret1",
               "pet_name": "나비", "pet_species": "cat"},
     )
     assert r.status_code == 201
@@ -126,7 +126,7 @@ def test_pet_species_in_signup_and_home():
 def test_mission_today_and_complete():
     r = client.post(
         "/auth/signup",
-        json={"username": "missionuser", "password": "supersecret1", "pet_name": "콩"},
+        json={"username": "missionuser@test.com", "password": "supersecret1", "pet_name": "콩"},
     )
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
 
@@ -158,7 +158,7 @@ def test_mission_requires_auth():
 def test_pet_costume_update():
     r = client.post(
         "/auth/signup",
-        json={"username": "costumeuser", "password": "supersecret1"},
+        json={"username": "costumeuser@test.com", "password": "supersecret1"},
     )
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
     assert client.get("/auth/me", headers=h).json()["pet_costume"] == "none"
@@ -174,7 +174,7 @@ def test_crisis_turns_never_reinjected_into_llm_context(mock_llm):
     """🔴 안전 불변식: 과거 위기 턴(원문+핫라인 응답)은 LLM 컨텍스트에 재주입되지 않는다."""
     r = client.post(
         "/auth/signup",
-        json={"username": "safetyhist", "password": "supersecret1", "pet_name": "솜"},
+        json={"username": "safetyhist@test.com", "password": "supersecret1", "pet_name": "솜"},
     )
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
 
@@ -232,7 +232,7 @@ def test_costume_unlock_by_missions(mock_llm):
     """코스튬은 누적 미션 완료 수로 해금 — 잠긴 것 착용 시 403."""
     r = client.post(
         "/auth/signup",
-        json={"username": "unlockuser", "password": "supersecret1"},
+        json={"username": "unlockuser@test.com", "password": "supersecret1"},
     )
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
     uid = client.get("/auth/me", headers=h).json()["id"]
@@ -270,7 +270,7 @@ def test_multiple_missions_per_day_with_cap(mock_llm):
     """완료 후 '하나 더' — 하루 최대 3개, 미완료 중엔 새 미션 불가."""
     r = client.post(
         "/auth/signup",
-        json={"username": "multimission", "password": "supersecret1"},
+        json={"username": "multimission@test.com", "password": "supersecret1"},
     )
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
     client.post("/checkin", json={"emotion": "편안", "intensity": 2}, headers=h)

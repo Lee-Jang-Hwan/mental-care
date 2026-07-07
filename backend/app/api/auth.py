@@ -1,4 +1,5 @@
 """회원가입 / 로그인 / 내 정보(온보딩 프로필)."""
+import re
 import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -10,8 +11,11 @@ from app.auth.security import create_access_token, hash_password, verify_passwor
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+_EMAIL_RE = r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$"
+
+
 class SignupRequest(BaseModel):
-    username: str = Field(min_length=3, max_length=30, pattern=r"^[a-zA-Z0-9_.-]+$")
+    username: str = Field(min_length=5, max_length=254)  # 이메일 형식 — signup에서 검증
     password: str = Field(min_length=8, max_length=128)
     nickname: str | None = Field(default=None, max_length=20)  # 펫이 부르는 호칭
     pet_name: str | None = Field(default=None, max_length=20)  # 펫 이름 (사용자 설정)
@@ -66,6 +70,11 @@ def _profile(user: sqlite3.Row) -> ProfileResponse:
 
 @router.post("/signup", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 def signup(body: SignupRequest, db: sqlite3.Connection = Depends(get_db)):
+    if not re.match(_EMAIL_RE, body.username):
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "아이디는 이메일 주소 형식으로 입력해주세요 (예: name@example.com)",
+        )
     try:
         cur = db.execute(
             "INSERT INTO users (username, password_hash, nickname, pet_name, pet_species, speech_style)"

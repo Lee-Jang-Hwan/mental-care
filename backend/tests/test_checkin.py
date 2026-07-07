@@ -38,7 +38,7 @@ def setup_module():
     r = client.post(
         "/auth/signup",
         json={
-            "username": "loopuser",
+            "username": "loopuser@test.com",
             "password": "supersecret1",
             "nickname": "지훈",
             "pet_name": "몽글",
@@ -124,7 +124,7 @@ def test_context_persists_across_checkins(mock_llm):
     conn = get_conn()
     row = conn.execute(
         "SELECT checkin_count, persona_enc FROM user_context"
-        " WHERE user_id = (SELECT id FROM users WHERE username='loopuser')"
+        " WHERE user_id = (SELECT id FROM users WHERE username='loopuser@test.com')"
     ).fetchone()
     conn.close()
     assert row["checkin_count"] >= 6

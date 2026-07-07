@@ -24,7 +24,7 @@ def test_signup_login_me_flow():
     r = client.post(
         "/auth/signup",
         json={
-            "username": "tester1",
+            "username": "tester1@test.com",
             "password": "supersecret1",
             "nickname": "지훈",
             "pet_name": "토리",
@@ -36,13 +36,13 @@ def test_signup_login_me_flow():
     r = client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 200
     body = r.json()
-    assert body["username"] == "tester1"
+    assert body["username"] == "tester1@test.com"
     assert body["pet_name"] == "토리"
     assert body["speech_style"] == "반말"
 
     # 로그인으로 새 토큰
     r = client.post(
-        "/auth/login", json={"username": "tester1", "password": "supersecret1"}
+        "/auth/login", json={"username": "tester1@test.com", "password": "supersecret1"}
     )
     assert r.status_code == 200
 
@@ -58,17 +58,17 @@ def test_signup_login_me_flow():
 
 
 def test_duplicate_username_409():
-    payload = {"username": "dup_user", "password": "supersecret1"}
+    payload = {"username": "dup_user@test.com", "password": "supersecret1"}
     assert client.post("/auth/signup", json=payload).status_code == 201
     assert client.post("/auth/signup", json=payload).status_code == 409
 
 
 def test_wrong_password_401():
     client.post(
-        "/auth/signup", json={"username": "tester2", "password": "supersecret1"}
+        "/auth/signup", json={"username": "tester2@test.com", "password": "supersecret1"}
     )
     r = client.post(
-        "/auth/login", json={"username": "tester2", "password": "wrongpass99"}
+        "/auth/login", json={"username": "tester2@test.com", "password": "wrongpass99"}
     )
     assert r.status_code == 401
 
@@ -81,7 +81,7 @@ def test_password_is_hashed_and_vault_roundtrip():
     # 비밀번호가 평문으로 저장되지 않는지
     conn = get_conn()
     row = conn.execute(
-        "SELECT password_hash FROM users WHERE username = 'tester1'"
+        "SELECT password_hash FROM users WHERE username = 'tester1@test.com'"
     ).fetchone()
     conn.close()
     assert "supersecret1" not in row["password_hash"]
@@ -93,3 +93,9 @@ def test_password_is_hashed_and_vault_roundtrip():
     assert secret.encode() not in enc
     assert vault.decrypt(enc) == secret
     assert vault.encrypt(None) is None and vault.decrypt(None) is None
+
+
+def test_signup_requires_email_format():
+    r = client.post("/auth/signup", json={"username": "plainname", "password": "supersecret1"})
+    assert r.status_code == 400
+    assert "이메일" in r.json()["detail"]

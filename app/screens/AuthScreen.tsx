@@ -107,9 +107,11 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
       <View style={s.card}>
         <TextInput
           style={s.input}
-          placeholder="아이디"
+          placeholder={mode === "signup" ? "이메일 주소 (아이디로 사용돼요)" : "아이디 (이메일)"}
           placeholderTextColor={colors.subtext}
           autoCapitalize="none"
+          keyboardType="email-address"
+          autoComplete="email"
           value={username}
           onChangeText={setUsername}
         />

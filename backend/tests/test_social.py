@@ -73,7 +73,7 @@ def test_google_callback_creates_user(monkeypatch):
 def test_social_account_cannot_password_login():
     """소셜 계정은 비밀번호 로그인 불가 (500이 아니라 401)."""
     r = client.post(
-        "/auth/login", json={"username": "kakao_99001122", "password": "anything123"}
+        "/auth/login", json={"username": "kakao_99001122@test.com", "password": "anything123"}
     )
     assert r.status_code == 401
 

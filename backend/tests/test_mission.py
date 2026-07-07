@@ -31,10 +31,10 @@ def setup_module():
     global TOKEN
     init_db()
     client.post("/auth/signup", json={
-        "username": "acorntester", "password": "test-pass-123",
+        "username": "acorntester@test.com", "password": "test-pass-123",
         "nickname": "도토리", "pet_name": "다람이",
     })
-    r = client.post("/auth/login", json={"username": "acorntester", "password": "test-pass-123"})
+    r = client.post("/auth/login", json={"username": "acorntester@test.com", "password": "test-pass-123"})
     TOKEN = r.json()["access_token"]
 
 def _forest():
@@ -123,11 +123,11 @@ def test_need_detection_negative_streak():
     from app.db.database import get_conn
     from app.needs import today_need
     client.post("/auth/signup", json={
-        "username": "needtester", "password": "test-pass-123",
+        "username": "needtester@test.com", "password": "test-pass-123",
         "nickname": "니드", "pet_name": "니디",
     })
     conn = get_conn()
-    uid = conn.execute("SELECT id FROM users WHERE username='needtester'").fetchone()["id"]
+    uid = conn.execute("SELECT id FROM users WHERE username='needtester@test.com'").fetchone()["id"]
     for day in ("-1 days", "0 days"):  # 정오 고정 — 새벽 실행 시 sleep 우선순위에 걸리지 않게
         conn.execute(
             "INSERT INTO checkins (user_id, emotion, valence, arousal, intensity, created_at)"
