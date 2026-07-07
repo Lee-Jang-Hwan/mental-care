@@ -3,6 +3,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -85,6 +86,7 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
       setToken(access_token);
       onLoggedIn();
     } catch (e) {
+      Keyboard.dismiss(); // 에러 박스가 키보드에 가리지 않게
       setError(e instanceof Error ? e.message : "오류가 발생했어요");
       busyRef.current = false;
       setBusy(false);
@@ -152,6 +154,11 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
             />
           </>
         )}
+        {error && (
+          <View style={s.errorBox}>
+            <Text style={s.errorBoxText}>⚠️ {error}</Text>
+          </View>
+        )}
         <Pressable style={s.primaryBtn} onPress={submit} disabled={busy}>
           <Text style={s.primaryBtnText}>
             {mode === "login" ? "로그인" : "가입하고 시작하기"}
@@ -181,7 +188,6 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
           </Pressable>
         )}
         {busy && <ActivityIndicator color={colors.subtext} />}
-        {error && <Text style={s.error}>{error}</Text>}
       </View>
     </ScrollView>
     </KeyboardAvoidingView>
@@ -189,6 +195,16 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
 }
 
 const s = StyleSheet.create({
+  errorBox: {
+    backgroundColor: "#FBEAE5",
+    borderWidth: 1,
+    borderColor: "#E8B4A0",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    alignSelf: "stretch",
+  },
+  errorBoxText: { color: "#A84A3E", fontSize: 13.5, fontWeight: "700", textAlign: "center" },
   page: {
     flex: 1,
     backgroundColor: colors.bg,
