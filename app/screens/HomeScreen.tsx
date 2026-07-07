@@ -2,7 +2,6 @@
  * 홈 — 숲에 사는 펫 (무디 레퍼런스: 고정 단일 화면, 팝업 구조).
  *  풀스크린 숲 씬 / 왼쪽 세로 아이콘 / 미션·안전은 팝업 / 하단 체크인 CTA
  */
-import * as SecureStore from "expo-secure-store";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -123,15 +122,13 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     });
   };
 
-  // 🌲 첫 만남 온보딩 — 펫이 ❗로 하나씩 세계를 안내 (기기당 1회)
+  // 🌲 첫 만남 온보딩 — 체크인 0회인 동안은 앱을 열 때마다 안내 (첫 기록 후 영원히 종료)
   const onboardSeeded = useRef(false);
   useEffect(() => {
     if (!home || onboardSeeded.current || home.checkin_count > 0) return;
     onboardSeeded.current = true;
     (async () => {
       try {
-        if (await SecureStore.getItemAsync("wemii_onboarded")) return;
-        await SecureStore.setItemAsync("wemii_onboarded", "1");
         const name = home.pet_name;
         setPetAlerts((q) => [
           ...q,
