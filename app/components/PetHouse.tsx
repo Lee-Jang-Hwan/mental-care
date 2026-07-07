@@ -1,5 +1,6 @@
 /** 숲 속 펫의 집 + 나무 팻말("{펫이름}네 집") — 터치하면 설정이 열린다. */
-import { Pressable, StyleSheet } from "react-native";
+import { Animated, Pressable, StyleSheet } from "react-native";
+import { useWorldTouch } from "./ForestButtons";
 import Svg, { Circle, Ellipse, G, Path, Rect, Text as SvgText } from "react-native-svg";
 
 export default function PetHouse({
@@ -15,8 +16,10 @@ export default function PetHouse({
   const label = `${short}네 집`;
   // 판자(58) 안에서 좌우 여백 ~5씩 확보되도록 글자 수 기준 크기 조절
   const fontSize = label.length > 6 ? 9.5 : label.length > 5 ? 11 : 12;
+  const t = useWorldTouch(true, 2200);
   return (
-    <Pressable onPress={onPress} hitSlop={10} style={s.wrap}>
+    <Pressable onPress={onPress} onPressIn={t.onPressIn} onPressOut={t.onPressOut} hitSlop={10} style={s.wrap}>
+      <Animated.View style={{ transform: [{ scale: t.scale }] }}>
       <Svg width={size} height={size * (95 / 162)} viewBox="0 0 162 95">
         {/* ── 나무 팻말 — 낮고 큼직하게, 좌우 여백 있게 ── */}
         <G>
@@ -50,6 +53,7 @@ export default function PetHouse({
           <Path d="M22.5,62 L33.5,62 M28,56.5 L28,67.5" stroke="#A98467" strokeWidth={1.2} />
         </G>
       </Svg>
+      </Animated.View>
     </Pressable>
   );
 }

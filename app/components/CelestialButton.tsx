@@ -5,6 +5,7 @@
 import { useEffect, useRef } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, G, Line, Path } from "react-native-svg";
+import { useWorldTouch } from "./ForestButtons";
 
 export default function CelestialButton({
   night,
@@ -30,11 +31,14 @@ export default function CelestialButton({
     return () => anim.stop();
   }, [glow]);
 
+  const t = useWorldTouch(false);
   return (
-    <Pressable onPress={onPress} hitSlop={12} style={s.wrap}>
+    <Pressable onPress={onPress} onPressIn={t.onPressIn} onPressOut={t.onPressOut} hitSlop={12} style={s.wrap}>
       <Animated.View
         style={{
-          transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }],
+          transform: [
+            { scale: Animated.multiply(t.scale, glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] })) },
+          ],
         }}
       >
         <Svg width={size} height={size} viewBox="0 0 64 64">
