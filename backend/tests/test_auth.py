@@ -99,3 +99,33 @@ def test_signup_requires_email_format():
     r = client.post("/auth/signup", json={"username": "plainname", "password": "supersecret1"})
     assert r.status_code == 400
     assert "이메일" in r.json()["detail"]
+
+
+def test_admin_requires_key(monkeypatch):
+    # 키 미설정 → 503
+    monkeypatch.delenv("WEMII_ADMIN_KEY", raising=False)
+    assert client.get("/admin/api/stats").status_code == 503
+    # 키 설정 + 오답 → 401, 정답 → 200
+    monkeypatch.setenv("WEMII_ADMIN_KEY", "test-admin-key")
+    assert client.get("/admin/api/stats", headers={"X-Admin-Key": "wrong"}).status_code == 401
+    r = client.get("/admin/api/stats", headers={"X-Admin-Key": "test-admin-key"})
+    assert r.status_code == 200 and "users" in r.json()
+    users = client.get("/admin/api/users", headers={"X-Admin-Key": "test-admin-key"}).json()
+    assert isinstance(users, list) and all("password" not in u for u in users)
+
+
+def test_admin_delete_user_cascades(monkeypatch):
+    monkeypatch.setenv("WEMII_ADMIN_KEY", "test-admin-key")
+    H = {"X-Admin-Key": "test-admin-key"}
+    r = client.post("/auth/signup", json={"username": "todelete@test.com", "password": "supersecret1"})
+    token = r.json()["access_token"]
+    client.post("/checkin", json={"emotion": "편안", "intensity": 3},
+                headers={"Authorization": f"Bearer {token}"})
+    conn = get_conn()
+    uid = conn.execute("SELECT id FROM users WHERE username='todelete@test.com'").fetchone()["id"]
+    conn.close()
+    assert client.delete(f"/admin/api/users/{uid}", headers=H).status_code == 200
+    conn = get_conn()
+    assert conn.execute("SELECT 1 FROM users WHERE id=?", (uid,)).fetchone() is None
+    assert conn.execute("SELECT 1 FROM checkins WHERE user_id=?", (uid,)).fetchone() is None
+    conn.close()
