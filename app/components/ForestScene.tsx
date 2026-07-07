@@ -18,6 +18,7 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { timeTheme } from "../lib/theme";
+import { TreeLeft, TreeRight } from "./Tree";
 
 type Season = "spring" | "summer" | "autumn" | "winter";
 
@@ -103,17 +104,9 @@ export default function ForestScene({
         opacity={0.75}
       />
 
-      {/* 왼쪽 큰 나무 */}
-      <Rect x={7} y={42} width={4.5} height={26} rx={2} fill={t.trunk} />
-      <Circle cx={9} cy={34} r={13} fill={treeColor} />
-      <Circle cx={17} cy={40} r={9} fill={treeColor} opacity={0.92} />
-      <Circle cx={2} cy={41} r={8} fill={treeColor} opacity={0.92} />
-
-      {/* 오른쪽 큰 나무 */}
-      <Rect x={88} y={40} width={4.8} height={28} rx={2} fill={t.trunk} />
-      <Circle cx={90} cy={31} r={14} fill={treeColor} />
-      <Circle cx={81} cy={38} r={9} fill={treeColor} opacity={0.92} />
-      <Circle cx={98} cy={39} r={9} fill={treeColor} opacity={0.92} />
+      {/* 좌우 큰 나무 */}
+      <TreeLeft canopy={treeColor} trunk={t.trunk} night={t.night} />
+      <TreeRight canopy={treeColor} trunk={t.trunk} night={t.night} />
 
       {/* 계절 하늘 요소 — 봄 꽃잎 / 가을 낙엽 / 겨울 눈 */}
       {season === "spring" && (
