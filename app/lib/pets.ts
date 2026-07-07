@@ -25,14 +25,18 @@ export const COSTUMES: { key: Costume; name: string }[] = [
   { key: "crown", name: "왕관" },
 ];
 
-/** 사분면별 보조 표정(펫 옆에 뜨는 감정 표식)과 행동(애니메이션 종류) */
+/** 사분면별 보조 표정(펫 위 상태 배지: 이모지+라벨)과 행동(애니메이션 종류) */
 export const QUADRANT_BEHAVIOR: Record<
   string,
-  { accessory: string; motion: "bounce" | "sway" | "tremble" | "droop" | "breathe" }
+  {
+    accessory: string;
+    label: string; // 배지에 이모지와 함께 표시 — 이모지만으론 뜻이 안 읽혀서
+    motion: "bounce" | "sway" | "tremble" | "droop" | "breathe";
+  }
 > = {
-  positive_high: { accessory: "✨", motion: "bounce" },   // 신나서 통통
-  positive_low: { accessory: "🌿", motion: "sway" },      // 편안하게 살랑
-  negative_high: { accessory: "💦", motion: "tremble" },  // 초조하게 파르르
-  negative_low: { accessory: "🫂", motion: "droop" },     // 축 처져 느린 숨
-  neutral: { accessory: "…", motion: "breathe" },         // 무던하게 숨쉬기
+  positive_high: { accessory: "✨", label: "신남", motion: "bounce" },   // 신나서 통통
+  positive_low: { accessory: "🌿", label: "평온", motion: "sway" },      // 편안하게 살랑
+  negative_high: { accessory: "💦", label: "긴장", motion: "tremble" },  // 초조하게 파르르
+  negative_low: { accessory: "💧", label: "가라앉음", motion: "droop" }, // 축 처져 느린 숨
+  neutral: { accessory: "💭", label: "그냥그럼", motion: "breathe" },    // 무던하게 숨쉬기
 };

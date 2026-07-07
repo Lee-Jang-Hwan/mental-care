@@ -343,9 +343,11 @@ export default function PetAvatar({
             >
               <PetSprite species={species} quadrant={quadrant} costume={costume} size={effSize} />
             </Animated.View>
-            {/* 바닥 그림자 — 잔디 위에 서 있는 느낌 */}
-            <View style={[s.shadow, { width: effSize * 0.72 }]} />
-            <Text style={[s.accessory, { fontSize: effSize * 0.24 }]}>{behavior.accessory}</Text>
+            {/* 상태 배지 — 이모지+라벨 (이모지 홀로는 뜻이 안 읽힘) */}
+            <View style={s.stateBadge}>
+              <Text style={s.stateBadgeEmoji}>{behavior.accessory}</Text>
+              <Text style={s.stateBadgeLabel}>{behavior.label}</Text>
+            </View>
           </View>
         </Animated.View>
       </Pressable>
@@ -449,20 +451,31 @@ function EggView({
           🥚
         </Animated.Text>
       </Pressable>
-      <View style={[s.shadow, { width: size * 0.5 }]} />
     </View>
   );
 }
 
 const s = StyleSheet.create({
   wrap: { alignItems: "center" },
-  shadow: {
-    height: 10,
+  stateBadge: {
+    position: "absolute",
+    top: -10,
+    right: -26,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: "#FFFFFFE6",
     borderRadius: 999,
-    backgroundColor: "#00000022",
-    marginTop: -6,
+    paddingHorizontal: 8,
+    paddingVertical: 3.5,
+    shadowColor: "#8a7a5c",
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
-  accessory: { position: "absolute", top: -4, right: -10 },
+  stateBadgeEmoji: { fontSize: 12 },
+  stateBadgeLabel: { fontSize: 11, fontWeight: "700", color: "#6B5E4A" },
   murmurBubble: {
     position: "absolute",
     top: -26,
