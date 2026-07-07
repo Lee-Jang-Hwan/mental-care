@@ -68,7 +68,7 @@ export default function ChatOverlay({
   };
 
   return (
-    <View style={[StyleSheet.absoluteFill, { zIndex: 60, elevation: 60 }]}>
+    <View style={[StyleSheet.absoluteFill, { zIndex: 60 }]}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {/* 헤더 */}
         <View style={s.header}>
