@@ -15,7 +15,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.auth.deps import get_current_user, get_db
-from app import acorns
+from app import acorns, decor
 from app.api.chat import _chat_turns
 from app.care import followup_for
 from app.context import persona as persona_mod
@@ -46,6 +46,7 @@ class CheckinResponse(BaseModel):
     safety: dict | None = None            # 위기 시 핫라인 등
     followup_question: str | None = None  # A1 — 감정별 근거 기반 후속 질문
     suggest_breathing: bool = False       # A2 — 함께 숨쉬기 제안 (긴장 4+)
+    earned_decor: dict | None = None      # 해자 A — 하루 첫 체크인이 남긴 기억 오브젝트
 
 
 @router.post("", response_model=CheckinResponse)
@@ -138,6 +139,18 @@ async def create_checkin(
     # 돌봄 도토리 +1 (일 상한 내)
     acorns.award(db, user["id"], "checkin")
 
+    # 기억 오브젝트 (해자 A) — 하루 첫 체크인이 숲에 남기는 표식 (위기 제외)
+    today_count = db.execute(
+        "SELECT COUNT(*) AS c FROM checkins WHERE user_id = ?"
+        " AND date(created_at) = date('now', 'localtime')",
+        (user["id"],),
+    ).fetchone()["c"]
+    earned_decor = None
+    if not signal.is_crisis and today_count == 1:
+        earned_decor = decor.earned_for_checkin(
+            db, user["id"], emotion, valence, body.intensity
+        )
+
     # ④ 맥락 갱신 — 말투 학습(스타일만) + 요약 + 교정수위 (①에서 로드한 context 재사용)
     profile = context["profile"]
     if body.free_text and not signal.is_crisis:
@@ -167,6 +180,7 @@ async def create_checkin(
         safety=safety_payload,
         followup_question=care["question"],
         suggest_breathing=care["suggest_breathing"],
+        earned_decor=earned_decor,
     )
 
 

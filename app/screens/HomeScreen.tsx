@@ -262,7 +262,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const st = home.pet_state;
   return (
     <View style={{ flex: 1 }}>
-      <ForestScene t={t} mood={st.quadrant} />
+      <ForestScene t={t} mood={st.quadrant} arc={home.forest_arc} />
       <DecorField items={forest?.items ?? []} night={t.night} />
       <Butterflies night={t.night} />
       {st.quadrant === "negative_low" && <RainLayer />}
@@ -367,6 +367,15 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
             >
               <Text style={s.speechClose}>✕</Text>
             </Pressable>
+
+            {/* 기억 오브젝트가 숲에 생겼을 때 (해자 A) */}
+            {speech.earned_decor && (
+              <View style={s.earnedChip}>
+                <Text style={s.earnedText}>
+                  🌱 {speech.earned_decor.note ?? "오늘의 표식"}이 숲에 생겼어
+                </Text>
+              </View>
+            )}
 
             {/* 함께 숨쉬기 제안 (긴장 4+) */}
             {speech.suggest_breathing && followupThread.length === 0 && (
@@ -492,7 +501,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
 
             <Text style={s.decorHeader}>숲 꾸미기</Text>
             {Object.entries(forest?.catalog ?? {}).map(([type, info]) => {
-              const owned = (forest?.items ?? []).filter((i) => i === type).length;
+              const owned = (forest?.items ?? []).filter((i) => i.type === type).length;
               const soldout = owned >= info.max;
               return (
                 <View key={type} style={s.decorRow}>
@@ -708,6 +717,14 @@ const s = StyleSheet.create({
     ...shadow,
   },
   speechText: { fontSize: 15, lineHeight: 22, color: colors.text },
+  earnedChip: {
+    backgroundColor: "#EAF3E6",
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    alignSelf: "flex-start",
+  },
+  earnedText: { fontSize: 12.5, color: "#4E7C3A", fontWeight: "600" },
   speechHeader: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   speechClose: { fontSize: 14, color: colors.subtext, fontWeight: "700", padding: 2 },
   speechCloseBtn: { position: "absolute", top: 10, right: 12, zIndex: 1 },

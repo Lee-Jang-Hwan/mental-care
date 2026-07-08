@@ -1,22 +1,16 @@
-"""숲 상호작용 — 도토리 잔액·간식 주기·숲 꾸미기 (Wave 2: 펫 3엔진의 성취·애정)."""
-import json
+"""숲 상호작용 — 도토리 잔액·간식 주기·숲 꾸미기 (Wave 2: 펫 3엔진의 성취·애정).
+
+장식은 기억 오브젝트 (해자 A) — decor_items 테이블에 provenance와 함께 저장.
+"""
 import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from app import acorns
+from app import acorns, decor
 from app.auth.deps import get_current_user, get_db
 
 router = APIRouter(prefix="/forest", tags=["forest"])
-
-
-def _items(user: sqlite3.Row) -> list[str]:
-    try:
-        v = json.loads(user["forest_items"] or "[]")
-        return v if isinstance(v, list) else []
-    except (json.JSONDecodeError, TypeError):
-        return []
 
 
 @router.get("")
@@ -28,7 +22,7 @@ def forest_status(
         "acorns": acorns.balance(db, user["id"]),
         "earned_today": acorns.earned_today(db, user["id"]),
         "daily_cap": acorns.DAILY_EARN_CAP,
-        "items": _items(user),
+        "items": decor.list_items(db, user["id"]),  # [{type, source, emotion, note, created_at}]
         "catalog": {
             k: {"cost": c, "max": m} for k, (c, m) in acorns.DECOR_CATALOG.items()
         },
@@ -68,16 +62,12 @@ def decorate(
     """숲에 장식 놓기 — 카탈로그 가격만큼 도토리 사용."""
     if body.type not in acorns.DECOR_CATALOG:
         raise HTTPException(400, "없는 장식이에요")
-    cost, max_count = acorns.DECOR_CATALOG[body.type]
-    items = _items(user)
-    if items.count(body.type) >= max_count:
+    if decor.count_of(db, user["id"], body.type) >= acorns.DECOR_CATALOG[body.type][1]:
         raise HTTPException(400, "이 장식은 더 놓을 수 없어요")
-    if not acorns.spend(db, user["id"], cost, "decorate"):
+    if not decor.buy(db, user["id"], body.type):
         raise HTTPException(400, "도토리가 부족해요")
-    items.append(body.type)
-    db.execute(
-        "UPDATE users SET forest_items = ? WHERE id = ?",
-        (json.dumps(items), user["id"]),
-    )
     db.commit()
-    return {"items": items, "acorns": acorns.balance(db, user["id"])}
+    return {
+        "items": decor.list_items(db, user["id"]),
+        "acorns": acorns.balance(db, user["id"]),
+    }

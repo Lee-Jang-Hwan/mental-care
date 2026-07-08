@@ -176,11 +176,20 @@ export interface TaleStatus {
   reason: "done" | "ready" | "no_checkin" | "rest" | "weekly_limit";
 }
 
+// 숲 장식 = 기억 오브젝트 (해자 A)
+export interface DecorItem {
+  type: string;
+  source: "bought" | "earned";
+  emotion: string | null;
+  note: string | null;
+  created_at: string;
+}
+
 export interface ForestStatus {
   acorns: number;
   earned_today: number;
   daily_cap: number;
-  items: string[];
+  items: DecorItem[];
   catalog: Record<string, { cost: number; max: number }>;
   treat_cost: number;
 }
@@ -193,6 +202,7 @@ export interface CheckinResponse {
   safety: SafetyPayload | null;
   followup_question: string | null; // A1 — 감정별 후속 질문
   suggest_breathing: boolean;       // A2 — 함께 숨쉬기 제안
+  earned_decor: { type: string; note: string | null } | null; // 해자 A
 }
 
 // ── 채팅 · 홈 ──────────────────────────────────────────
@@ -224,6 +234,7 @@ export interface PetHome {
   new_learning: { id: number; item: string } | null;
   need: { kind: string; text: string } | null;
   murmurs: string[];
+  forest_arc: "recovering" | null; // 해자 A — 회복 궤적
 }
 
 export interface Mission {
@@ -353,7 +364,7 @@ export const api = {
   forestTreat: () =>
     request<{ reaction: string; acorns: number }>("POST", "/forest/treat"),
   forestDecorate: (type: string) =>
-    request<{ items: string[]; acorns: number }>("POST", "/forest/decorate", { type }),
+    request<{ items: DecorItem[]; acorns: number }>("POST", "/forest/decorate", { type }),
   checkinFollowup: (checkin_id: number, text: string) =>
     request<{ reply: string; route: string; safety: SafetyPayload | null }>(
       "POST",

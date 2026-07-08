@@ -1,9 +1,14 @@
 /**
- * 숲 장식 스프라이트 — 도토리로 산 들꽃·버섯·랜턴·연못.
+ * 숲 장식 스프라이트 — 기억 오브젝트 (해자 A).
+ * 도토리로 사거나(bought) 의미 있는 날에 받은(earned) 들꽃·버섯·랜턴·연못.
+ * 탭하면 그 장식이 온 날의 기억(note)이 잠깐 떠오른다.
  * 배경 SVG(stretch) 밖의 독립 스프라이트라 비율이 찌그러지지 않는다.
  */
-import { StyleSheet, View } from "react-native";
+import { useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
+import type { DecorItem } from "../lib/api";
+import { colors, radius, shadow } from "../lib/theme";
 
 // 바닥 기준점 (화면 %) — 텃밭(좌하)·모닥불(중하)·책장(우하)·집·게시판을 피한 자리
 const SLOTS: Record<string, { x: number; y: number }[]> = {
@@ -95,19 +100,36 @@ const SPRITES: Record<string, { render: (night: boolean) => React.ReactElement; 
   pond: { render: () => <Pond />, w: 78, h: 34 },
 };
 
-export default function DecorField({ items, night }: { items: string[]; night: boolean }) {
+function memoryText(it: DecorItem): string {
+  const day = it.created_at?.slice(0, 10) ?? "";
+  const base = it.note ?? (it.source === "earned" ? "그날의 기억" : "네가 놓은 장식");
+  return day ? `${base}\n${day}` : base;
+}
+
+export default function DecorField({ items, night }: { items: DecorItem[]; night: boolean }) {
   const counts: Record<string, number> = {};
+  const [openIdx, setOpenIdx] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const show = (i: number) => {
+    setOpenIdx(i);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpenIdx(null), 2800);
+  };
+
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 2 }]}>
-      {items.map((type, i) => {
+    <View style={[StyleSheet.absoluteFill, { zIndex: 2 }]} pointerEvents="box-none">
+      {items.map((it, i) => {
+        const type = it.type;
         const idx = counts[type] ?? 0;
         counts[type] = idx + 1;
         const slot = SLOTS[type]?.[idx];
         const sprite = SPRITES[type];
         if (!slot || !sprite) return null;
         return (
-          <View
+          <Pressable
             key={`${type}-${i}`}
+            onPress={() => show(i)}
             style={{
               position: "absolute",
               left: `${slot.x}%`,
@@ -117,9 +139,31 @@ export default function DecorField({ items, night }: { items: string[]; night: b
             }}
           >
             {sprite.render(night)}
-          </View>
+            {openIdx === i && (
+              <View style={s.memory} pointerEvents="none">
+                <Text style={s.memoryText}>{memoryText(it)}</Text>
+              </View>
+            )}
+          </Pressable>
         );
       })}
     </View>
   );
 }
+
+const s = StyleSheet.create({
+  memory: {
+    position: "absolute",
+    bottom: "100%",
+    alignSelf: "center",
+    marginBottom: 4,
+    minWidth: 96,
+    maxWidth: 160,
+    backgroundColor: "#FFFFFFF2",
+    borderRadius: radius.card,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    ...shadow,
+  },
+  memoryText: { fontSize: 12, lineHeight: 17, color: colors.text, textAlign: "center" },
+});

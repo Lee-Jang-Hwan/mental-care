@@ -307,6 +307,20 @@ def pet_home(
     emotion = row["emotion"] if row else None
     intensity = (row["intensity"] or 3) if row else 3
 
+    # 살아있는 숲 (해자 A) — 힘든 시기를 지나 올라오는 '회복 궤적'을 숲에 비춘다.
+    # 희망 편향: 부정→긍정 전환일 때만 켠다 (가라앉음은 오늘 mood 레이어가 이미 표현).
+    vals = [
+        r["v"] for r in db.execute(
+            "SELECT valence AS v FROM checkins WHERE user_id = ? ORDER BY id DESC LIMIT 5",
+            (user["id"],),
+        ).fetchall()
+    ]
+    forest_arc = None
+    if len(vals) >= 3 and vals[0] > 0:
+        earlier = vals[1:]
+        if sum(earlier) / len(earlier) < 0:  # 직전 흐름은 무거웠는데 지금 올라옴
+            forest_arc = "recovering"
+
     # 성장 (Wave 3) — grew는 마지막으로 본 단계보다 올라갔을 때
     growth = acorns.growth_info(db, user["id"])
     grew = growth["stage"] > (user["last_seen_stage"] or 0)
@@ -359,6 +373,7 @@ def pet_home(
         "new_learning": {"id": learning["id"], "item": learning["item"]} if learning else None,
         "need": need,
         "murmurs": day_murmurs,
+        "forest_arc": forest_arc,  # 해자 A — "recovering" | None
     }
 
 

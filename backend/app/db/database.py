@@ -4,6 +4,7 @@
 - 민감 텍스트 컬럼(*_enc)은 crypto.vault로 암호화된 BLOB
 - 스키마 근거: docs/감정체크인_설계.md §10 (체크인 1건 스키마)
 """
+import json
 import sqlite3
 from pathlib import Path
 
@@ -162,6 +163,21 @@ CREATE TABLE IF NOT EXISTS detection_review (
     created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 CREATE INDEX IF NOT EXISTS idx_review_pending ON detection_review(verdict, created_at);
+
+-- 숲 장식 = 기억 오브젝트 (해자 A): 코스메틱이 아니라 '언제·어떤 마음에서 온 것'.
+-- source='earned'는 의미 있는 순간에 자동 지급(좋았던 날의 꽃, 힘든 날을 지난 랜턴),
+-- 'bought'는 도토리 구매. 탭하면 note/emotion으로 그날을 되짚는다.
+-- emotion·note는 라벨 유래(원문 아님) — 프라이버시 원칙 유지.
+CREATE TABLE IF NOT EXISTS decor_items (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    type        TEXT NOT NULL,                 -- flower|mushroom|lantern|pond
+    source      TEXT NOT NULL DEFAULT 'bought',-- 'bought' | 'earned'
+    emotion     TEXT,                          -- 획득 순간 감정 라벨
+    note        TEXT,                          -- 그날을 되짚는 짧은 메모
+    created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_decor_user ON decor_items(user_id);
 """
 
 
@@ -258,6 +274,28 @@ def _backfill_acorns(conn: sqlite3.Connection) -> None:
     )
 
 
+def _backfill_decor(conn: sqlite3.Connection) -> None:
+    """기존 users.forest_items(JSON 배열)을 decor_items 행으로 1회 이관.
+
+    decor_items가 이미 있으면 건너뜀. 이관분은 provenance 없는 'bought'로.
+    """
+    if conn.execute("SELECT 1 FROM decor_items LIMIT 1").fetchone():
+        return
+    for u in conn.execute(
+        "SELECT id, forest_items FROM users WHERE forest_items IS NOT NULL"
+    ).fetchall():
+        try:
+            items = json.loads(u["forest_items"] or "[]")
+        except (json.JSONDecodeError, TypeError):
+            items = []
+        for t in items:
+            if isinstance(t, str):
+                conn.execute(
+                    "INSERT INTO decor_items (user_id, type, source) VALUES (?, ?, 'bought')",
+                    (u["id"], t),
+                )
+
+
 def init_db(db_path: Path | None = None) -> None:
     conn = get_conn(db_path)
     try:
@@ -275,6 +313,7 @@ def init_db(db_path: Path | None = None) -> None:
             except sqlite3.OperationalError:
                 pass  # json_extract 미지원 등 — 신규 행부터는 route 직접 기록됨
         _backfill_acorns(conn)
+        _backfill_decor(conn)
         conn.commit()
     finally:
         conn.close()

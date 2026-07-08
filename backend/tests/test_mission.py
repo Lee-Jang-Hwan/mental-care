@@ -147,3 +147,66 @@ def test_pet_home_includes_need_and_murmurs():
     r = client.get("/pet", headers={"Authorization": f"Bearer {TOKEN}"}).json()
     assert "need" in r and "murmurs" in r
     assert isinstance(r["murmurs"], list)
+
+
+# ── 해자 A: 기억 오브젝트 ───────────────────────────────
+def test_decor_items_are_objects_with_provenance():
+    """/forest items는 provenance 담긴 객체 배열이다 (문자열 배열 아님)."""
+    f = _forest()
+    assert isinstance(f["items"], list)
+    for it in f["items"]:
+        assert set(it) >= {"type", "source", "emotion", "note", "created_at"}
+
+
+def test_hard_day_checkin_earns_lantern():
+    """힘든 날(부정·강도4+) 첫 체크인 → 랜턴 기억 오브젝트 (earned)."""
+    r = client.post("/auth/signup", json={
+        "username": "decor-hard@test.com", "password": "test-pass-123", "pet_name": "등"})
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    body = client.post("/checkin", json={"emotion": "우울", "intensity": 5,
+                                         "free_text": "너무 지친 하루였어"}, headers=h).json()
+    assert body["earned_decor"] and body["earned_decor"]["type"] == "lantern"
+    items = client.get("/forest", headers=h).json()["items"]
+    lantern = [i for i in items if i["type"] == "lantern"]
+    assert lantern and lantern[0]["source"] == "earned" and lantern[0]["note"]
+
+
+def test_good_day_earns_flower_once_per_day():
+    """좋은 날 첫 체크인 → 꽃. 같은 날 두 번째 체크인은 추가 지급 안 함."""
+    r = client.post("/auth/signup", json={
+        "username": "decor-good@test.com", "password": "test-pass-123", "pet_name": "꽃"})
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    b1 = client.post("/checkin", json={"emotion": "뿌듯", "intensity": 4}, headers=h).json()
+    assert b1["earned_decor"] and b1["earned_decor"]["type"] == "flower"
+    b2 = client.post("/checkin", json={"emotion": "행복", "intensity": 4}, headers=h).json()
+    assert b2["earned_decor"] is None  # 하루 한 번만
+    flowers = [i for i in client.get("/forest", headers=h).json()["items"] if i["type"] == "flower"]
+    assert len(flowers) == 1
+
+
+def test_bought_decor_recorded_as_bought(monkeypatch):
+    """구매 장식은 source='bought'로 기록되고 도토리를 쓴다."""
+    r = client.post("/auth/signup", json={
+        "username": "decor-buy@test.com", "password": "test-pass-123", "pet_name": "삽"})
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    # 도토리 확보: 체크인 몇 번 (일 상한 내)
+    for _ in range(3):
+        client.post("/checkin", json={"emotion": "편안", "intensity": 3}, headers=h)
+    before = client.get("/forest", headers=h).json()["acorns"]
+    if before < 2:
+        return
+    r = client.post("/forest/decorate", json={"type": "flower"}, headers=h)
+    assert r.status_code == 200
+    bought = [i for i in r.json()["items"] if i["type"] == "flower" and i["source"] == "bought"]
+    assert bought and r.json()["acorns"] == before - 2
+
+
+def test_crisis_checkin_earns_nothing():
+    """위기 체크인은 기억 오브젝트를 남기지 않는다 (게임화 금지)."""
+    r = client.post("/auth/signup", json={
+        "username": "decor-crisis@test.com", "password": "test-pass-123", "pet_name": "밤"})
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    body = client.post("/checkin", json={"emotion": "우울", "intensity": 5,
+                                         "free_text": "다 사라지고 싶어"}, headers=h).json()
+    assert body["route"].startswith("crisis")
+    assert body["earned_decor"] is None

@@ -88,7 +88,7 @@ def delete_user(user_id: int, db: sqlite3.Connection = Depends(get_db)):
     tables = [
         "checkins", "messages", "missions", "acorn_log", "learnings",
         "wellbeing", "tales", "good_moments", "retros", "pet_needs",
-        "murmurs", "user_context", "detection_review",
+        "murmurs", "user_context", "detection_review", "decor_items",
     ]
     for t in tables:
         db.execute(f"DELETE FROM {t} WHERE user_id=?", (user_id,))

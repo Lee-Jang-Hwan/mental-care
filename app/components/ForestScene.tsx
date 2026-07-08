@@ -41,9 +41,11 @@ const SEASON_TREE: Partial<Record<Season, string>> = {
 export default function ForestScene({
   t,
   mood = "neutral",
+  arc = null,
 }: {
   t: ReturnType<typeof timeTheme>;
   mood?: string;
+  arc?: "recovering" | null;
 }) {
   const season = currentSeason();
   const treeColor = SEASON_TREE[season] ?? t.treeNear;
@@ -51,6 +53,7 @@ export default function ForestScene({
   const tense = mood === "negative_high";
   const bright = mood === "positive_high";
   const calm = mood === "positive_low";
+  const recovering = arc === "recovering"; // 힘든 시기를 지나 올라오는 중 — 새싹으로 응원
 
   return (
     <Svg
@@ -159,6 +162,18 @@ export default function ForestScene({
           <Circle cx={71} cy={87} r={1.1} fill="#F5D76E" />
         </G>
       )}
+
+      {/* 회복 궤적 — 힘든 시기를 지나 올라오는 중이면 새싹이 돋는다 (희망 편향) */}
+      {recovering &&
+        [
+          [33, 84, 1.1], [47, 90, 1.0], [58, 86, 1.2], [68, 92, 1.0], [78, 85, 1.1],
+        ].map(([x, y, sc], i) => (
+          <G key={i} transform={`translate(${x},${y}) scale(${sc})`}>
+            <Path d="M0,0 Q-0.5,-3 -0.2,-5.4" stroke="#4E7C3A" strokeWidth={0.7} fill="none" strokeLinecap="round" />
+            <Path d="M-0.2,-4.6 C-2.4,-5.2 -3.6,-6.8 -3.2,-8.4 C-1.6,-7.9 -0.6,-6.4 -0.2,-4.6 Z" fill="#8CC152" />
+            <Path d="M0,-3.4 C2.2,-3.9 3.5,-5.4 3.2,-7 C1.6,-6.6 0.5,-5.2 0,-3.4 Z" fill="#9BCF5E" />
+          </G>
+        ))}
 
     </Svg>
   );
