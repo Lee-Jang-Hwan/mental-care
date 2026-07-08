@@ -106,8 +106,9 @@ function memoryText(it: DecorItem): string {
   return day ? `${base}\n${day}` : base;
 }
 
+const MEMORY_W = 150; // 말풍선 고정 폭 (슬롯 중심에 정렬하기 위해)
+
 export default function DecorField({ items, night }: { items: DecorItem[]; night: boolean }) {
-  const counts: Record<string, number> = {};
   const [openIdx, setOpenIdx] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -117,49 +118,61 @@ export default function DecorField({ items, night }: { items: DecorItem[]; night
     timer.current = setTimeout(() => setOpenIdx(null), 2800);
   };
 
+  // 각 아이템의 슬롯·스프라이트를 한 번 계산 (스프라이트 레이어와 말풍선 오버레이가 공유)
+  const counts: Record<string, number> = {};
+  const placed = items
+    .map((it, i) => {
+      const idx = counts[it.type] ?? 0;
+      counts[it.type] = idx + 1;
+      return { it, i, slot: SLOTS[it.type]?.[idx], sprite: SPRITES[it.type] };
+    })
+    .filter((p) => p.slot && p.sprite);
+
+  const open = openIdx != null ? placed.find((p) => p.i === openIdx) : null;
+
   return (
-    <View style={[StyleSheet.absoluteFill, { zIndex: 2 }]} pointerEvents="box-none">
-      {items.map((it, i) => {
-        const type = it.type;
-        const idx = counts[type] ?? 0;
-        counts[type] = idx + 1;
-        const slot = SLOTS[type]?.[idx];
-        const sprite = SPRITES[type];
-        if (!slot || !sprite) return null;
-        return (
+    <>
+      {/* 스프라이트 레이어 — 세계 오브젝트(zIndex 3) 사이에 발을 딛는다 */}
+      <View style={[StyleSheet.absoluteFill, { zIndex: 2 }]} pointerEvents="box-none">
+        {placed.map(({ it, i, slot, sprite }) => (
           <Pressable
-            key={`${type}-${i}`}
+            key={`${it.type}-${i}`}
             onPress={() => show(i)}
             style={{
               position: "absolute",
-              left: `${slot.x}%`,
-              top: `${slot.y}%`,
-              marginLeft: -sprite.w / 2,
-              marginTop: -sprite.h, // 바닥 기준점에 발을 딛게
+              left: `${slot!.x}%`,
+              top: `${slot!.y}%`,
+              marginLeft: -sprite!.w / 2,
+              marginTop: -sprite!.h, // 바닥 기준점에 발을 딛게
             }}
           >
-            {sprite.render(night)}
-            {openIdx === i && (
-              <View style={s.memory} pointerEvents="none">
-                <Text style={s.memoryText}>{memoryText(it)}</Text>
-              </View>
-            )}
+            {sprite!.render(night)}
           </Pressable>
-        );
-      })}
-    </View>
+        ))}
+      </View>
+
+      {/* 기억 말풍선 — 별도 상위 레이어(zIndex 8): 오브젝트·펫(3~4)보다 앞,
+          대화 UI(10)보다 뒤. 자식 zIndex로는 부모 레이어를 못 넘으므로 분리한다. */}
+      {open && (
+        <View style={[StyleSheet.absoluteFill, { zIndex: 8 }]} pointerEvents="none">
+          <View style={{ position: "absolute", left: `${open.slot!.x}%`, top: `${open.slot!.y}%` }}>
+            <View style={[s.memory, { bottom: open.sprite!.h + 4 }]}>
+              <Text style={s.memoryText}>{memoryText(open.it)}</Text>
+            </View>
+          </View>
+        </View>
+      )}
+    </>
   );
 }
 
 const s = StyleSheet.create({
   memory: {
     position: "absolute",
-    bottom: "100%",
-    alignSelf: "center",
-    marginBottom: 4,
-    minWidth: 96,
-    maxWidth: 160,
-    backgroundColor: "#FFFFFFF2",
+    left: 0,
+    width: MEMORY_W,
+    transform: [{ translateX: -MEMORY_W / 2 }], // 슬롯 중심(스프라이트 가로 중앙)에 정렬
+    backgroundColor: "#FFFFFFF7",
     borderRadius: radius.card,
     paddingHorizontal: 12,
     paddingVertical: 8,
