@@ -210,3 +210,69 @@ def test_crisis_checkin_earns_nothing():
                                          "free_text": "다 사라지고 싶어"}, headers=h).json()
     assert body["route"].startswith("crisis")
     assert body["earned_decor"] is None
+
+
+# ── C 투영 거울: 되읽기 안전 규칙 ──────────────────────
+def _mk_checkin_row(conn, uid, emotion, valence, route, days_ago):
+    conn.execute(
+        "INSERT INTO checkins (user_id, emotion, valence, arousal, intensity, route, created_at)"
+        " VALUES (?, ?, ?, 0, 3, ?, datetime('now','localtime',?))",
+        (uid, emotion, valence, route, f"-{days_ago} days"))
+
+
+def test_insights_never_voices_negative_trend():
+    """부정 흐름(긍정 비율 하락)이어도 '무거운 흐름' 류 부정 추세를 절대 안 낸다."""
+    from app.db.database import get_conn
+    r = client.post("/auth/signup", json={
+        "username": "c-neg@test.com", "password": "test-pass-123", "pet_name": "비"})
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    conn = get_conn()
+    uid = conn.execute("SELECT id FROM users WHERE username='c-neg@test.com'").fetchone()["id"]
+    # 그 전주는 긍정 많음, 이번주는 부정 많음 → 하락
+    for d in (13, 12, 11):
+        _mk_checkin_row(conn, uid, "행복", 0.7, "normal", d)
+    for d in (5, 4, 3):
+        _mk_checkin_row(conn, uid, "우울", -0.7, "normal", d)
+    conn.commit(); conn.close()
+    texts = " ".join(i["text"] for i in client.get("/insights", headers=h).json())
+    assert "무거운 흐름" not in texts
+    assert "우울" not in texts  # 부정 감정 정량 낙인 없음
+    assert "무거운 날" not in texts  # 트리거 상관 되읽기 보류
+
+
+def test_insights_crisis_gate_suppresses_readbacks():
+    """최근 위기 이력이 있으면 추세·패턴 되읽기를 억제하고 '함께한 날'만 남긴다."""
+    from app.db.database import get_conn
+    r = client.post("/auth/signup", json={
+        "username": "c-crisis@test.com", "password": "test-pass-123", "pet_name": "밤"})
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    conn = get_conn()
+    uid = conn.execute("SELECT id FROM users WHERE username='c-crisis@test.com'").fetchone()["id"]
+    # 긍정 상승 흐름을 만들되, 최근 위기 턴을 하나 심는다
+    for d in (13, 12, 11):
+        _mk_checkin_row(conn, uid, "그냥그럼", 0.0, "normal", d)
+    for d in (5, 4, 3):
+        _mk_checkin_row(conn, uid, "행복", 0.7, "normal", d)
+    _mk_checkin_row(conn, uid, "우울", -0.8, "crisis_l3", 2)
+    # 좋은 순간도 몇 개
+    for _ in range(3):
+        conn.execute("INSERT INTO good_moments (user_id, text_enc, emotion) VALUES (?, x'00', '행복')", (uid,))
+    conn.commit(); conn.close()
+    items = client.get("/insights", headers=h).json()
+    assert len(items) == 1 and "함께 마음을 기록한 날" in items[0]["text"]
+
+
+def test_insights_savors_good_moments_when_safe():
+    """위기 없고 좋은 순간 2건+이면 음미 되읽기를 낸다 (긍정만)."""
+    from app.db.database import get_conn
+    r = client.post("/auth/signup", json={
+        "username": "c-good@test.com", "password": "test-pass-123", "pet_name": "볕"})
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    conn = get_conn()
+    uid = conn.execute("SELECT id FROM users WHERE username='c-good@test.com'").fetchone()["id"]
+    _mk_checkin_row(conn, uid, "행복", 0.7, "normal", 1)
+    for _ in range(4):
+        conn.execute("INSERT INTO good_moments (user_id, text_enc, emotion) VALUES (?, x'00', '행복')", (uid,))
+    conn.commit(); conn.close()
+    texts = " ".join(i["text"] for i in client.get("/insights", headers=h).json())
+    assert "좋았던 순간을 4번" in texts

@@ -1,8 +1,15 @@
-"""패턴 노티싱 (A3) — 펫이 알아챈 것들. 케어의 가시화.
+"""패턴 노티싱 (A3 / C 투영 거울) — 펫이 알아챈 것들. 케어의 가시화.
 
-근거: 전략보고 §진단③ "상담자가 하는 일의 절반은 패턴을 비춰주는 것".
 전부 규칙 기반(LLM 없음) — 빠르고, 틀리지 않고, 원문 텍스트를 읽지 않는다
 (감정 라벨·태그·신호 카운트만 사용).
+
+⚠️ C 설계(docs/투영거울_C_설계.md) 안전 규칙:
+- **부정 추세·부정 감정 되읽기 전면 금지** (CHI2024 피해근거 + 반추 연구).
+  → 긍정 흐름은 '상승'만, 하락 분기 없음. 최빈 감정 정량 낙인 없음.
+- **위기 억제 게이트(G4)**: 최근 위기 이력이 있으면 추세·패턴 되읽기 전면 억제,
+  중립 존재확인('함께한 날')만 남긴다.
+- **[전문가 검수 전 보류]** 자기비하 감소 되읽기(§5.3), 최빈 감정·트리거 상관(§5.4),
+  WHO-5 정량(§5.1)은 검수 통과 전까지 넣지 않는다.
 """
 import sqlite3
 
@@ -12,20 +19,23 @@ from app.auth.deps import get_current_user, get_db
 
 router = APIRouter(prefix="/insights", tags=["insights"])
 
+# [C 설계 §5.2 — 전문가 검수 대상] 최근 위기 이력이 있으면 되읽기를 억제하는 창(일).
+_CRISIS_SUPPRESS_DAYS = 14
 
-def _self_criticism_count(db: sqlite3.Connection, user_id: int, frm: str, to: str) -> int:
-    """기간 내 자기비하 신호 수 (체크인+대화, 내용은 안 봄 — 신호 플래그만)."""
-    total = 0
+
+def _recent_crisis(db: sqlite3.Connection, user_id: int) -> bool:
+    """최근 N일 내 위기 라우트가 있었는지 (체크인·대화 어느 쪽이든)."""
+    win = f"-{_CRISIS_SUPPRESS_DAYS} days"
     for table in ("checkins", "messages"):
         row = db.execute(
-            f"SELECT COUNT(*) AS c FROM {table}"
-            " WHERE user_id = ? AND json_extract(signals, '$.self_criticism') = 1"
-            f" AND created_at >= datetime('now', 'localtime', ?)"
-            f" AND created_at < datetime('now', 'localtime', ?)",
-            (user_id, frm, to),
+            f"SELECT 1 FROM {table} WHERE user_id = ?"
+            " AND COALESCE(route, '') LIKE 'crisis%'"
+            " AND created_at >= datetime('now', 'localtime', ?) LIMIT 1",
+            (user_id, win),
         ).fetchone()
-        total += row["c"] or 0
-    return total
+        if row:
+            return True
+    return False
 
 
 @router.get("")
@@ -36,30 +46,36 @@ def get_insights(
     uid = user["id"]
     out: list[dict] = []
 
-    # ① 무거운 날 ↔ 맥락 연결 (최근 14일, 부정 체크인의 최다 태그 3회 이상)
-    row = db.execute(
-        "SELECT context_tag, COUNT(*) AS c FROM checkins"
-        " WHERE user_id = ? AND valence < 0 AND context_tag IS NOT NULL"
-        " AND created_at >= datetime('now', 'localtime', '-14 days')"
-        " GROUP BY context_tag ORDER BY c DESC LIMIT 1",
+    # 함께한 날 (누적, distinct date — 연속 스트릭 아님/죄책감 없음). 항상 하나는 보이게.
+    days = db.execute(
+        "SELECT COUNT(DISTINCT date(created_at)) AS d FROM checkins WHERE user_id = ?",
         (uid,),
-    ).fetchone()
-    if row and row["c"] >= 3:
+    ).fetchone()["d"]
+    days_item = (
+        {"icon": "🌲", "text": f"우리가 함께 마음을 기록한 날, 벌써 {days}일이야."}
+        if days > 0
+        else None
+    )
+
+    # 위기 억제 게이트(G4) — 최근 위기 이력이면 추세·패턴 되읽기를 전면 억제,
+    # 중립 존재확인만 남긴다.
+    if _recent_crisis(db, uid):
+        return [days_item] if days_item else []
+
+    # 좋은 순간 되읽기 (음미 — 프로토콜 ④, 효과 작음: 긍정 정서 증폭이지 고통 완화 아님).
+    # 이번 주 2건 이상일 때만 (G3: 사실 없으면 침묵).
+    gm = db.execute(
+        "SELECT COUNT(*) AS c FROM good_moments WHERE user_id = ?"
+        " AND created_at >= datetime('now', 'localtime', '-7 days')",
+        (uid,),
+    ).fetchone()["c"]
+    if gm >= 2:
         out.append({
-            "icon": "🌧️",
-            "text": f"요즘 마음이 무거운 날엔 '{row['context_tag']}' 얘기가 자주 있었어.",
+            "icon": "🌼",
+            "text": f"이번 주에 좋았던 순간을 {gm}번이나 적었더라. 그런 날들 모으는 거 좋다.",
         })
 
-    # ② 자기비하 추세 — 이번 7일 vs 그 전 7일 (충분한 표본일 때만)
-    prev = _self_criticism_count(db, uid, "-14 days", "-7 days")
-    now = _self_criticism_count(db, uid, "-7 days", "+1 day")
-    if prev >= 3 and now < prev:
-        out.append({
-            "icon": "💛",
-            "text": "스스로를 깎아내리는 말이 지난주보다 줄었어. 나, 그거 알아챘다?",
-        })
-
-    # ③ 긍정 흐름 — 이번 7일 vs 그 전 7일 긍정 비율 (각 3건 이상)
+    # 긍정 흐름 — '상승'만 (G1). 하락 분기는 [C 설계] 부정 추세 발화 금지로 제거됨.
     def ratio(frm: str, to: str) -> tuple[float, int]:
         r = db.execute(
             "SELECT COUNT(*) AS total,"
@@ -74,31 +90,14 @@ def get_insights(
 
     prev_ratio, prev_n = ratio("-14 days", "-7 days")
     now_ratio, now_n = ratio("-7 days", "+1 day")
-    if prev_n >= 3 and now_n >= 3:
-        if now_ratio > prev_ratio + 0.15:
-            out.append({"icon": "🌱", "text": "지난주보다 좋은 날이 늘고 있어. 나도 느껴져."})
-        elif now_ratio < prev_ratio - 0.15:
-            out.append({"icon": "🫂", "text": "요즘 조금 무거운 흐름이야. 그래도 내가 옆에 있을게."})
+    if prev_n >= 3 and now_n >= 3 and now_ratio > prev_ratio + 0.15:
+        out.append({"icon": "🌱", "text": "지난주보다 좋은 날이 늘고 있어. 나도 느껴져."})
 
-    # ④ 가장 자주 온 감정 (최근 14일, 3회 이상)
-    row = db.execute(
-        "SELECT emotion, COUNT(*) AS c FROM checkins"
-        " WHERE user_id = ? AND created_at >= datetime('now', 'localtime', '-14 days')"
-        " GROUP BY emotion ORDER BY c DESC LIMIT 1",
-        (uid,),
-    ).fetchone()
-    if row and row["c"] >= 3:
-        out.append({
-            "icon": "🫧",
-            "text": f"지난 2주 동안 '{row['emotion']}'(이)가 제일 자주 다녀갔어. ({row['c']}번)",
-        })
+    # [전문가 검수 전 보류 — C 설계 §5] 아래는 넣지 않는다:
+    #  · 무거운 날 ↔ 맥락(트리거) 상관 (§5.4)
+    #  · 자기비하 감소 되읽기 (§5.3 — 자기비판을 정체성으로 각인시킬 위험)
+    #  · 최빈 감정 정량 (§5.4 + 부정 감정이면 낙인)
 
-    # ⑤ 함께한 날 (누적 — 항상 하나는 보이게)
-    days = db.execute(
-        "SELECT COUNT(DISTINCT date(created_at)) AS d FROM checkins WHERE user_id = ?",
-        (uid,),
-    ).fetchone()["d"]
-    if days > 0:
-        out.append({"icon": "🌲", "text": f"우리가 함께 마음을 기록한 날, 벌써 {days}일이야."})
-
+    if days_item:
+        out.append(days_item)
     return out

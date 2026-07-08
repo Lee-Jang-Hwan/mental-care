@@ -378,9 +378,11 @@ def pet_home(
 
 
 async def _generate_murmurs(user_id: int, pet_name: str) -> None:
-    """하루 1회, 최근 감정 통계로 개인화 혼잣말 3개 생성 (백그라운드).
+    """하루 1회, 곁에 있는 다정한 혼잣말 3개 생성 (백그라운드).
 
-    프라이버시: 사용자 원문 텍스트는 쓰지 않는다 — 감정 이름·횟수·맥락 태그만.
+    ⚠️ C 설계: 주인의 감정 상태를 관찰해 되읊지 않는다(부정 되읽기 금지).
+    방어적으로 감정 통계 자체를 프롬프트에 넣지 않는다 — 순수 애정·존재 혼잣말만.
+    프라이버시: 사용자 원문 텍스트는 쓰지 않는다.
     """
     conn = get_conn()
     try:
@@ -391,21 +393,12 @@ async def _generate_murmurs(user_id: int, pet_name: str) -> None:
         ).fetchone()
         if done:
             return
-        stats = conn.execute(
-            "SELECT emotion, COUNT(*) AS c FROM checkins WHERE user_id = ?"
-            " AND created_at >= datetime('now', 'localtime', '-7 days')"
-            " AND COALESCE(route,'') NOT LIKE 'crisis%'"
-            " GROUP BY emotion ORDER BY c DESC LIMIT 3",
-            (user_id,),
-        ).fetchall()
-        if not stats:
-            return
-        emo = ", ".join(f"{r['emotion']}({r['c']}회)" for r in stats)
         system = (
             f"너는 숲에 사는 작은 펫 {pet_name}야. 혼자 있을 때 중얼거리는 혼잣말을 만들어.\n"
-            f"- 주인의 최근 일주일 감정: {emo}\n"
-            "- 주인을 아끼는 마음이 묻어나는 혼잣말 3개. 각각 20자 이내, 반말.\n"
-            "- 주인에게 직접 말 걸지 말고 혼잣말투로. ('주인이 요즘 지쳐 보이던데...' 같은)\n"
+            "- 주인을 아끼고 곁에 있는 마음이 묻어나는 혼잣말 3개. 각각 20자 이내, 반말.\n"
+            "- 주인에게 직접 말 걸지 말고 혼잣말투로. ('오늘도 곁에 있어서 좋다...' 같은)\n"
+            "- ⚠️ 주인의 힘든 감정·상태를 들춰 말하지 마 ('지쳐 보이던데', '요즘 우울한가' 금지).\n"
+            "  관찰·평가·계량('세어보니') 말고, 그냥 함께 있는 따뜻한 혼잣말만.\n"
             "- 위기·죽음·비하 단어 금지. 조언 금지.\n"
             "- 출력: 한 줄에 하나씩 3줄만. 번호·기호 없이."
         )
