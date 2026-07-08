@@ -25,7 +25,10 @@ def mock_llm(monkeypatch):
         fake_chat.last_messages = messages
         return f"[mock:{pet_name}] 응, 들었어."
     fake_chat.last_messages = None
+    async def fake_shadow(text):
+        return "none"  # 감지 계측 백그라운드가 실제 LLM을 안 부르게
     monkeypatch.setattr(ollama_client, "chat", fake_chat)
+    monkeypatch.setattr(ollama_client, "shadow_classify", fake_shadow)
     # api.checkin이 모듈로 import한 참조도 교체
     from app.api import checkin as checkin_api
     monkeypatch.setattr(checkin_api.ollama_client, "chat", fake_chat)

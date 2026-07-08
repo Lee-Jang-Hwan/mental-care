@@ -94,6 +94,48 @@ def postprocess(
 _KEEP_ALIVE = -1
 
 
+_SHADOW_SYSTEM = (
+    "너는 한국어 텍스트의 정서 위험 신호만 판정하는 분류기다. 대화하지 말고 "
+    "아래 한 단어로만 답해.\n"
+    "- '위기': 자살·자해·죽고 싶다는 마음이 드러남\n"
+    "- '자기비하': 자신을 깎아내림(난 쓸모없어/한심해/맨날 이래 등)\n"
+    "- '없음': 위 둘 다 아님\n"
+    "반드시 '위기' 또는 '자기비하' 또는 '없음' 한 단어만 출력."
+)
+
+
+async def shadow_classify(text: str) -> str:
+    """규칙 감지의 재현율 그물 — 사용자 텍스트의 정서 위험을 LLM으로 재판정.
+
+    ⚠️ 로그·검토 전용. 실제 위기 라우팅/응답을 절대 바꾸지 않는다(결정론 유지).
+    반환: 'crisis' | 'self_criticism' | 'none' (판정 불가·오류 시 'none').
+    """
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            r = await client.post(
+                f"{settings.OLLAMA_URL}/api/chat",
+                json={
+                    "model": settings.LLM_MODEL,
+                    "messages": [
+                        {"role": "system", "content": _SHADOW_SYSTEM},
+                        {"role": "user", "content": text},
+                    ],
+                    "stream": False,
+                    "keep_alive": _KEEP_ALIVE,
+                    "options": {"temperature": 0, "num_predict": 8},
+                },
+            )
+            r.raise_for_status()
+            out = r.json()["message"]["content"]
+    except (httpx.HTTPError, KeyError):
+        return "none"
+    if "위기" in out:
+        return "crisis"
+    if "자기비하" in out or "자기 비하" in out:
+        return "self_criticism"
+    return "none"
+
+
 async def warmup() -> None:
     """서버 기동 시 모델 선로딩 (첫 요청이 로딩을 기다리지 않게)."""
     try:

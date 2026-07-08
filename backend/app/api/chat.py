@@ -19,14 +19,26 @@ from app.context import persona as persona_mod
 from app.context import state as ctx
 from app.crypto import vault
 from app.emotions import pet_state_for
+import asyncio
+
 from app.llm import ollama_client
 from app.prompt.assemble import build_messages
 from app.safety.classify import classify, route
 from app.safety.responses import crisis_response_for
+from app.safety.review import shadow_review
 
 router = APIRouter(tags=["chat"])
 
 _HISTORY_TURNS = 4  # 프롬프트에 넣는 최근 대화 수 (길면 소형 모델 프리필 느려짐)
+
+# fire-and-forget 백그라운드 태스크 참조 보관 (GC로 중간에 취소되는 것 방지)
+_bg_tasks: set[asyncio.Task] = set()
+
+
+def _schedule_bg(coro) -> None:
+    task = asyncio.create_task(coro)
+    _bg_tasks.add(task)
+    task.add_done_callback(_bg_tasks.discard)
 
 
 class ChatRequest(BaseModel):
@@ -73,6 +85,7 @@ def _chat_turns(db: sqlite3.Connection, user_id: int, n: int) -> list[dict]:
 @router.post("/chat", response_model=ChatResponse)
 async def chat(
     body: ChatRequest,
+    background: BackgroundTasks,
     user: sqlite3.Row = Depends(get_current_user),
     db: sqlite3.Connection = Depends(get_db),
 ):
@@ -115,13 +128,21 @@ async def chat(
             long_reply=long_input,
         )
 
-    _persist_turn(db, user, body.text, reply, signal, decision, context)
+    msg_id = _persist_turn(db, user, body.text, reply, signal, decision, context)
+    # 감지 계측(해자 B) — 응답 후 백그라운드로 미탐 후보 검토 (사용자 지연 0)
+    background.add_task(
+        shadow_review, user["id"], "message", msg_id,
+        decision, signal.self_criticism, signal.crisis_level, body.text,
+    )
     return ChatResponse(reply=reply, route=decision, safety=safety_payload)
 
 
-def _persist_turn(db, user, text, reply, signal, decision, context=None):
-    """대화 한 쌍 저장(암호화) + 말투 학습 + 커밋 — /chat과 /chat/stream 공용."""
-    db.execute(
+def _persist_turn(db, user, text, reply, signal, decision, context=None) -> int:
+    """대화 한 쌍 저장(암호화) + 말투 학습 + 커밋 — /chat과 /chat/stream 공용.
+
+    반환: 사용자 턴 message 행 id (감지 계측의 ref_id).
+    """
+    cur = db.execute(
         "INSERT INTO messages (user_id, role, content_enc, signals, route)"
         " VALUES (?, 'user', ?, ?, ?)",
         (
@@ -135,6 +156,7 @@ def _persist_turn(db, user, text, reply, signal, decision, context=None):
             decision,
         ),
     )
+    user_msg_id = cur.lastrowid
     db.execute(
         "INSERT INTO messages (user_id, role, content_enc, route) VALUES (?, 'pet', ?, ?)",
         (user["id"], vault.encrypt(reply), decision),
@@ -148,6 +170,7 @@ def _persist_turn(db, user, text, reply, signal, decision, context=None):
             db, user["id"], profile, context["summary"], context["count"]
         )
     db.commit()
+    return user_msg_id
 
 
 def _sse(payload: dict) -> str:
@@ -224,10 +247,15 @@ async def chat_stream(
         reply = " ".join(parts)
         conn = get_conn()
         try:
-            _persist_turn(conn, user, body.text, reply, signal, decision, context)
+            msg_id = _persist_turn(conn, user, body.text, reply, signal, decision, context)
         finally:
             conn.close()
         yield _sse({"done": True, "reply": reply, "route": decision, "safety": None})
+        # 감지 계측(해자 B) — 스트림 종료 후 fire-and-forget (사용자 지연 0)
+        _schedule_bg(
+            shadow_review(user["id"], "message", msg_id,
+                          decision, signal.self_criticism, signal.crisis_level, body.text)
+        )
 
     return StreamingResponse(gen(), media_type="text/event-stream", headers=sse_headers)
 

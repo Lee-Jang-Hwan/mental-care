@@ -147,6 +147,21 @@ CREATE TABLE IF NOT EXISTS user_context (
     checkin_count    INTEGER NOT NULL DEFAULT 0,
     updated_at       TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
+
+-- 감지 계측 (해자 B): 규칙 감지의 미탐/오탐 후보를 사람이 검토·태깅하는 큐.
+-- ⚠️ 라벨·판정만 저장 — 원문 텍스트는 넣지 않는다 (프라이버시 원칙: 라벨 not 원문).
+-- ⚠️ 로그 전용 — 실제 위기 라우팅/응답은 이 표로 절대 바뀌지 않는다 (결정론 유지).
+CREATE TABLE IF NOT EXISTS detection_review (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    ref_kind    TEXT NOT NULL,                  -- 'checkin' | 'message'
+    ref_id      INTEGER,                        -- 원본 행 id (원문 조회는 별도 동의 필요)
+    rule_route  TEXT,                           -- 규칙 라우팅 결과 (normal|correction|crisis_*)
+    llm_flag    TEXT,                           -- LLM shadow 판정 (crisis|self_criticism|none)
+    verdict     TEXT,                           -- null|miss|false_positive|ok (검토자 태깅)
+    created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_review_pending ON detection_review(verdict, created_at);
 """
 
 

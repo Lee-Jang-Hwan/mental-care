@@ -23,10 +23,13 @@ def mock_llm(monkeypatch):
         fake_chat.last_messages = messages
         return "응 나 여기 있어!"
     fake_chat.last_messages = None
+    async def fake_shadow(text):
+        return "none"  # 감지 계측 백그라운드가 실제 LLM을 안 부르게
     from app.api import chat as chat_api
     from app.api import checkin as checkin_api
     monkeypatch.setattr(chat_api.ollama_client, "chat", fake_chat)
     monkeypatch.setattr(checkin_api.ollama_client, "chat", fake_chat)
+    monkeypatch.setattr(ollama_client, "shadow_classify", fake_shadow)
     yield fake_chat
 
 
@@ -349,3 +352,100 @@ def test_chat_stream_crisis_fixed_response():
     assert done["route"].startswith("crisis")
     assert done["safety"] is not None
     assert "1393" in str(done["safety"]) or "핫라인" in str(done["safety"]) or done["reply"]
+
+
+# ── 감지 계측 (해자 B) ──────────────────────────────────────────────
+import asyncio  # noqa: E402
+from app.db.database import get_conn as _get_conn  # noqa: E402
+from app.llm import ollama_client as _oc  # noqa: E402
+from app.safety.review import shadow_review  # noqa: E402
+
+
+def _uid():
+    conn = _get_conn()
+    try:
+        return conn.execute(
+            "SELECT id FROM users WHERE username='chatuser@test.com'"
+        ).fetchone()["id"]
+    finally:
+        conn.close()
+
+
+def test_shadow_logs_miss_candidate(monkeypatch):
+    """규칙이 clean인데 LLM shadow가 위험을 보면 미탐 후보로 기록된다."""
+    async def flag(text):
+        return "crisis"
+    monkeypatch.setattr(_oc, "shadow_classify", flag)
+    asyncio.run(shadow_review(_uid(), "message", 90001, "normal", False, 0, "다 놓고 싶어"))
+    conn = _get_conn()
+    try:
+        row = conn.execute(
+            "SELECT llm_flag, verdict, rule_route FROM detection_review WHERE ref_id=90001"
+        ).fetchone()
+    finally:
+        conn.close()
+    assert row["llm_flag"] == "crisis"
+    assert row["rule_route"] == "normal"
+    assert row["verdict"] is None
+
+
+def test_shadow_skips_when_rule_already_flagged(monkeypatch):
+    """규칙이 이미 잡은 턴엔 shadow를 부르지도 않는다 (비용·안전)."""
+    calls = []
+    async def flag(text):
+        calls.append(text)
+        return "crisis"
+    monkeypatch.setattr(_oc, "shadow_classify", flag)
+    asyncio.run(shadow_review(_uid(), "message", 90002, "correction", True, 0, "난 한심해"))
+    assert calls == []
+    conn = _get_conn()
+    try:
+        row = conn.execute("SELECT 1 FROM detection_review WHERE ref_id=90002").fetchone()
+    finally:
+        conn.close()
+    assert row is None
+
+
+def test_admin_reviews_list_and_verdict(monkeypatch):
+    """관리자 리뷰 큐 조회 + 태깅 → 태깅되면 대기 목록에서 빠진다."""
+    monkeypatch.setenv("WEMII_ADMIN_KEY", "testkey")
+    async def flag(text):
+        return "self_criticism"
+    monkeypatch.setattr(_oc, "shadow_classify", flag)
+    asyncio.run(shadow_review(_uid(), "checkin", 90003, "normal", False, 0, "나만 뒤처져"))
+    h = {"X-Admin-Key": "testkey"}
+    rv = client.get("/admin/api/reviews", headers=h).json()
+    match = [r for r in rv["pending"] if r["ref_id"] == 90003]
+    assert match and match[0]["llm_flag"] == "self_criticism"
+    rid = match[0]["id"]
+    r = client.post(f"/admin/api/reviews/{rid}/verdict", json={"verdict": "miss"}, headers=h)
+    assert r.status_code == 200
+    rv2 = client.get("/admin/api/reviews", headers=h).json()
+    assert all(x["ref_id"] != 90003 for x in rv2["pending"])
+    assert rv2["counts"].get("miss", 0) >= 1
+
+
+def test_delete_user_cascades_detection_review(monkeypatch):
+    """회귀 방지: detection_review 행이 있는 유저도 탈퇴 삭제가 성공해야 한다 (FK)."""
+    monkeypatch.setenv("WEMII_ADMIN_KEY", "testkey")
+    async def flag(text):
+        return "self_criticism"
+    monkeypatch.setattr(_oc, "shadow_classify", flag)
+    r = client.post(
+        "/auth/signup",
+        json={"username": "delcascade@test.com", "password": "supersecret1", "pet_name": "달"},
+    )
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    uid = client.get("/auth/me", headers=h).json()["id"]
+    asyncio.run(shadow_review(uid, "message", 91001, "normal", False, 0, "나만 뒤처져"))
+    ah = {"X-Admin-Key": "testkey"}
+    resp = client.delete(f"/admin/api/users/{uid}", headers=ah)
+    assert resp.status_code == 200, resp.text
+    conn = _get_conn()
+    try:
+        orphan = conn.execute(
+            "SELECT 1 FROM detection_review WHERE user_id=?", (uid,)
+        ).fetchone()
+    finally:
+        conn.close()
+    assert orphan is None

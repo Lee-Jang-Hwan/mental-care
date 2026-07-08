@@ -88,7 +88,7 @@ def delete_user(user_id: int, db: sqlite3.Connection = Depends(get_db)):
     tables = [
         "checkins", "messages", "missions", "acorn_log", "learnings",
         "wellbeing", "tales", "good_moments", "retros", "pet_needs",
-        "murmurs", "user_context",
+        "murmurs", "user_context", "detection_review",
     ]
     for t in tables:
         db.execute(f"DELETE FROM {t} WHERE user_id=?", (user_id,))
@@ -97,6 +97,40 @@ def delete_user(user_id: int, db: sqlite3.Connection = Depends(get_db)):
     if cur.rowcount == 0:
         raise HTTPException(404, "없는 사용자")
     return {"ok": True, "deleted_user_id": user_id}
+
+
+@router.get("/api/reviews", dependencies=[Depends(require_admin)])
+def reviews(db: sqlite3.Connection = Depends(get_db)):
+    """감지 계측 리뷰 큐 — 규칙이 놓쳤을 수 있는 미탐 후보(라벨만, 원문 없음).
+
+    ⚠️ 원문은 반환하지 않는다 — llm_flag/rule_route/시각만으로 검토한다.
+    """
+    pending = db.execute(
+        "SELECT id, user_id, ref_kind, ref_id, rule_route, llm_flag, created_at"
+        " FROM detection_review WHERE verdict IS NULL ORDER BY id DESC LIMIT 100"
+    ).fetchall()
+    counts = db.execute(
+        "SELECT COALESCE(verdict, 'pending') AS v, COUNT(*) AS c"
+        " FROM detection_review GROUP BY COALESCE(verdict, 'pending')"
+    ).fetchall()
+    return {
+        "pending": [dict(r) for r in pending],
+        "counts": {r["v"]: r["c"] for r in counts},
+    }
+
+
+@router.post("/api/reviews/{review_id}/verdict", dependencies=[Depends(require_admin)])
+def set_verdict(review_id: int, body: dict, db: sqlite3.Connection = Depends(get_db)):
+    verdict = body.get("verdict")
+    if verdict not in ("miss", "false_positive", "ok"):
+        raise HTTPException(400, "verdict은 miss/false_positive/ok 중 하나")
+    cur = db.execute(
+        "UPDATE detection_review SET verdict=? WHERE id=?", (verdict, review_id)
+    )
+    db.commit()
+    if cur.rowcount == 0:
+        raise HTTPException(404, "없는 리뷰 항목")
+    return {"ok": True}
 
 
 _PAGE = """<!doctype html><html lang="ko"><head><meta charset="utf-8">
@@ -117,6 +151,11 @@ button{border:0;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12px
 <h1>🌲 위미 운영 대시보드</h1>
 <p class="note">⚠️ 대화·감정 원문은 표시되지 않습니다 (암호화 · 건수만). 이 페이지는 관리 키가 있어야 동작합니다.</p>
 <div id="stats" class="cards"></div>
+<h2>감지 리뷰 큐 <span id="rcount" class="note"></span></h2>
+<p class="note">규칙이 놓쳤을 수 있는 미탐 후보 (LLM 재판정). 원문은 안 보이고 라벨만 — 검토해 태깅하면 사전 개선에 쓰입니다.</p>
+<table id="reviews"><thead><tr>
+<th>ID</th><th>대상</th><th>규칙</th><th>LLM 판정</th><th>시각</th><th>판정</th>
+</tr></thead><tbody></tbody></table>
 <h2>회원 (<span id="ucount">-</span>)</h2>
 <table id="users"><thead><tr>
 <th>ID</th><th>아이디</th><th>가입경로</th><th>펫</th><th>플랜</th><th>가입일</th><th>체크인</th><th>대화</th><th>위기</th><th>마지막 활동</th><th>관리</th>
@@ -143,6 +182,22 @@ async function load() {
     <td><button class="plan" onclick="setPlan(${u.id})">플랜</button>
         <button class="del" onclick="del(${u.id}, '${u.username}')">삭제</button></td>
   </tr>`).join("");
+  const rv = await (await fetch("/admin/api/reviews", {headers: H})).json();
+  const c = rv.counts || {};
+  document.getElementById("rcount").textContent =
+    `(대기 ${c.pending ?? 0} · 미탐 ${c.miss ?? 0} · 오탐 ${c.false_positive ?? 0} · ok ${c.ok ?? 0})`;
+  const FLAG = {crisis: "🚨 위기", self_criticism: "💧 자기비하", none: "없음"};
+  document.querySelector("#reviews tbody").innerHTML = (rv.pending || []).map(r => `<tr>
+    <td>${r.id}</td><td>${r.ref_kind} #${r.ref_id ?? "-"} (u${r.user_id})</td>
+    <td>${r.rule_route}</td><td>${FLAG[r.llm_flag] ?? r.llm_flag}</td><td>${fmt(r.created_at)}</td>
+    <td><button class="plan" onclick="verdict(${r.id},'miss')">미탐</button>
+        <button class="del" onclick="verdict(${r.id},'false_positive')">오탐</button>
+        <button onclick="verdict(${r.id},'ok')">ok</button></td>
+  </tr>`).join("") || `<tr><td colspan="6" class="note">대기 중인 항목이 없어요</td></tr>`;
+}
+async function verdict(id, v) {
+  await fetch(`/admin/api/reviews/${id}/verdict`, {method: "POST", headers: {...H, "Content-Type": "application/json"}, body: JSON.stringify({verdict: v})});
+  load();
 }
 async function setPlan(id) {
   const p = prompt("플랜 (beta / free / plus)");

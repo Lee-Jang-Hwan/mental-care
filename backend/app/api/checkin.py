@@ -11,7 +11,7 @@
 import json
 import sqlite3
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.auth.deps import get_current_user, get_db
@@ -26,6 +26,7 @@ from app.llm import ollama_client
 from app.prompt.assemble import build_messages
 from app.safety.classify import classify, route
 from app.safety.responses import crisis_response_for
+from app.safety.review import shadow_review
 
 router = APIRouter(prefix="/checkin", tags=["checkin"])
 
@@ -50,6 +51,7 @@ class CheckinResponse(BaseModel):
 @router.post("", response_model=CheckinResponse)
 async def create_checkin(
     body: CheckinRequest,
+    background: BackgroundTasks,
     user: sqlite3.Row = Depends(get_current_user),
     db: sqlite3.Connection = Depends(get_db),
 ):
@@ -144,6 +146,13 @@ async def create_checkin(
     new_count = context["count"] + 1
     ctx.save_context(db, user["id"], profile, ctx.build_summary(db, user["id"]), new_count)
     db.commit()
+
+    # 감지 계측(해자 B) — 자유텍스트가 있을 때만, 응답 후 백그라운드로 미탐 검토
+    if body.free_text:
+        background.add_task(
+            shadow_review, user["id"], "checkin", checkin_id,
+            decision, signal.self_criticism, signal.crisis_level, body.free_text,
+        )
 
     care = (
         followup_for(checkin_id, emotion, body.intensity)
