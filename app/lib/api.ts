@@ -355,6 +355,16 @@ export const api = {
   wellbeingHistory: () =>
     request<{ score: number; created_at: string }[]>("GET", "/wellbeing/history"),
   insights: () => request<{ icon: string; text: string }[]>("GET", "/insights"),
+
+  // 위미 플러스 사전등록 (수익화 1단계 — 지불의향 측정)
+  plusStatus: () =>
+    request<{
+      joined: boolean;
+      benefits: { icon: string; text: string }[];
+      price_options: number[];
+    }>("GET", "/plus/status"),
+  plusJoin: (source: string, price_pick?: number) =>
+    request<{ joined: boolean }>("POST", "/plus/waitlist", { source, price_pick }),
   wellbeingSubmit: (answers: number[]) =>
     request<{ score: number; delta: number | null; pet_comment: string }>(
       "POST",

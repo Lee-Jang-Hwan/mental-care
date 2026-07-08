@@ -42,11 +42,13 @@ export default function PetSettingsScreen({
   onDone,
   onClose,
   onLogout,
+  onPlus,
   initial,
 }: {
   onDone: (petName: string) => void;
   onClose: () => void;
   onLogout: () => void;
+  onPlus?: () => void; // 위미 플러스 미리보기 열기 (수익화 1단계)
   initial?: SettingsInitial; // 홈이 이미 가진 데이터 → 즉시 렌더 (로딩 없음)
 }) {
   const [species, setSpecies] = useState<Species>((initial?.species as Species) ?? "hamster");
@@ -301,6 +303,11 @@ export default function PetSettingsScreen({
         </Text>
         <Text style={s.plusBadge}>베타 기간엔 모두에게 무료로 열려 있어요 💛</Text>
         <Text style={s.plusNote}>마음 돌봄의 핵심 기능은 앞으로도 영원히 무료입니다.</Text>
+        {onPlus && (
+          <Pressable style={s.plusCta} onPress={onPlus}>
+            <Text style={s.plusCtaText}>출시되면 알려줘 →</Text>
+          </Pressable>
+        )}
       </View>
 
       <Pressable style={s.logoutBtn} onPress={onLogout}>
@@ -441,6 +448,14 @@ const s = StyleSheet.create({
   plusDesc: { fontSize: 12.5, color: "#8A7A5C", lineHeight: 18 },
   plusBadge: { fontSize: 12.5, fontWeight: "700", color: "#C9822F", marginTop: 2 },
   plusNote: { fontSize: 11, color: colors.subtext },
+  plusCta: {
+    marginTop: 10,
+    backgroundColor: colors.primary,
+    borderRadius: 999,
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  plusCtaText: { color: colors.primaryText, fontSize: 13.5, fontWeight: "800" },
   logoutBtn: { alignItems: "center", paddingVertical: 14, marginTop: 8 },
   logoutText: { fontSize: 13, color: colors.subtext, textDecorationLine: "underline" },
 });

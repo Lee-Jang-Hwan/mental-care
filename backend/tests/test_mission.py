@@ -276,3 +276,27 @@ def test_insights_savors_good_moments_when_safe():
     conn.commit(); conn.close()
     texts = " ".join(i["text"] for i in client.get("/insights", headers=h).json())
     assert "좋았던 순간을 4번" in texts
+
+
+# ── 수익화 1단계: 플러스 사전등록 ──────────────────────
+def test_plus_waitlist_flow():
+    r = client.post("/auth/signup", json={
+        "username": "plus-user@test.com", "password": "test-pass-123", "pet_name": "플"})
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    st = client.get("/plus/status", headers=h).json()
+    assert st["joined"] is False and len(st["benefits"]) >= 3 and 3900 in st["price_options"]
+    # 등록 (가격 의향 + 진입 맥락)
+    r = client.post("/plus/waitlist", json={"price_pick": 3900, "source": "shop"}, headers=h)
+    assert r.json()["joined"] is True
+    assert client.get("/plus/status", headers=h).json()["joined"] is True
+    # 재등록은 멱등 (에러 없음, 중복 없음)
+    assert client.post("/plus/waitlist", json={"source": "settings"}, headers=h).status_code == 200
+    # 잘못된 가격 거부
+    assert client.post("/plus/waitlist", json={"price_pick": 100}, headers=h).status_code == 400
+
+
+def test_plus_waitlist_in_admin_stats(monkeypatch):
+    monkeypatch.setenv("WEMII_ADMIN_KEY", "testkey")
+    st = client.get("/admin/api/stats", headers={"X-Admin-Key": "testkey"}).json()
+    assert st["plus_waitlist"] >= 1
+    assert st["plus_price_avg"] is not None

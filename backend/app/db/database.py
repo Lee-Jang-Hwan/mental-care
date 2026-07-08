@@ -178,6 +178,15 @@ CREATE TABLE IF NOT EXISTS decor_items (
     created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 CREATE INDEX IF NOT EXISTS idx_decor_user ON decor_items(user_id);
+
+-- 위미 플러스 사전등록 (수익화 1단계) — 결제 없이 지불의향 측정.
+-- 지원사업 지표: 사전등록 전환율·가격 의향 분포·진입 맥락(source).
+CREATE TABLE IF NOT EXISTS plus_waitlist (
+    user_id     INTEGER PRIMARY KEY REFERENCES users(id),  -- 1인 1회
+    price_pick  INTEGER,                       -- 의향 가격(원) — 선택 응답
+    source      TEXT,                          -- 'shop' | 'settings' 등 진입 맥락
+    created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
 """
 
 

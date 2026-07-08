@@ -32,6 +32,7 @@ import { ErrorView, LoadingView } from "../components/StatusViews";
 import { api, CheckinResponse, ForestStatus, Mission, PetHome, RetroStatus, TaleStatus, WellbeingStatus } from "../lib/api";
 import { colors, radius, shadow, timeTheme } from "../lib/theme";
 import PetSettingsScreen from "./PetSettingsScreen";
+import PlusPreview from "../components/PlusPreview";
 
 interface Props {
   onCheckin: () => void;
@@ -79,6 +80,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [breathingOpen, setBreathingOpen] = useState(false);
   const [forest, setForest] = useState<ForestStatus | null>(null);
   const [forestOpen, setForestOpen] = useState(false);
+  const [plusSource, setPlusSource] = useState<string | null>(null); // 플러스 미리보기 (진입 맥락)
   const [treatMsg, setTreatMsg] = useState<string | null>(null);
   const [shopMsg, setShopMsg] = useState<string | null>(null);
   const [forestBusy, setForestBusy] = useState(false);
@@ -520,12 +522,32 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
               );
             })}
             {shopMsg && <Text style={s.shopMsg}>{shopMsg}</Text>}
+
+            {/* 위미 플러스 미리보기 진입 (수익화 1단계 — 소비 맥락에서만 노출) */}
+            <Pressable
+              style={s.plusEntry}
+              onPress={() => {
+                setForestOpen(false);
+                setPlusSource("shop");
+              }}
+            >
+              <Text style={s.plusEntryTitle}>✨ 위미 플러스 (준비 중)</Text>
+              <Text style={s.plusEntrySub}>숲 테마·매일 동화가 와요 →</Text>
+            </Pressable>
+
             <Pressable onPress={() => setForestOpen(false)} hitSlop={8}>
               <Text style={s.forestClose}>닫기</Text>
             </Pressable>
           </Pressable>
         </Pressable>
       </Modal>
+
+      {/* 위미 플러스 미리보기 + 사전등록 */}
+      <PlusPreview
+        visible={plusSource != null}
+        source={plusSource ?? "unknown"}
+        onClose={() => setPlusSource(null)}
+      />
 
       {/* 오늘의 동화 (한방 A) */}
       {taleOpen && (
@@ -598,6 +620,10 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           }}
           onClose={() => setSettingsOpen(false)}
           onLogout={onLogout}
+          onPlus={() => {
+            setSettingsOpen(false);
+            setPlusSource("settings");
+          }}
           onDone={(name) => {
             onPetName(name);
             setSettingsOpen(false);
@@ -863,6 +889,15 @@ const s = StyleSheet.create({
   },
   treatBtnText: { fontSize: 14.5, fontWeight: "700", color: "#7A5A2A" },
   decorHeader: { fontSize: 13, fontWeight: "700", color: colors.subtext, marginTop: 6 },
+  plusEntry: {
+    backgroundColor: "#FBF3DA",
+    borderRadius: 14,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    marginTop: 8,
+  },
+  plusEntryTitle: { fontSize: 13.5, fontWeight: "800", color: colors.text },
+  plusEntrySub: { fontSize: 12, color: colors.subtext, marginTop: 2 },
   decorRow: {
     flexDirection: "row",
     alignItems: "center",

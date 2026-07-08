@@ -20,8 +20,10 @@ from app.api.insights import router as insights_router
 from app.api.tale import router as tale_router
 from app.api.wellbeing import router as wellbeing_router
 from app.api.mission import router as mission_router
+from app.api.plus import router as plus_router
 from app.api.retro import router as retro_router
 from app.api.social import router as social_router
+from app.api.web import router as web_router
 from app.config import settings
 from app.db.database import init_db
 from app.llm import ollama_client
@@ -47,6 +49,8 @@ app.include_router(chat_router)
 app.include_router(mission_router)
 app.include_router(social_router)
 app.include_router(retro_router)
+app.include_router(plus_router)
+app.include_router(web_router)  # wemii.kr 랜딩 (루트)
 
 
 @app.get("/health")

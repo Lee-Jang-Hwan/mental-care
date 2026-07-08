@@ -54,6 +54,11 @@ def stats(db: sqlite3.Connection = Depends(get_db)):
         + q("SELECT COUNT(*) FROM messages WHERE route LIKE 'crisis%' AND role='user'"),
         "corrections": q("SELECT COUNT(*) FROM checkins WHERE route='correction'")
         + q("SELECT COUNT(*) FROM messages WHERE route='correction' AND role='user'"),
+        # 수익화 1단계 — 플러스 사전등록 (지원사업 지표)
+        "plus_waitlist": q("SELECT COUNT(*) FROM plus_waitlist"),
+        "plus_price_avg": db.execute(
+            "SELECT ROUND(AVG(price_pick)) AS a FROM plus_waitlist WHERE price_pick IS NOT NULL"
+        ).fetchone()["a"],
     }
 
 
@@ -89,6 +94,7 @@ def delete_user(user_id: int, db: sqlite3.Connection = Depends(get_db)):
         "checkins", "messages", "missions", "acorn_log", "learnings",
         "wellbeing", "tales", "good_moments", "retros", "pet_needs",
         "murmurs", "user_context", "detection_review", "decor_items",
+        "plus_waitlist",
     ]
     for t in tables:
         db.execute(f"DELETE FROM {t} WHERE user_id=?", (user_id,))
@@ -170,7 +176,8 @@ async function load() {
   if (st.detail) { alert(st.detail); localStorage.removeItem("wemii_admin_key"); return; }
   const items = [["가입자", st.users], ["DAU", st.dau], ["WAU", st.wau], ["D1", st.d1_retention],
     ["체크인", st.checkins], ["대화", st.chats], ["미션완료", st.missions_done], ["동화", st.tales],
-    ["웰빙응답", st.wellbeing], ["위기(건)", st.crisis_events], ["교정(건)", st.corrections]];
+    ["웰빙응답", st.wellbeing], ["위기(건)", st.crisis_events], ["교정(건)", st.corrections],
+    ["✨플러스 사전등록", st.plus_waitlist + (st.plus_price_avg ? ` (평균 ₩${st.plus_price_avg})` : "")]];
   document.getElementById("stats").innerHTML =
     items.map(([k, v]) => `<div class="card"><b>${v}</b><span>${k}</span></div>`).join("");
   const us = await (await fetch("/admin/api/users", {headers: H})).json();
