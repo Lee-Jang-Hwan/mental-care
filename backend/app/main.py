@@ -37,10 +37,19 @@ async def lifespan(_: FastAPI):
     yield
 
 
+from fastapi.middleware.cors import CORSMiddleware
+
 from app.ratelimit import rate_limit_middleware
 
 app = FastAPI(title="Wemii API", version="0.1.0", lifespan=lifespan)
 app.middleware("http")(rate_limit_middleware)
+# 웹 프리뷰(expo start --web, 디자인 반복용) 전용 CORS — 로컬 개발 오리진만 허용
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:8081", "http://127.0.0.1:8081"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.include_router(auth_router)
 app.include_router(checkin_router)
 app.include_router(forest_router)
