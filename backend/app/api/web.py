@@ -16,3 +16,13 @@ _WEB_DIR = Path(__file__).resolve().parents[1] / "web"
 @router.get("/", include_in_schema=False)
 def landing():
     return FileResponse(_WEB_DIR / "landing.html", media_type="text/html")
+
+
+@router.get("/privacy", include_in_schema=False)
+def privacy():
+    return FileResponse(_WEB_DIR / "privacy.html", media_type="text/html")
+
+
+@router.get("/terms", include_in_schema=False)
+def terms():
+    return FileResponse(_WEB_DIR / "terms.html", media_type="text/html")

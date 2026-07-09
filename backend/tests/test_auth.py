@@ -5,6 +5,7 @@ from pathlib import Path
 
 # 테스트용 임시 DB로 격리 (import 전에 설정)
 _tmpdir = tempfile.mkdtemp()
+os.environ["WEMII_RATELIMIT_OFF"] = "1"
 os.environ["WEMII_DB_PATH"] = str(Path(_tmpdir) / "test.db")
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -23,7 +24,7 @@ def setup_module():
 def test_signup_login_me_flow():
     r = client.post(
         "/auth/signup",
-        json={
+        json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
             "username": "tester1@test.com",
             "password": "supersecret1",
             "nickname": "지훈",
@@ -58,14 +59,16 @@ def test_signup_login_me_flow():
 
 
 def test_duplicate_username_409():
-    payload = {"username": "dup_user@test.com", "password": "supersecret1"}
+    payload = {"username": "dup_user@test.com", "password": "supersecret1",
+               "birth_year": 2000, "agree_terms": True, "agree_privacy": True,
+               "agree_sensitive": True}
     assert client.post("/auth/signup", json=payload).status_code == 201
     assert client.post("/auth/signup", json=payload).status_code == 409
 
 
 def test_wrong_password_401():
     client.post(
-        "/auth/signup", json={"username": "tester2@test.com", "password": "supersecret1"}
+        "/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, "username": "tester2@test.com", "password": "supersecret1"}
     )
     r = client.post(
         "/auth/login", json={"username": "tester2@test.com", "password": "wrongpass99"}
@@ -96,7 +99,7 @@ def test_password_is_hashed_and_vault_roundtrip():
 
 
 def test_signup_requires_email_format():
-    r = client.post("/auth/signup", json={"username": "plainname", "password": "supersecret1"})
+    r = client.post("/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, "username": "plainname", "password": "supersecret1"})
     assert r.status_code == 400
     assert "이메일" in r.json()["detail"]
 
@@ -117,7 +120,7 @@ def test_admin_requires_key(monkeypatch):
 def test_admin_delete_user_cascades(monkeypatch):
     monkeypatch.setenv("WEMII_ADMIN_KEY", "test-admin-key")
     H = {"X-Admin-Key": "test-admin-key"}
-    r = client.post("/auth/signup", json={"username": "todelete@test.com", "password": "supersecret1"})
+    r = client.post("/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, "username": "todelete@test.com", "password": "supersecret1"})
     token = r.json()["access_token"]
     client.post("/checkin", json={"emotion": "편안", "intensity": 3},
                 headers={"Authorization": f"Bearer {token}"})
@@ -129,3 +132,70 @@ def test_admin_delete_user_cascades(monkeypatch):
     assert conn.execute("SELECT 1 FROM users WHERE id=?", (uid,)).fetchone() is None
     assert conn.execute("SELECT 1 FROM checkins WHERE user_id=?", (uid,)).fetchone() is None
     conn.close()
+
+
+# ── 법적 기초: 연령 게이트·동의·인앱 탈퇴 ──────────────
+def _signup(username, **over):
+    body = {"username": username, "password": "supersecret1",
+            "birth_year": 2000, "agree_terms": True, "agree_privacy": True,
+            "agree_sensitive": True}
+    body.update(over)
+    return client.post("/auth/signup", json=body)
+
+
+def test_signup_rejects_under_14():
+    import datetime as dt
+    year_13 = dt.date.today().year - 13  # 보수적 만나이로 확실히 미달
+    r = _signup("kid@test.com", birth_year=year_13)
+    assert r.status_code == 400
+    assert "만 14세" in r.json()["detail"]
+
+
+def test_signup_rejects_missing_consent():
+    r = _signup("noconsent@test.com", agree_sensitive=False)
+    assert r.status_code == 400
+    assert "동의" in r.json()["detail"]
+
+
+def test_signup_records_consent_and_me_flag():
+    r = _signup("consented@test.com")
+    assert r.status_code == 201
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    me = client.get("/auth/me", headers=h).json()
+    assert me["consent_required"] is False
+    from app.db.database import get_conn
+    conn = get_conn()
+    row = conn.execute(
+        "SELECT birth_year, consented_at, consent_version FROM users WHERE username='consented@test.com'"
+    ).fetchone()
+    conn.close()
+    assert row["birth_year"] == 2000 and row["consented_at"] and row["consent_version"]
+
+
+def test_self_delete_purges_everything():
+    r = _signup("selfdel@test.com")
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    client.post("/checkin", json={"emotion": "편안", "intensity": 3,
+                                  "free_text": "지워질 기록"}, headers=h)
+    uid = client.get("/auth/me", headers=h).json()["id"]
+    assert client.delete("/auth/me", headers=h).json()["deleted"] is True
+    # 토큰 무효 (유저 없음)
+    assert client.get("/auth/me", headers=h).status_code == 401
+    from app.db.database import get_conn
+    conn = get_conn()
+    for t in ("users", "checkins", "messages", "user_context"):
+        col = "id" if t == "users" else "user_id"
+        assert conn.execute(f"SELECT 1 FROM {t} WHERE {col}=?", (uid,)).fetchone() is None
+    conn.close()
+
+
+def test_rate_limit_login_bruteforce(monkeypatch):
+    """로그인 5회/분 초과 시 429 (테스트 오프 스위치 일시 해제)."""
+    monkeypatch.delenv("WEMII_RATELIMIT_OFF", raising=False)
+    from app import ratelimit
+    ratelimit._hits.clear()
+    codes = [client.post("/auth/login", json={"username": "x@y.zz", "password": "wrongpass1"}).status_code
+             for _ in range(7)]
+    monkeypatch.setenv("WEMII_RATELIMIT_OFF", "1")
+    assert codes[:5] == [401] * 5
+    assert 429 in codes[5:]

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -110,6 +111,46 @@ export default function PetSettingsScreen({
   };
 
   const busyRef = useRef(false); // 더블탭 가드
+  // 회원 탈퇴 — 2단 확인 (되돌릴 수 없는 완전 삭제)
+  const confirmDelete = () => {
+    Alert.alert(
+      "정말 탈퇴할까요?",
+      "계정과 모든 기록(감정·대화·펫·숲)이 즉시, 완전히 삭제돼요. 되돌릴 수 없어요.",
+      [
+        { text: "취소", style: "cancel" },
+        {
+          text: "삭제할래요",
+          style: "destructive",
+          onPress: () =>
+            Alert.alert(
+              "마지막 확인이에요",
+              `${petName || "펫"}와의 모든 기억이 사라져요. 그래도 진행할까요?`,
+              [
+                { text: "아니요", style: "cancel" },
+                {
+                  text: "네, 완전히 삭제해요",
+                  style: "destructive",
+                  onPress: async () => {
+                    if (busyRef.current) return;
+                    busyRef.current = true;
+                    setBusy(true);
+                    try {
+                      await api.deleteAccount();
+                      onLogout(); // 토큰 정리 + 로그인 화면으로
+                    } catch {
+                      setError("삭제 중 문제가 생겼어요. 다시 시도해주세요.");
+                      busyRef.current = false;
+                      setBusy(false);
+                    }
+                  },
+                },
+              ],
+            ),
+        },
+      ],
+    );
+  };
+
   const save = async () => {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -313,6 +354,11 @@ export default function PetSettingsScreen({
       <Pressable style={s.logoutBtn} onPress={onLogout}>
         <Text style={s.logoutText}>로그아웃</Text>
       </Pressable>
+
+      {/* 회원 탈퇴 — 인앱 계정삭제 (2단 확인, 모든 데이터 즉시 파기) */}
+      <Pressable style={s.deleteBtn} onPress={confirmDelete} disabled={busy}>
+        <Text style={s.deleteText}>회원 탈퇴 — 계정과 모든 기록을 완전히 삭제</Text>
+      </Pressable>
     </ScrollView>
         )}
       </View>
@@ -458,4 +504,6 @@ const s = StyleSheet.create({
   plusCtaText: { color: colors.primaryText, fontSize: 13.5, fontWeight: "800" },
   logoutBtn: { alignItems: "center", paddingVertical: 14, marginTop: 8 },
   logoutText: { fontSize: 13, color: colors.subtext, textDecorationLine: "underline" },
+  deleteBtn: { alignItems: "center", paddingVertical: 10, marginBottom: 6 },
+  deleteText: { fontSize: 12, color: "#A84A3E", textDecorationLine: "underline" },
 });

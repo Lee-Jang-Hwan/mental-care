@@ -11,6 +11,7 @@ import sqlite3
 from fastapi import APIRouter, Depends, Header, HTTPException
 from fastapi.responses import HTMLResponse
 
+from app import account
 from app.auth.deps import get_db
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -90,17 +91,7 @@ def set_plan(user_id: int, body: dict, db: sqlite3.Connection = Depends(get_db))
 @router.delete("/api/users/{user_id}", dependencies=[Depends(require_admin)])
 def delete_user(user_id: int, db: sqlite3.Connection = Depends(get_db)):
     """회원 탈퇴 처리 — 모든 데이터 완전 삭제 (개인정보 삭제 요청 대응)."""
-    tables = [
-        "checkins", "messages", "missions", "acorn_log", "learnings",
-        "wellbeing", "tales", "good_moments", "retros", "pet_needs",
-        "murmurs", "user_context", "detection_review", "decor_items",
-        "plus_waitlist",
-    ]
-    for t in tables:
-        db.execute(f"DELETE FROM {t} WHERE user_id=?", (user_id,))
-    cur = db.execute("DELETE FROM users WHERE id=?", (user_id,))
-    db.commit()
-    if cur.rowcount == 0:
+    if not account.delete_user_completely(db, user_id):
         raise HTTPException(404, "없는 사용자")
     return {"ok": True, "deleted_user_id": user_id}
 

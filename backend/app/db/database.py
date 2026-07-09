@@ -214,6 +214,10 @@ _MIGRATIONS = [
     "ALTER TABLE users ADD COLUMN gender TEXT NOT NULL DEFAULT 'none'",
     "ALTER TABLE users ADD COLUMN provider TEXT NOT NULL DEFAULT 'local'",
     "ALTER TABLE users ADD COLUMN provider_uid TEXT",
+    # 법적 기초 (2026-07-09): 연령 확인·동의 이력 (개인정보보호법 — 동의 일시·버전 보존)
+    "ALTER TABLE users ADD COLUMN birth_year INTEGER",
+    "ALTER TABLE users ADD COLUMN consented_at TEXT",
+    "ALTER TABLE users ADD COLUMN consent_version TEXT",
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_provider"
     " ON users(provider, provider_uid) WHERE provider_uid IS NOT NULL",
 ]

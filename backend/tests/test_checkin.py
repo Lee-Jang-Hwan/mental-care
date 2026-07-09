@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 
 _tmpdir = tempfile.mkdtemp()
+os.environ["WEMII_RATELIMIT_OFF"] = "1"
 os.environ["WEMII_DB_PATH"] = str(Path(_tmpdir) / "test.db")
 
 import pytest  # noqa: E402
@@ -40,7 +41,7 @@ def setup_module():
     init_db()
     r = client.post(
         "/auth/signup",
-        json={
+        json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
             "username": "loopuser@test.com",
             "password": "supersecret1",
             "nickname": "지훈",

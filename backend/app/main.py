@@ -37,7 +37,10 @@ async def lifespan(_: FastAPI):
     yield
 
 
+from app.ratelimit import rate_limit_middleware
+
 app = FastAPI(title="Wemii API", version="0.1.0", lifespan=lifespan)
+app.middleware("http")(rate_limit_middleware)
 app.include_router(auth_router)
 app.include_router(checkin_router)
 app.include_router(forest_router)

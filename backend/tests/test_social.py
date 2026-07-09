@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 
 _tmpdir = tempfile.mkdtemp()
+os.environ["WEMII_RATELIMIT_OFF"] = "1"
 os.environ["WEMII_DB_PATH"] = str(Path(_tmpdir) / "test.db")
 
 import pytest  # noqa: E402

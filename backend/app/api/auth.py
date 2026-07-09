@@ -5,6 +5,7 @@ import sqlite3
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
+from app import account
 from app.auth.deps import get_current_user, get_db
 from app.auth.security import create_access_token, hash_password, verify_password
 
@@ -17,6 +18,11 @@ _EMAIL_RE = r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$"
 class SignupRequest(BaseModel):
     username: str = Field(min_length=5, max_length=254)  # 이메일 형식 — signup에서 검증
     password: str = Field(min_length=8, max_length=128)
+    # 법적 기초 — 연령 게이트(만 14세+) + 필수 동의 3종 (약관·개인정보·민감정보)
+    birth_year: int
+    agree_terms: bool
+    agree_privacy: bool
+    agree_sensitive: bool
     nickname: str | None = Field(default=None, max_length=20)  # 펫이 부르는 호칭
     pet_name: str | None = Field(default=None, max_length=20)  # 펫 이름 (사용자 설정)
     pet_species: str = Field(default="hamster", pattern=r"^(hamster|cat|dog|rabbit|penguin|chick)$")
@@ -43,6 +49,7 @@ class ProfileResponse(BaseModel):
     speech_style: str
     gender: str
     created_at: str
+    consent_required: bool = False  # 소셜 가입 등 미동의 계정 → 앱이 동의 게이트 표시
 
 
 class ProfileUpdate(BaseModel):
@@ -65,6 +72,9 @@ def _profile(user: sqlite3.Row) -> ProfileResponse:
         speech_style=user["speech_style"],
         gender=user["gender"] if "gender" in user.keys() else "none",
         created_at=user["created_at"],
+        consent_required=(
+            "consented_at" in user.keys() and user["consented_at"] is None
+        ),
     )
 
 
@@ -75,6 +85,9 @@ def signup(body: SignupRequest, db: sqlite3.Connection = Depends(get_db)):
             status.HTTP_400_BAD_REQUEST,
             "아이디는 이메일 주소 형식으로 입력해주세요 (예: name@example.com)",
         )
+    account.validate_consent(
+        body.birth_year, body.agree_terms, body.agree_privacy, body.agree_sensitive
+    )
     try:
         cur = db.execute(
             "INSERT INTO users (username, password_hash, nickname, pet_name, pet_species, speech_style)"
@@ -91,10 +104,43 @@ def signup(body: SignupRequest, db: sqlite3.Connection = Depends(get_db)):
         user_id = cur.lastrowid
         # 맥락 지속용 컨텍스트 행을 함께 생성 (Phase 3에서 채움)
         db.execute("INSERT INTO user_context (user_id) VALUES (?)", (user_id,))
+        account.record_consent(db, user_id, body.birth_year)
         db.commit()
     except sqlite3.IntegrityError:
         raise HTTPException(status.HTTP_409_CONFLICT, "이미 사용 중인 아이디예요")
     return TokenResponse(access_token=create_access_token(user_id))
+
+
+class ConsentRequest(BaseModel):
+    """소셜 가입 등 동의 없이 만들어진 계정의 사후 동의 (1회 게이트)."""
+    birth_year: int
+    agree_terms: bool
+    agree_privacy: bool
+    agree_sensitive: bool
+
+
+@router.post("/consent")
+def give_consent(
+    body: ConsentRequest,
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    account.validate_consent(
+        body.birth_year, body.agree_terms, body.agree_privacy, body.agree_sensitive
+    )
+    account.record_consent(db, user["id"], body.birth_year)
+    db.commit()
+    return {"ok": True}
+
+
+@router.delete("/me", status_code=status.HTTP_200_OK)
+def delete_me(
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    """회원 탈퇴 — 모든 데이터 즉시·완전 파기 (인앱 계정삭제, Play 요건)."""
+    account.delete_user_completely(db, user["id"])
+    return {"ok": True, "deleted": True}
 
 
 @router.post("/login", response_model=TokenResponse)

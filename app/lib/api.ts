@@ -53,7 +53,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "DELETE",
   path: string,
   body?: unknown,
   timeoutMs = 15000, // LLM 경유 요청은 호출부에서 90초로 늘림
@@ -110,6 +110,7 @@ export interface Profile {
   speech_style: "반말" | "존댓말";
   gender: "male" | "female" | "none";
   created_at: string;
+  consent_required: boolean; // 소셜 가입 등 미동의 계정 → 동의 게이트 표시
 }
 
 export interface CheckinHistoryItem {
@@ -393,6 +394,10 @@ export const api = {
   signup: (body: {
     username: string;
     password: string;
+    birth_year: number;
+    agree_terms: boolean;
+    agree_privacy: boolean;
+    agree_sensitive: boolean;
     nickname?: string;
     pet_name?: string;
     pet_species?: string;
@@ -403,6 +408,15 @@ export const api = {
     request<TokenResponse>("POST", "/auth/login", body),
 
   me: () => request<Profile>("GET", "/auth/me"),
+
+  // 법적 기초 — 소셜 가입 등의 사후 동의 + 인앱 회원 탈퇴
+  consent: (body: {
+    birth_year: number;
+    agree_terms: boolean;
+    agree_privacy: boolean;
+    agree_sensitive: boolean;
+  }) => request<{ ok: boolean }>("POST", "/auth/consent", body),
+  deleteAccount: () => request<{ deleted: boolean }>("DELETE", "/auth/me"),
 
   updateMe: (
     body: Partial<

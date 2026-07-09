@@ -7,11 +7,12 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorView, LoadingView } from "./components/StatusViews";
 import { ApiError, CheckinResponse, api, restoreToken, setToken } from "./lib/api";
 import AuthScreen from "./screens/AuthScreen";
+import ConsentScreen from "./screens/ConsentScreen";
 import CheckinScreen from "./screens/CheckinScreen";
 import HomeScreen from "./screens/HomeScreen";
 import CalendarScreen from "./screens/CalendarScreen";
 
-type Screen = "auth" | "home" | "checkin" | "trend";
+type Screen = "auth" | "consent" | "home" | "checkin" | "trend";
 
 export default function App() {
   const [booting, setBooting] = useState(true);
@@ -28,7 +29,7 @@ export default function App() {
       try {
         const me = await api.me();
         setPetName(me.pet_name ?? "토리");
-        setScreen("home");
+        setScreen(me.consent_required ? "consent" : "home");
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) {
           // 토큰 만료 → 조용히 로그인 화면으로
@@ -50,6 +51,8 @@ export default function App() {
     try {
       const me = await api.me();
       setPetName(me.pet_name ?? "토리");
+      setScreen(me.consent_required ? "consent" : "home"); // 소셜 가입 사후 동의 게이트
+      return;
     } catch {}
     setScreen("home");
   };
@@ -85,6 +88,7 @@ export default function App() {
   return (
     <>
       {screen === "auth" && <AuthScreen onLoggedIn={handleLoggedIn} />}
+      {screen === "consent" && <ConsentScreen onDone={() => setScreen("home")} />}
       {screen === "home" && (
         <HomeScreen
           speech={speech}

@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 
 _tmpdir = tempfile.mkdtemp()
+os.environ["WEMII_RATELIMIT_OFF"] = "1"
 os.environ["WEMII_DB_PATH"] = str(Path(_tmpdir) / "test.db")
 
 import pytest  # noqa: E402
@@ -34,7 +35,7 @@ def setup_module():
     init_db()
     r = client.post(
         "/auth/signup",
-        json={"username": "retrouser@test.com", "password": "supersecret1", "pet_name": "달"},
+        json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, "username": "retrouser@test.com", "password": "supersecret1", "pet_name": "달"},
     )
     TOKEN = r.json()["access_token"]
 
@@ -86,7 +87,7 @@ def test_retro_crisis_routes_to_safety(mock_llm):
     # 새 사용자 (주간 유니크 회피)
     r = client.post(
         "/auth/signup",
-        json={"username": "retrocrisis@test.com", "password": "supersecret1"},
+        json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, "username": "retrocrisis@test.com", "password": "supersecret1"},
     )
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
     client.post("/checkin", json={"emotion": "우울", "intensity": 5}, headers=h)

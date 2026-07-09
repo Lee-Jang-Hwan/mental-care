@@ -12,6 +12,12 @@ import {
   TextInput,
   View,
 } from "react-native";
+import ConsentFields, {
+  ConsentState,
+  EMPTY_CONSENT,
+  consentBody,
+  consentValid,
+} from "../components/ConsentFields";
 import PetSprite from "../components/PetSprite";
 import { BASE_URL, api, setToken } from "../lib/api";
 import { SPECIES, Species } from "../lib/pets";
@@ -24,6 +30,7 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
   const [petName, setPetName] = useState("");
   const [nickname, setNickname] = useState("");
   const [species, setSpecies] = useState<Species>("hamster");
+  const [consent, setConsent] = useState<ConsentState>(EMPTY_CONSENT);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false); // 더블탭 가드
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +76,11 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
 
   const submit = async () => {
     if (busyRef.current) return;
+    if (mode === "signup" && !consentValid(consent)) {
+      Keyboard.dismiss();
+      setError("태어난 해와 필수 동의 3가지를 확인해주세요");
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setError(null);
@@ -78,6 +90,7 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
           ? await api.signup({
               username,
               password,
+              ...consentBody(consent),
               pet_name: petName || undefined,
               nickname: nickname || undefined,
               pet_species: species,
@@ -154,6 +167,7 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
               value={nickname}
               onChangeText={setNickname}
             />
+            <ConsentFields value={consent} onChange={setConsent} />
           </>
         )}
         {error && (
