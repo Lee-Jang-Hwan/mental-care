@@ -13,9 +13,11 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 
 # (경로 프리픽스, 메서드) → (허용 횟수, 윈도우 초)
+# ⚠️ 사람의 폼 실수(동의 누락·중복 아이디 등 4xx)도 시도로 집계됨 — 정상 사용자가
+#   몇 번 버벅여도 안 잠기게 여유를 둔다. 목적은 봇의 대량 시도 차단이지 감속이 아님.
 RULES: list[tuple[str, str, int, int]] = [
-    ("/auth/login", "POST", 5, 60),        # 브루트포스
-    ("/auth/signup", "POST", 3, 600),      # 가입 남용·열거 감속
+    ("/auth/login", "POST", 8, 60),        # 브루트포스 (분당 8 — 사람 재시도 허용)
+    ("/auth/signup", "POST", 10, 600),     # 가입 남용·열거 차단 (10분 10회)
     ("/chat", "POST", 20, 60),             # /chat·/chat/stream — LLM 보호
     ("/checkin", "POST", 20, 60),          # 체크인·후속대화 — LLM 보호
 ]

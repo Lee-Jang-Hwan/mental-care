@@ -190,12 +190,12 @@ def test_self_delete_purges_everything():
 
 
 def test_rate_limit_login_bruteforce(monkeypatch):
-    """로그인 5회/분 초과 시 429 (테스트 오프 스위치 일시 해제)."""
+    """로그인 8회/분 초과 시 429 (테스트 오프 스위치 일시 해제)."""
     monkeypatch.delenv("WEMII_RATELIMIT_OFF", raising=False)
     from app import ratelimit
     ratelimit._hits.clear()
     codes = [client.post("/auth/login", json={"username": "x@y.zz", "password": "wrongpass1"}).status_code
-             for _ in range(7)]
+             for _ in range(10)]
     monkeypatch.setenv("WEMII_RATELIMIT_OFF", "1")
-    assert codes[:5] == [401] * 5
-    assert 429 in codes[5:]
+    assert codes[:8] == [401] * 8
+    assert 429 in codes[8:]
