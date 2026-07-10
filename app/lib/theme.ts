@@ -27,7 +27,30 @@ export const colors = {
   } as Record<string, string>,
 };
 
-export const radius = { card: 22, chip: 18, bubble: 20, input: 14 };
+// 라운드 — 카드 20 / 바텀시트 28 / 칩·입력 14 / 버튼은 전부 pill (레퍼런스_분석_무디 §5)
+export const radius = { card: 20, sheet: 28, chip: 14, bubble: 20, input: 14, pill: 999 };
+
+/** 타입 스케일 7단 — 반 포인트 산개 금지, 이 슬롯만 사용. `...type.body`로 스프레드. */
+export const type = {
+  display: { fontSize: 26, fontWeight: "800", lineHeight: 34 },   // 화면 타이틀
+  title:   { fontSize: 20, fontWeight: "800", lineHeight: 28 },   // 모달·카드 타이틀
+  section: { fontSize: 16, fontWeight: "700", lineHeight: 22 },   // 섹션 헤더
+  body:    { fontSize: 15, fontWeight: "400", lineHeight: 23 },   // 본문·말풍선
+  sub:     { fontSize: 13.5, fontWeight: "400", lineHeight: 19 }, // 보조 설명
+  caption: { fontSize: 12, fontWeight: "600", lineHeight: 16 },   // 칩·라벨
+  tiny:    { fontSize: 11, fontWeight: "600", lineHeight: 14 },   // 뱃지·미세 라벨
+} as const;
+
+/** 간격 스케일 (4pt 그리드) — 화면 가장자리 20, 카드 패딩 20, 요소 갭 12. */
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
+
+/** CTA 버튼 공통 — 풀폭 pill, 높이 52 (레퍼런스: 위계가 무자비하게 명확할 것). */
+export const cta = {
+  height: 52,
+  borderRadius: 999,
+  alignItems: "center" as const,
+  justifyContent: "center" as const,
+};
 
 /** 시간대별 분위기 — 숲의 하늘·나무·잔디 색과 인사말이 하루의 리듬을 따라간다. */
 export function timeTheme(hour = new Date().getHours()) {
@@ -65,4 +88,16 @@ export const shadow = {
   shadowRadius: 12,
   shadowOffset: { width: 0, height: 4 },
   elevation: 2,
+};
+
+/** 그림자 2단 — sm(칩·작은 요소) / md(카드·시트). 기존 shadow는 md와 동일. */
+export const shadows = {
+  sm: {
+    shadowColor: "#8a7a5c",
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  md: shadow,
 };

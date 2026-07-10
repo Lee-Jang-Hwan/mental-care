@@ -4,7 +4,7 @@
  */
 import * as WebBrowser from "expo-web-browser";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { colors, radius } from "../lib/theme";
+import { colors, radius, space, type } from "../lib/theme";
 
 export interface ConsentState {
   birthYear: string;
@@ -95,16 +95,16 @@ export default function ConsentFields({
 
 const s = StyleSheet.create({
   input: {
+    ...type.sub,
     backgroundColor: colors.bg,
     borderRadius: radius.input,
     borderWidth: 1,
     borderColor: colors.line,
-    paddingHorizontal: 13,
-    paddingVertical: 11,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
     color: colors.text,
-    fontSize: 13.5,
   },
-  row: { flexDirection: "row", alignItems: "flex-start", gap: 9 },
+  row: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
   box: {
     width: 21,
     height: 21,
@@ -118,7 +118,7 @@ const s = StyleSheet.create({
   },
   boxOn: { backgroundColor: "#5F9268", borderColor: "#5F9268" },
   boxCheck: { color: "#fff", fontSize: 13, fontWeight: "800", lineHeight: 15 },
-  rowText: { flex: 1, fontSize: 12.5, color: colors.text, lineHeight: 18 },
+  rowText: { ...type.sub, flex: 1, color: colors.text },
   bold: { fontWeight: "800" },
   link: { color: "#4E7C3A", fontWeight: "700", textDecorationLine: "underline" },
   divider: { height: 1, backgroundColor: colors.line, marginVertical: 2 },

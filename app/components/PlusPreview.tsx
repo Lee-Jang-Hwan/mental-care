@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { api } from "../lib/api";
-import { colors, radius, shadow } from "../lib/theme";
+import { colors, cta, radius, shadow, space, type } from "../lib/theme";
 
 export default function PlusPreview({
   visible,
@@ -123,39 +123,34 @@ const s = StyleSheet.create({
     gap: 12,
     ...shadow,
   },
-  title: { fontSize: 19, fontWeight: "800", color: colors.text },
-  sub: { fontSize: 13, color: colors.subtext, marginTop: -6 },
-  benefitRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  title: { ...type.title, color: colors.text },
+  sub: { ...type.sub, color: colors.subtext, marginTop: -6 },
+  benefitRow: { flexDirection: "row", alignItems: "center", gap: space.md },
   benefitIcon: { fontSize: 17 },
-  benefitText: { fontSize: 14, color: colors.text, flex: 1 },
+  benefitText: { ...type.sub, color: colors.text, flex: 1 },
   freeNote: {
     backgroundColor: "#EAF3E6",
     borderRadius: 12,
     paddingVertical: 10,
     paddingHorizontal: 14,
   },
-  freeNoteText: { fontSize: 12.5, color: "#4E7C3A", fontWeight: "600", textAlign: "center", lineHeight: 18 },
-  priceQ: { fontSize: 12.5, color: colors.subtext },
-  priceRow: { flexDirection: "row", gap: 8 },
+  freeNoteText: { ...type.caption, color: "#4E7C3A", textAlign: "center", lineHeight: 18 },
+  priceQ: { ...type.caption, fontWeight: "400", color: colors.subtext },
+  priceRow: { flexDirection: "row", gap: space.sm },
   priceChip: {
     flex: 1,
     borderWidth: 1.5,
     borderColor: colors.line,
-    borderRadius: 999,
-    paddingVertical: 9,
+    borderRadius: radius.pill,
+    paddingVertical: space.md,
     alignItems: "center",
     backgroundColor: "#fff",
   },
   priceChipOn: { borderColor: colors.primary, backgroundColor: "#EAF3E6" },
-  priceChipText: { fontSize: 13.5, fontWeight: "700", color: colors.subtext },
+  priceChipText: { ...type.sub, fontWeight: "700", color: colors.subtext },
   priceChipTextOn: { color: "#4E7C3A" },
-  joinBtn: {
-    backgroundColor: colors.primary,
-    borderRadius: 999,
-    paddingVertical: 13,
-    alignItems: "center",
-  },
-  joinText: { color: colors.primaryText, fontSize: 15.5, fontWeight: "800" },
+  joinBtn: { ...cta, backgroundColor: colors.primary },
+  joinText: { ...type.section, fontWeight: "800", color: colors.primaryText },
   doneBox: {
     backgroundColor: "#fff",
     borderWidth: 1,

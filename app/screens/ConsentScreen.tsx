@@ -12,7 +12,7 @@ import ConsentFields, {
 } from "../components/ConsentFields";
 import PetSprite from "../components/PetSprite";
 import { api } from "../lib/api";
-import { colors, radius, shadow } from "../lib/theme";
+import { colors, cta, radius, shadow, space, type } from "../lib/theme";
 
 export default function ConsentScreen({ onDone }: { onDone: () => void }) {
   const [consent, setConsent] = useState<ConsentState>(EMPTY_CONSENT);
@@ -67,22 +67,17 @@ const s = StyleSheet.create({
     gap: 6,
     backgroundColor: colors.bg,
   },
-  title: { fontSize: 22, fontWeight: "800", color: colors.text },
-  sub: { fontSize: 13, color: colors.subtext, marginBottom: 12 },
+  title: { ...type.display, color: colors.text },
+  sub: { ...type.sub, color: colors.subtext, marginBottom: space.md },
   card: {
     width: "100%",
     backgroundColor: colors.card,
     borderRadius: radius.card,
-    padding: 18,
-    gap: 12,
+    padding: space.xl,
+    gap: space.md,
     ...shadow,
   },
-  error: { color: "#A84A3E", fontSize: 13, fontWeight: "700", textAlign: "center" },
-  btn: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.input,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  btnText: { color: colors.primaryText, fontWeight: "700", fontSize: 15 },
+  error: { ...type.sub, fontWeight: "700", color: "#A84A3E", textAlign: "center" },
+  btn: { ...cta, backgroundColor: colors.primary },
+  btnText: { ...type.section, fontWeight: "800", color: colors.primaryText },
 });

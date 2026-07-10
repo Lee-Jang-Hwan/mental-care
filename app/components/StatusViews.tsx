@@ -57,7 +57,7 @@ const s = StyleSheet.create({
     padding: 28,
     gap: 12,
   },
-  title: { fontSize: 17, fontWeight: "700", color: colors.text, marginTop: 6 },
+  title: { fontSize: 16, fontWeight: "700", color: colors.text, marginTop: 6 },
   message: { fontSize: 13.5, color: colors.subtext, textAlign: "center", lineHeight: 20 },
   retryBtn: {
     backgroundColor: colors.primary,
@@ -68,5 +68,5 @@ const s = StyleSheet.create({
     ...shadow,
   },
   retryText: { color: colors.primaryText, fontWeight: "700", fontSize: 15 },
-  secondary: { fontSize: 13, color: colors.subtext, textDecorationLine: "underline", padding: 8 },
+  secondary: { fontSize: 13.5, color: colors.subtext, textDecorationLine: "underline", padding: 8 },
 });

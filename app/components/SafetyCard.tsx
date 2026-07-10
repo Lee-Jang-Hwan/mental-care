@@ -37,5 +37,5 @@ const s = StyleSheet.create({
     gap: 2,
   },
   name: { fontSize: 12, color: colors.subtext },
-  number: { fontSize: 17, fontWeight: "700", color: colors.danger },
+  number: { fontSize: 16, fontWeight: "700", color: colors.danger },
 });

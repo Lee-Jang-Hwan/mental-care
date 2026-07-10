@@ -115,8 +115,8 @@ const s = StyleSheet.create({
     gap: 10,
     ...shadow,
   },
-  title: { fontSize: 18, fontWeight: "800", color: colors.text },
-  intro: { fontSize: 14, color: colors.subtext, textAlign: "center", lineHeight: 21 },
+  title: { fontSize: 20, fontWeight: "800", color: colors.text },
+  intro: { fontSize: 13.5, color: colors.subtext, textAlign: "center", lineHeight: 21 },
   progress: { fontSize: 12, color: colors.subtext },
   question: {
     fontSize: 16,
@@ -133,11 +133,11 @@ const s = StyleSheet.create({
     paddingVertical: 11,
     alignItems: "center",
   },
-  choiceText: { fontSize: 14.5, color: colors.text, fontWeight: "600" },
-  scoreLabel: { fontSize: 13, color: colors.subtext },
+  choiceText: { fontSize: 15, color: colors.text, fontWeight: "600" },
+  scoreLabel: { fontSize: 13.5, color: colors.subtext },
   score: { fontSize: 44, fontWeight: "800", color: colors.text },
-  delta: { fontSize: 13, color: colors.subtext },
-  comment: { fontSize: 14.5, color: colors.text, textAlign: "center", lineHeight: 22, marginTop: 4 },
+  delta: { fontSize: 13.5, color: colors.subtext },
+  comment: { fontSize: 15, color: colors.text, textAlign: "center", lineHeight: 22, marginTop: 4 },
   btn: {
     backgroundColor: colors.primary,
     borderRadius: radius.card,
@@ -146,5 +146,5 @@ const s = StyleSheet.create({
     marginTop: 8,
   },
   btnText: { color: colors.primaryText, fontWeight: "700", fontSize: 15 },
-  skip: { fontSize: 12.5, color: colors.subtext, textDecorationLine: "underline", padding: 4 },
+  skip: { fontSize: 12, color: colors.subtext, textDecorationLine: "underline", padding: 4 },
 });

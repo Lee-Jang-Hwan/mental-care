@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 import { api, CheckinResponse } from "../lib/api";
-import { colors, radius, shadow } from "../lib/theme";
+import { colors, cta, radius, shadow, space, type } from "../lib/theme";
 
 const QUADRANTS = [
   { key: "positive_high", label: "🔆 긍정 · 활기", emotions: ["신남", "설렘", "뿌듯", "자신감"] },
@@ -143,52 +143,51 @@ export default function CheckinScreen({
 }
 
 const s = StyleSheet.create({
-  page: { padding: 20, paddingTop: 62, paddingBottom: 60, gap: 10 },
-  back: { fontSize: 16, color: colors.subtext, marginBottom: 6 },
-  question: { fontSize: 25, fontWeight: "700", textAlign: "center", color: colors.text },
-  hint: { fontSize: 13, color: colors.subtext, textAlign: "center", marginBottom: 8 },
-  quadrant: { borderRadius: radius.card, padding: 13, gap: 8 },
-  quadrantLabel: { fontSize: 13, fontWeight: "600", color: colors.subtext },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  page: { padding: space.xl, paddingTop: 62, paddingBottom: 60, gap: space.md },
+  back: { ...type.section, fontWeight: "400", color: colors.subtext, marginBottom: space.xs },
+  question: { ...type.display, textAlign: "center", color: colors.text },
+  hint: { ...type.sub, color: colors.subtext, textAlign: "center", marginBottom: space.sm },
+  quadrant: { borderRadius: radius.card, padding: space.lg, gap: space.sm },
+  quadrantLabel: { ...type.caption, color: colors.subtext },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   chip: {
     backgroundColor: "#ffffffcc",
-    borderRadius: radius.chip,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
   },
   chipOnCard: { backgroundColor: colors.chip },
   chipSelected: { backgroundColor: colors.chipSelected },
-  chipText: { fontSize: 14, color: colors.text },
-  chipTextSelected: { color: colors.primaryText, fontWeight: "600" },
-  sectionLabel: { fontSize: 14, fontWeight: "600", marginTop: 12, color: colors.text },
+  chipText: { ...type.sub, color: colors.text },
+  chipTextSelected: { ...type.sub, color: colors.primaryText, fontWeight: "700" },
+  sectionLabel: { ...type.caption, marginTop: space.md, color: colors.text },
   dot: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: radius.pill,
     backgroundColor: colors.chip,
     alignItems: "center",
     justifyContent: "center",
   },
   dotOn: { backgroundColor: colors.primary },
   freeText: {
+    ...type.body,
     backgroundColor: colors.card,
     borderRadius: radius.input,
     borderWidth: 1,
     borderColor: colors.line,
-    padding: 13,
+    padding: space.lg,
     minHeight: 72,
     textAlignVertical: "top",
-    marginTop: 8,
+    marginTop: space.sm,
     color: colors.text,
     ...shadow,
   },
   primaryBtn: {
+    ...cta,
     backgroundColor: colors.primary,
-    borderRadius: radius.card,
-    paddingVertical: 15,
-    alignItems: "center",
-    marginTop: 12,
+    marginTop: space.md,
   },
-  primaryBtnText: { color: colors.primaryText, fontWeight: "700", fontSize: 16 },
+  primaryBtnText: { ...type.section, fontWeight: "800", color: colors.primaryText },
   error: { color: colors.danger, textAlign: "center" },
 });

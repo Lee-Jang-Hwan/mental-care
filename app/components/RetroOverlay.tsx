@@ -144,8 +144,8 @@ const s = StyleSheet.create({
     ...shadow,
   },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  title: { fontSize: 17, fontWeight: "700", color: colors.text },
-  close: { fontSize: 17, color: colors.subtext, fontWeight: "700", padding: 4 },
+  title: { fontSize: 16, fontWeight: "700", color: colors.text },
+  close: { fontSize: 16, color: colors.subtext, fontWeight: "700", padding: 4 },
   summaryRow: { flexDirection: "row", gap: 8 },
   summaryChip: {
     flex: 1,
@@ -156,7 +156,7 @@ const s = StyleSheet.create({
     gap: 2,
   },
   summaryNum: { fontSize: 15, fontWeight: "800", color: colors.text },
-  summaryLabel: { fontSize: 10.5, color: colors.subtext },
+  summaryLabel: { fontSize: 11, color: colors.subtext },
   questionBubble: {
     backgroundColor: colors.chip,
     borderRadius: radius.bubble,
@@ -164,8 +164,8 @@ const s = StyleSheet.create({
     padding: 14,
     gap: 4,
   },
-  questionText: { fontSize: 15.5, lineHeight: 23, color: colors.text, fontWeight: "600" },
-  questionBy: { fontSize: 11.5, color: colors.subtext, alignSelf: "flex-end" },
+  questionText: { fontSize: 15, lineHeight: 23, color: colors.text, fontWeight: "600" },
+  questionBy: { fontSize: 12, color: colors.subtext, alignSelf: "flex-end" },
   input: {
     backgroundColor: colors.bg,
     borderRadius: radius.input,
@@ -192,5 +192,5 @@ const s = StyleSheet.create({
     padding: 14,
   },
   replyText: { fontSize: 15, lineHeight: 23, color: colors.text },
-  error: { color: colors.danger, textAlign: "center", fontSize: 13 },
+  error: { color: colors.danger, textAlign: "center", fontSize: 13.5 },
 });

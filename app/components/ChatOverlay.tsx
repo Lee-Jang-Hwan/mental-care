@@ -14,7 +14,7 @@ import {
   View,
 } from "react-native";
 import { api, SafetyPayload } from "../lib/api";
-import { colors, radius, shadow } from "../lib/theme";
+import { colors, radius, shadow, space, type } from "../lib/theme";
 import SafetyCard from "./SafetyCard";
 
 interface Bubble {
@@ -181,13 +181,12 @@ const s = StyleSheet.create({
     paddingBottom: 8,
   },
   title: {
-    fontSize: 15.5,
-    fontWeight: "700",
+    ...type.section,
     color: colors.text,
     backgroundColor: "#FFFFFFDD",
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
     overflow: "hidden",
     ...shadow,
   },
@@ -211,7 +210,7 @@ const s = StyleSheet.create({
     marginTop: 40,
     ...shadow,
   },
-  empty: { textAlign: "center", color: colors.subtext, lineHeight: 22, fontSize: 13.5 },
+  empty: { ...type.sub, textAlign: "center", color: colors.subtext },
   bubble: {
     maxWidth: "82%",
     borderRadius: radius.bubble,
@@ -229,9 +228,9 @@ const s = StyleSheet.create({
     backgroundColor: "#FFFFFFE0", // 숲이 살짝 비치는 불투명 (~88%)
     borderBottomLeftRadius: 6,
   },
-  bubbleText: { fontSize: 15, lineHeight: 22, color: colors.text },
-  typing: { flexDirection: "row", alignItems: "center", gap: 8 },
-  typingText: { fontSize: 13, color: colors.subtext },
+  bubbleText: { ...type.body, color: colors.text },
+  typing: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  typingText: { ...type.sub, color: colors.subtext },
   inputRow: {
     flexDirection: "row",
     alignItems: "flex-end",
@@ -242,14 +241,14 @@ const s = StyleSheet.create({
     // 배경 판 없음 — 숲 위에 입력 필드만 떠 있음
   },
   input: {
+    ...type.body,
     flex: 1,
     backgroundColor: "#FFFFFFE0", // 숲이 살짝 비치는 불투명 (~88%)
     ...shadow,
     borderRadius: radius.card,
-    paddingHorizontal: 16,
-    paddingVertical: 11,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
     maxHeight: 110,
-    fontSize: 15,
     color: colors.text,
     borderWidth: 1,
     borderColor: colors.line,
