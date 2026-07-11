@@ -25,10 +25,12 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false); // 더블탭 가드
   const [error, setError] = useState<string | null>(null);
-  const [socialAvail, setSocialAvail] = useState<{ kakao: boolean; google: boolean }>({
-    kakao: false,
-    google: false,
-  });
+  const [socialAvail, setSocialAvail] = useState<{
+    kakao: boolean;
+    google: boolean;
+    naver: boolean;
+    facebook: boolean;
+  }>({ kakao: false, google: false, naver: false, facebook: false });
   // __DEV__ 전용 개발자 로그인
   const [devOpen, setDevOpen] = useState(false);
   const [username, setUsername] = useState("");
@@ -41,7 +43,7 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
       .catch(() => {});
   }, []);
 
-  const socialLogin = async (provider: "kakao" | "google") => {
+  const socialLogin = async (provider: "kakao" | "google" | "naver" | "facebook") => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
@@ -103,9 +105,19 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
               <Text style={s.kakaoText}>💬 카카오로 시작하기</Text>
             </Pressable>
           )}
+          {socialAvail.naver && (
+            <Pressable style={s.naverBtn} onPress={() => socialLogin("naver")} disabled={busy}>
+              <Text style={s.naverText}>N  네이버로 시작하기</Text>
+            </Pressable>
+          )}
           {socialAvail.google && (
             <Pressable style={s.googleBtn} onPress={() => socialLogin("google")} disabled={busy}>
               <Text style={s.googleText}>G  Google로 시작하기</Text>
+            </Pressable>
+          )}
+          {socialAvail.facebook && (
+            <Pressable style={s.facebookBtn} onPress={() => socialLogin("facebook")} disabled={busy}>
+              <Text style={s.facebookText}>f  Facebook으로 시작하기</Text>
             </Pressable>
           )}
           {error && (
@@ -180,6 +192,10 @@ const s = StyleSheet.create({
     ...shadow,
   },
   googleText: { ...type.section, fontWeight: "800", color: "#3C4043" },
+  naverBtn: { ...cta, backgroundColor: "#03C75A", ...shadow },
+  naverText: { ...type.section, fontWeight: "800", color: "#FFFFFF" },
+  facebookBtn: { ...cta, backgroundColor: "#1877F2", ...shadow },
+  facebookText: { ...type.section, fontWeight: "800", color: "#FFFFFF" },
   errorBox: {
     backgroundColor: "#FBEAE5",
     borderWidth: 1,

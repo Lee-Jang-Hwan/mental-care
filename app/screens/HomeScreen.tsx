@@ -168,12 +168,19 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const closeGrowth = () => {
     setGrowthOpen(false);
     haptic.success();
-    // 부화(알→아기) 직후가 알림 권한의 최적 순간 — 감정적 몰입 시점 (무디 분석 §1)
-    if (home?.growth?.stage === 1) {
-      requestPermission().catch(() => {});
-    }
     api.stageSeen().then(refresh).catch(() => {});
   };
+
+  // 알림 권한 — 펫이 부화한 뒤(stage>=1) 세션당 1회, 성장 축하 모달을 닫은 다음에.
+  // (감정적 몰입 순간 = 무디 §1. 이미 허용/거부 상태면 OS가 다이얼로그를 안 띄움 — 정상)
+  const notifAskedRef = useRef(false);
+  useEffect(() => {
+    if (notifAskedRef.current || !home || growthOpen) return;
+    if ((home.growth?.stage ?? 0) >= 1) {
+      notifAskedRef.current = true;
+      requestPermission().catch(() => {});
+    }
+  }, [home, growthOpen]);
 
   // 🎂 생일 — 세션당 1회, 펫이 먼저 축하 (birthday blues 고려한 곁에 있는 톤)
   const birthdayShownRef = useRef(false);

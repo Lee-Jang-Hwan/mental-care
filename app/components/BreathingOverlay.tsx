@@ -17,8 +17,9 @@ const OUT_MS = 6000;
 // 자연의 소리 (자가 생성 루프 — 기본은 무음, 놀람 방지)
 const SOUNDS = [
   { key: "none", label: "🔇 무음", src: null },
-  { key: "rain", label: "🌧️ 비", src: require("../assets/sounds/rain.wav") },
+  { key: "stream", label: "🏞️ 시냇물", src: require("../assets/sounds/stream.wav") },
   { key: "waves", label: "🌊 파도", src: require("../assets/sounds/waves.wav") },
+  { key: "crickets", label: "🌙 풀벌레", src: require("../assets/sounds/crickets.wav") },
 ] as const;
 
 export default function BreathingOverlay({
@@ -42,6 +43,16 @@ export default function BreathingOverlay({
   };
   useEffect(() => () => ambience.stop(), []); // 닫힐 때 반드시 정지
 
+  // 리듬 햅틱 — 들숨/날숨 전환마다 또렷한 큐(light) + 구간 내 부드러운 펄스(tick).
+  // 소리를 못 켜는 상황에서도 호흡 리듬을 손끝으로 따라갈 수 있게.
+  useEffect(() => {
+    if (phase === "done") return;
+    haptic.light(); // 전환 큐 ("지금 들이쉬어요/내쉬어요")
+    const gap = phase === "in" ? 950 : 1250; // 날숨이 길어 간격도 넉넉히
+    const id = setInterval(() => haptic.tick(), gap);
+    return () => clearInterval(id);
+  }, [phase, cycle]);
+
   useEffect(() => {
     let alive = true;
     const runCycle = (n: number) => {
@@ -51,8 +62,7 @@ export default function BreathingOverlay({
         return;
       }
       setCycle(n);
-      setPhase("in");
-      haptic.tick();
+      setPhase("in"); // 햅틱은 phase 변화를 보는 useEffect가 처리
       Animated.timing(scale, {
         toValue: 1.45,
         duration: IN_MS,
@@ -61,7 +71,6 @@ export default function BreathingOverlay({
       }).start(({ finished }) => {
         if (!finished || !alive) return;
         setPhase("out");
-        haptic.tick();
         Animated.timing(scale, {
           toValue: 1,
           duration: OUT_MS,
