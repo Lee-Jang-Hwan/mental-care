@@ -18,8 +18,8 @@ _EMAIL_RE = r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$"
 class SignupRequest(BaseModel):
     username: str = Field(min_length=5, max_length=254)  # 이메일 형식 — signup에서 검증
     password: str = Field(min_length=8, max_length=128)
-    # 법적 기초 — 연령 게이트(만 14세+) + 필수 동의 3종 (약관·개인정보·민감정보)
-    birth_year: int
+    # 법적 기초 — 연령 게이트(만 14세+, 정확 만나이) + 필수 동의 3종
+    birth_date: str  # YYYY-MM-DD
     agree_terms: bool
     agree_privacy: bool
     agree_sensitive: bool
@@ -85,8 +85,8 @@ def signup(body: SignupRequest, db: sqlite3.Connection = Depends(get_db)):
             status.HTTP_400_BAD_REQUEST,
             "아이디는 이메일 주소 형식으로 입력해주세요 (예: name@example.com)",
         )
-    account.validate_consent(
-        body.birth_year, body.agree_terms, body.agree_privacy, body.agree_sensitive
+    birth = account.validate_consent(
+        body.birth_date, body.agree_terms, body.agree_privacy, body.agree_sensitive
     )
     try:
         cur = db.execute(
@@ -104,7 +104,7 @@ def signup(body: SignupRequest, db: sqlite3.Connection = Depends(get_db)):
         user_id = cur.lastrowid
         # 맥락 지속용 컨텍스트 행을 함께 생성 (Phase 3에서 채움)
         db.execute("INSERT INTO user_context (user_id) VALUES (?)", (user_id,))
-        account.record_consent(db, user_id, body.birth_year)
+        account.record_consent(db, user_id, birth)
         db.commit()
     except sqlite3.IntegrityError:
         raise HTTPException(status.HTTP_409_CONFLICT, "이미 사용 중인 아이디예요")
@@ -113,7 +113,7 @@ def signup(body: SignupRequest, db: sqlite3.Connection = Depends(get_db)):
 
 class ConsentRequest(BaseModel):
     """소셜 가입 등 동의 없이 만들어진 계정의 사후 동의 (1회 게이트)."""
-    birth_year: int
+    birth_date: str  # YYYY-MM-DD
     agree_terms: bool
     agree_privacy: bool
     agree_sensitive: bool
@@ -125,10 +125,21 @@ def give_consent(
     user: sqlite3.Row = Depends(get_current_user),
     db: sqlite3.Connection = Depends(get_db),
 ):
-    account.validate_consent(
-        body.birth_year, body.agree_terms, body.agree_privacy, body.agree_sensitive
-    )
-    account.record_consent(db, user["id"], body.birth_year)
+    """사후 동의. ⚠️ 미성년 판정 시 이미 생성된 소셜 계정을 **즉시 삭제**
+    (아동 개인정보 미수집 원칙 — 소셜은 OAuth 콜백에서 계정이 먼저 생기므로)."""
+    try:
+        birth = account.validate_consent(
+            body.birth_date, body.agree_terms, body.agree_privacy, body.agree_sensitive
+        )
+    except HTTPException as e:
+        if account.UNDER_AGE_MSG in str(e.detail):
+            account.delete_user_completely(db, user["id"])
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                detail={"reason": "under_14", "message": account.UNDER_AGE_MSG},
+            )
+        raise
+    account.record_consent(db, user["id"], birth)
     db.commit()
     return {"ok": True}
 

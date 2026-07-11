@@ -218,6 +218,8 @@ _MIGRATIONS = [
     "ALTER TABLE users ADD COLUMN birth_year INTEGER",
     "ALTER TABLE users ADD COLUMN consented_at TEXT",
     "ALTER TABLE users ADD COLUMN consent_version TEXT",
+    # P1 (2026-07-11): 생년월일 필수 — 정확한 만 나이 + 생일 챙김 (YYYY-MM-DD)
+    "ALTER TABLE users ADD COLUMN birth_date TEXT",
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_provider"
     " ON users(provider, provider_uid) WHERE provider_uid IS NOT NULL",
 ]

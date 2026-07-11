@@ -24,7 +24,7 @@ def setup_module():
 def test_signup_login_me_flow():
     r = client.post(
         "/auth/signup",
-        json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
+        json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
             "username": "tester1@test.com",
             "password": "supersecret1",
             "nickname": "지훈",
@@ -60,7 +60,7 @@ def test_signup_login_me_flow():
 
 def test_duplicate_username_409():
     payload = {"username": "dup_user@test.com", "password": "supersecret1",
-               "birth_year": 2000, "agree_terms": True, "agree_privacy": True,
+               "birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True,
                "agree_sensitive": True}
     assert client.post("/auth/signup", json=payload).status_code == 201
     assert client.post("/auth/signup", json=payload).status_code == 409
@@ -68,7 +68,7 @@ def test_duplicate_username_409():
 
 def test_wrong_password_401():
     client.post(
-        "/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, "username": "tester2@test.com", "password": "supersecret1"}
+        "/auth/signup", json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, "username": "tester2@test.com", "password": "supersecret1"}
     )
     r = client.post(
         "/auth/login", json={"username": "tester2@test.com", "password": "wrongpass99"}
@@ -99,7 +99,7 @@ def test_password_is_hashed_and_vault_roundtrip():
 
 
 def test_signup_requires_email_format():
-    r = client.post("/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, "username": "plainname", "password": "supersecret1"})
+    r = client.post("/auth/signup", json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, "username": "plainname", "password": "supersecret1"})
     assert r.status_code == 400
     assert "이메일" in r.json()["detail"]
 
@@ -120,7 +120,7 @@ def test_admin_requires_key(monkeypatch):
 def test_admin_delete_user_cascades(monkeypatch):
     monkeypatch.setenv("WEMII_ADMIN_KEY", "test-admin-key")
     H = {"X-Admin-Key": "test-admin-key"}
-    r = client.post("/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, "username": "todelete@test.com", "password": "supersecret1"})
+    r = client.post("/auth/signup", json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, "username": "todelete@test.com", "password": "supersecret1"})
     token = r.json()["access_token"]
     client.post("/checkin", json={"emotion": "편안", "intensity": 3},
                 headers={"Authorization": f"Bearer {token}"})
@@ -137,7 +137,7 @@ def test_admin_delete_user_cascades(monkeypatch):
 # ── 법적 기초: 연령 게이트·동의·인앱 탈퇴 ──────────────
 def _signup(username, **over):
     body = {"username": username, "password": "supersecret1",
-            "birth_year": 2000, "agree_terms": True, "agree_privacy": True,
+            "birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True,
             "agree_sensitive": True}
     body.update(over)
     return client.post("/auth/signup", json=body)
@@ -146,7 +146,7 @@ def _signup(username, **over):
 def test_signup_rejects_under_14():
     import datetime as dt
     year_13 = dt.date.today().year - 13  # 보수적 만나이로 확실히 미달
-    r = _signup("kid@test.com", birth_year=year_13)
+    r = _signup("kid@test.com", birth_date=f"{year_13}-12-31")
     assert r.status_code == 400
     assert "만 14세" in r.json()["detail"]
 
@@ -166,10 +166,11 @@ def test_signup_records_consent_and_me_flag():
     from app.db.database import get_conn
     conn = get_conn()
     row = conn.execute(
-        "SELECT birth_year, consented_at, consent_version FROM users WHERE username='consented@test.com'"
+        "SELECT birth_date, birth_year, consented_at, consent_version FROM users WHERE username='consented@test.com'"
     ).fetchone()
     conn.close()
-    assert row["birth_year"] == 2000 and row["consented_at"] and row["consent_version"]
+    assert row["birth_date"] == "2000-08-07" and row["birth_year"] == 2000
+    assert row["consented_at"] and row["consent_version"] == "2026-07-12"
 
 
 def test_self_delete_purges_everything():
@@ -199,3 +200,44 @@ def test_rate_limit_login_bruteforce(monkeypatch):
     monkeypatch.setenv("WEMII_RATELIMIT_OFF", "1")
     assert codes[:8] == [401] * 8
     assert 429 in codes[8:]
+
+
+def test_consent_under14_deletes_account():
+    """P1: 소셜은 계정이 먼저 생김 — 미성년 동의 시 계정 즉시 삭제(아동정보 미수집)."""
+    import datetime as dt
+    r = _signup("social-kid@test.com")  # 성인으로 가입 후 미동의 상태 시뮬레이션
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    uid = client.get("/auth/me", headers=h).json()["id"]
+    from app.db.database import get_conn
+    conn = get_conn()
+    conn.execute("UPDATE users SET consented_at=NULL, birth_date=NULL WHERE id=?", (uid,))
+    conn.commit(); conn.close()
+    assert client.get("/auth/me", headers=h).json()["consent_required"] is True
+    # 미성년 생년월일로 사후 동의 시도 → 403 + 계정 소멸
+    year_10 = dt.date.today().year - 10
+    r2 = client.post("/auth/consent", headers=h, json={
+        "birth_date": f"{year_10}-01-01", "agree_terms": True,
+        "agree_privacy": True, "agree_sensitive": True})
+    assert r2.status_code == 403
+    assert r2.json()["detail"]["reason"] == "under_14"
+    conn = get_conn()
+    assert conn.execute("SELECT 1 FROM users WHERE id=?", (uid,)).fetchone() is None
+    conn.close()
+
+
+def test_birthday_cake_and_flag():
+    """P1: 생일 당일 홈 → is_birthday + 케이크 earned(연 1회)."""
+    import datetime as dt
+    today = dt.date.today()
+    bd = f"2000-{today.month:02d}-{today.day:02d}"
+    r = _signup("bday@test.com", birth_date=bd)
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    home = client.get("/pet", headers=h).json()
+    assert home["is_birthday"] is True
+    assert home["birthday_gift"] and home["birthday_gift"]["type"] == "cake"
+    # 같은 해 재방문 — 중복 지급 없음
+    home2 = client.get("/pet", headers=h).json()
+    assert home2["is_birthday"] is True and home2["birthday_gift"] is None
+    items = client.get("/forest", headers=h).json()["items"]
+    cakes = [i for i in items if i["type"] == "cake"]
+    assert len(cakes) == 1 and cakes[0]["source"] == "earned" and "생일" in cakes[0]["note"]

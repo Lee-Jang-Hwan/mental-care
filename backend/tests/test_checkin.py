@@ -41,7 +41,7 @@ def setup_module():
     init_db()
     r = client.post(
         "/auth/signup",
-        json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
+        json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
             "username": "loopuser@test.com",
             "password": "supersecret1",
             "nickname": "지훈",

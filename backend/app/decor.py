@@ -11,6 +11,11 @@ import sqlite3
 
 from app import acorns
 
+# earned 전용 오브젝트 — 구매 불가, 의미 있는 순간에만 (타입: 최대 개수)
+EARNED_ONLY: dict[str, int] = {
+    "cake": 5,  # 🎂 생일 케이크 — 연 1회, 함께한 생일의 기록
+}
+
 
 def list_items(db: sqlite3.Connection, user_id: int) -> list[dict]:
     rows = db.execute(
@@ -57,13 +62,30 @@ def earn(
     note: str | None = None,
 ) -> dict | None:
     """의미 있는 순간에 장식 지급. cap이 차면 None(조용히 스킵). 커밋은 호출자가."""
-    if type_ not in acorns.DECOR_CATALOG:
+    if type_ in acorns.DECOR_CATALOG:
+        max_count = acorns.DECOR_CATALOG[type_][1]
+    elif type_ in EARNED_ONLY:
+        max_count = EARNED_ONLY[type_]
+    else:
         return None
-    _, max_count = acorns.DECOR_CATALOG[type_]
     if count_of(db, user_id, type_) >= max_count:
         return None
     _insert(db, user_id, type_, "earned", emotion, note)
     return {"type": type_, "note": note}
+
+
+def earn_birthday_cake(db: sqlite3.Connection, user_id: int, birth: "str") -> dict | None:
+    """생일 케이크 — 올해 아직 못 받았을 때만 (연 1회). 커밋은 호출자가."""
+    got = db.execute(
+        "SELECT 1 FROM decor_items WHERE user_id = ? AND type = 'cake'"
+        " AND strftime('%Y', created_at) = strftime('%Y', 'now', 'localtime')",
+        (user_id,),
+    ).fetchone()
+    if got:
+        return None
+    import datetime as dt
+    age = dt.date.today().year - dt.date.fromisoformat(birth).year
+    return earn(db, user_id, "cake", None, f"함께한 {age}번째 생일")
 
 
 # 감정 → 지급할 기억 오브젝트 (하루 첫 체크인에서만, 케어-안전 프레이밍)

@@ -31,7 +31,7 @@ def mock_llm(monkeypatch):
 def setup_module():
     global TOKEN
     init_db()
-    client.post("/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
+    client.post("/auth/signup", json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
         "username": "acorntester@test.com", "password": "test-pass-123",
         "nickname": "도토리", "pet_name": "다람이",
     })
@@ -123,7 +123,7 @@ def test_need_detection_negative_streak():
     """이틀 연속 부정 과반 → 펫이 산책의 필요를 내비친다 (격리 유저)."""
     from app.db.database import get_conn
     from app.needs import today_need
-    client.post("/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
+    client.post("/auth/signup", json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
         "username": "needtester@test.com", "password": "test-pass-123",
         "nickname": "니드", "pet_name": "니디",
     })
@@ -161,7 +161,7 @@ def test_decor_items_are_objects_with_provenance():
 
 def test_hard_day_checkin_earns_lantern():
     """힘든 날(부정·강도4+) 첫 체크인 → 랜턴 기억 오브젝트 (earned)."""
-    r = client.post("/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
+    r = client.post("/auth/signup", json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
         "username": "decor-hard@test.com", "password": "test-pass-123", "pet_name": "등"})
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
     body = client.post("/checkin", json={"emotion": "우울", "intensity": 5,
@@ -174,7 +174,7 @@ def test_hard_day_checkin_earns_lantern():
 
 def test_good_day_earns_flower_once_per_day():
     """좋은 날 첫 체크인 → 꽃. 같은 날 두 번째 체크인은 추가 지급 안 함."""
-    r = client.post("/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
+    r = client.post("/auth/signup", json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
         "username": "decor-good@test.com", "password": "test-pass-123", "pet_name": "꽃"})
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
     b1 = client.post("/checkin", json={"emotion": "뿌듯", "intensity": 4}, headers=h).json()
@@ -187,7 +187,7 @@ def test_good_day_earns_flower_once_per_day():
 
 def test_bought_decor_recorded_as_bought(monkeypatch):
     """구매 장식은 source='bought'로 기록되고 도토리를 쓴다."""
-    r = client.post("/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
+    r = client.post("/auth/signup", json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
         "username": "decor-buy@test.com", "password": "test-pass-123", "pet_name": "삽"})
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
     # 도토리 확보: 체크인 몇 번 (일 상한 내)
@@ -204,7 +204,7 @@ def test_bought_decor_recorded_as_bought(monkeypatch):
 
 def test_crisis_checkin_earns_nothing():
     """위기 체크인은 기억 오브젝트를 남기지 않는다 (게임화 금지)."""
-    r = client.post("/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
+    r = client.post("/auth/signup", json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
         "username": "decor-crisis@test.com", "password": "test-pass-123", "pet_name": "밤"})
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
     body = client.post("/checkin", json={"emotion": "우울", "intensity": 5,
@@ -224,7 +224,7 @@ def _mk_checkin_row(conn, uid, emotion, valence, route, days_ago):
 def test_insights_never_voices_negative_trend():
     """부정 흐름(긍정 비율 하락)이어도 '무거운 흐름' 류 부정 추세를 절대 안 낸다."""
     from app.db.database import get_conn
-    r = client.post("/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
+    r = client.post("/auth/signup", json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
         "username": "c-neg@test.com", "password": "test-pass-123", "pet_name": "비"})
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
     conn = get_conn()
@@ -244,7 +244,7 @@ def test_insights_never_voices_negative_trend():
 def test_insights_crisis_gate_suppresses_readbacks():
     """최근 위기 이력이 있으면 추세·패턴 되읽기를 억제하고 '함께한 날'만 남긴다."""
     from app.db.database import get_conn
-    r = client.post("/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
+    r = client.post("/auth/signup", json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
         "username": "c-crisis@test.com", "password": "test-pass-123", "pet_name": "밤"})
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
     conn = get_conn()
@@ -266,7 +266,7 @@ def test_insights_crisis_gate_suppresses_readbacks():
 def test_insights_savors_good_moments_when_safe():
     """위기 없고 좋은 순간 2건+이면 음미 되읽기를 낸다 (긍정만)."""
     from app.db.database import get_conn
-    r = client.post("/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
+    r = client.post("/auth/signup", json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
         "username": "c-good@test.com", "password": "test-pass-123", "pet_name": "볕"})
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
     conn = get_conn()
@@ -281,7 +281,7 @@ def test_insights_savors_good_moments_when_safe():
 
 # ── 수익화 1단계: 플러스 사전등록 ──────────────────────
 def test_plus_waitlist_flow():
-    r = client.post("/auth/signup", json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
+    r = client.post("/auth/signup", json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, 
         "username": "plus-user@test.com", "password": "test-pass-123", "pet_name": "플"})
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
     st = client.get("/plus/status", headers=h).json()

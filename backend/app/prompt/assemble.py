@@ -95,6 +95,7 @@ def build_messages(
     mode: str = "checkin",
     extra_context: str | None = None,
     long_input: bool = False,
+    birthday: bool = False,
     gender: str = "none",
 ) -> list[dict]:
     """Ollama chat 메시지 배열 조립. (위기 입력은 여기 오기 전에 라우팅됨)
@@ -152,6 +153,11 @@ def build_messages(
         extras.append(
             "- 사용자가 긴 이야기를 꺼냈어. 이번엔 2문장 제한을 풀고"
             " 3~5문장으로, 이야기의 구체적인 부분을 짚으며 성의 있게 답해."
+        )
+    if birthday:
+        extras.append(
+            "- 오늘은 사용자의 생일이야. 과하지 않게 다정하게 축하해줘. 단, 생일이"
+            " 힘든 사람도 있어 — 반응이 무거우면 축하를 반복하지 말고 그냥 곁에 있어줘."
         )
     if extra_context:
         extras.append(extra_context)

@@ -35,7 +35,7 @@ def setup_module():
     init_db()
     r = client.post(
         "/auth/signup",
-        json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, "username": "retrouser@test.com", "password": "supersecret1", "pet_name": "달"},
+        json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, "username": "retrouser@test.com", "password": "supersecret1", "pet_name": "달"},
     )
     TOKEN = r.json()["access_token"]
 
@@ -87,7 +87,7 @@ def test_retro_crisis_routes_to_safety(mock_llm):
     # 새 사용자 (주간 유니크 회피)
     r = client.post(
         "/auth/signup",
-        json={"birth_year": 2000, "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, "username": "retrocrisis@test.com", "password": "supersecret1"},
+        json={"birth_date": "2000-08-07", "agree_terms": True, "agree_privacy": True, "agree_sensitive": True, "username": "retrocrisis@test.com", "password": "supersecret1"},
     )
     h = {"Authorization": f"Bearer {r.json()['access_token']}"}
     client.post("/checkin", json={"emotion": "우울", "intensity": 5}, headers=h)

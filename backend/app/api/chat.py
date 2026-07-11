@@ -12,7 +12,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from app import acorns, needs
+from app import account, acorns, decor, needs
 from app.auth.deps import get_current_user, get_db
 from app.db.database import get_conn
 from app.context import persona as persona_mod
@@ -118,6 +118,7 @@ async def chat(
             recent_turns=_chat_turns(db, user["id"], _HISTORY_TURNS),
             mode="chat",
             long_input=long_input,
+            birthday=account.is_birthday_today(user),
             gender=user["gender"] if "gender" in user.keys() else "none",
         )
         reply = await ollama_client.chat(
@@ -230,7 +231,8 @@ async def chat_stream(
         recent_turns=_chat_turns(db, user["id"], _HISTORY_TURNS),
         mode="chat",
         long_input=long_input,
-        gender=user["gender"] if "gender" in user.keys() else "none",
+        birthday=account.is_birthday_today(user),
+            gender=user["gender"] if "gender" in user.keys() else "none",
     )
 
     async def gen():
@@ -335,6 +337,18 @@ def pet_home(
             "missions": done,
         }
 
+    # 생일 스페셜 (P1) — 당일 첫 방문에 케이크 지급(연 1회), 발화는 앱이 처리
+    is_birthday = False
+    birthday_gift = None
+    bd = user["birth_date"] if "birth_date" in user.keys() else None
+    if bd:
+        import datetime as _dt
+        today_d = _dt.date.today()
+        b = _dt.date.fromisoformat(bd)
+        is_birthday = (b.month, b.day) == (today_d.month, today_d.day)
+        if is_birthday:
+            birthday_gift = decor.earn_birthday_cake(db, user["id"], bd)
+
     # 필요 표출 (하루 1개 고정) — 투영 돌봄 층2
     need = needs.today_need(db, user["id"])
     db.commit()
@@ -374,6 +388,8 @@ def pet_home(
         "need": need,
         "murmurs": day_murmurs,
         "forest_arc": forest_arc,  # 해자 A — "recovering" | None
+        "is_birthday": is_birthday,           # P1 생일 스페셜
+        "birthday_gift": birthday_gift,       # 케이크 새 지급 시에만 값 존재
     }
 
 

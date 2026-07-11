@@ -15,7 +15,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.auth.deps import get_current_user, get_db
-from app import acorns, decor
+from app import account, acorns, decor
 from app.api.chat import _chat_turns
 from app.care import followup_for
 from app.context import persona as persona_mod
@@ -84,6 +84,7 @@ async def create_checkin(
             signal=signal,
             correction_level=context["level"],
             recent_turns=_chat_turns(db, user["id"], 3),  # 통합 기억 — 체크인·후속·채팅 한 흐름
+            birthday=account.is_birthday_today(user),
             gender=user["gender"] if "gender" in user.keys() else "none",
         )
         pet_reply = await ollama_client.chat(
@@ -234,6 +235,7 @@ async def checkin_followup(
             signal=signal,
             correction_level=context["level"],
             recent_turns=_chat_turns(db, user["id"], 3),
+            birthday=account.is_birthday_today(user),
             gender=user["gender"] if "gender" in user.keys() else "none",
             long_input=len(body.text.strip()) >= 80,
             extra_context=(
