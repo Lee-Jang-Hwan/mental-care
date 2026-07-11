@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorView, LoadingView } from "./components/StatusViews";
 import { ApiError, CheckinResponse, api, restoreToken, setToken } from "./lib/api";
 import AuthScreen from "./screens/AuthScreen";
-import ConsentScreen from "./screens/ConsentScreen";
+import OnboardingScreen from "./screens/OnboardingScreen";
 import CheckinScreen from "./screens/CheckinScreen";
 import HomeScreen from "./screens/HomeScreen";
 import CalendarScreen from "./screens/CalendarScreen";
@@ -88,7 +88,17 @@ export default function App() {
   return (
     <>
       {screen === "auth" && <AuthScreen onLoggedIn={handleLoggedIn} />}
-      {screen === "consent" && <ConsentScreen onDone={() => setScreen("home")} />}
+      {screen === "consent" && (
+        <OnboardingScreen
+          onDone={handleLoggedIn}
+          onRejected={(msg) => {
+            // 미성년 — 서버가 계정을 이미 삭제. 부드러운 안내 후 로그인 화면으로
+            setBootError(msg);
+            setToken(null);
+            setScreen("auth");
+          }}
+        />
+      )}
       {screen === "home" && (
         <HomeScreen
           speech={speech}

@@ -44,7 +44,9 @@ const closeByText = async (page, text) => {
   await page.goto(APP, { waitUntil: "networkidle", timeout: 120000 });
   await shot(page, "01-auth");
 
-  // 로그인 (웹은 SecureStore가 없어 세션 내 인메모리 토큰)
+  // 로그인 — P1부터 소셜 온리, __DEV__ 개발자 로그인 경유
+  await page.getByText("개발자 로그인", { exact: true }).click();
+  await page.waitForTimeout(500);
   await page.getByPlaceholder("아이디 (이메일)").fill(USER);
   await page.getByPlaceholder("비밀번호 (8자 이상)").fill(PASS);
   await page.getByText("로그인", { exact: true }).click();

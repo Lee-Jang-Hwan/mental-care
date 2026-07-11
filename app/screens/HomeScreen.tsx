@@ -30,6 +30,8 @@ import SparkleLayer from "../components/SparkleLayer";
 import SafetyCard from "../components/SafetyCard";
 import { ErrorView, LoadingView } from "../components/StatusViews";
 import { api, CheckinResponse, ForestStatus, Mission, PetHome, RetroStatus, TaleStatus, WellbeingStatus } from "../lib/api";
+import { haptic } from "../lib/haptics";
+import { requestPermission } from "../lib/notifications";
 import { colors, radius, shadow, timeTheme } from "../lib/theme";
 import PetSettingsScreen from "./PetSettingsScreen";
 import PlusPreview from "../components/PlusPreview";
@@ -165,8 +167,26 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
 
   const closeGrowth = () => {
     setGrowthOpen(false);
+    haptic.success();
+    // 부화(알→아기) 직후가 알림 권한의 최적 순간 — 감정적 몰입 시점 (무디 분석 §1)
+    if (home?.growth?.stage === 1) {
+      requestPermission().catch(() => {});
+    }
     api.stageSeen().then(refresh).catch(() => {});
   };
+
+  // 🎂 생일 — 세션당 1회, 펫이 먼저 축하 (birthday blues 고려한 곁에 있는 톤)
+  const birthdayShownRef = useRef(false);
+  useEffect(() => {
+    if (!home?.is_birthday || birthdayShownRef.current) return;
+    birthdayShownRef.current = true;
+    const gift = home.birthday_gift ? " 숲에 작은 케이크도 준비했어. 🎂" : "";
+    setPetAlerts((q) => [
+      ...q,
+      { text: `오늘 네 생일이야. 내가 제일 먼저 축하하고 싶었어.${gift} 함께해줘서 고마워 💛` },
+    ]);
+  }, [home?.is_birthday]);
+
   useEffect(() => {
     setSpeechVisible(true);
     setFollowupInput("");
@@ -264,7 +284,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const st = home.pet_state;
   return (
     <View style={{ flex: 1 }}>
-      <ForestScene t={t} mood={st.quadrant} arc={home.forest_arc} />
+      <ForestScene t={t} mood={st.quadrant} arc={home.forest_arc} birthday={home.is_birthday} />
       <DecorField items={forest?.items ?? []} night={t.night} />
       <Butterflies night={t.night} />
       {st.quadrant === "negative_low" && <RainLayer />}

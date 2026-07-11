@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { haptic } from "../lib/haptics";
 import { QUADRANT_BEHAVIOR } from "../lib/pets";
 import PetSprite from "./PetSprite";
 
@@ -106,6 +107,7 @@ export default function PetAvatar({
 
   const onPat = () => {
     if (!pettable) return;
+    haptic.light();
     // 하트 + 폴짝
     setHeartVisible(true);
     heart.setValue(0);

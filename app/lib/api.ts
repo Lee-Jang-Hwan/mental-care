@@ -236,6 +236,8 @@ export interface PetHome {
   need: { kind: string; text: string } | null;
   murmurs: string[];
   forest_arc: "recovering" | null; // 해자 A — 회복 궤적
+  is_birthday: boolean; // P1 생일 스페셜
+  birthday_gift: { type: string; note: string | null } | null; // 케이크 새 지급 시
 }
 
 export interface Mission {
@@ -391,10 +393,11 @@ export const api = {
       `/checkin/history?limit=${limit}${days != null ? `&days=${days}` : ""}`,
     ),
 
+  // ⚠️ 이메일 가입은 P1부터 사용자 노출 없음 — 개발·테스트 전용으로만 유지
   signup: (body: {
     username: string;
     password: string;
-    birth_year: number;
+    birth_date: string;
     agree_terms: boolean;
     agree_privacy: boolean;
     agree_sensitive: boolean;
@@ -409,9 +412,9 @@ export const api = {
 
   me: () => request<Profile>("GET", "/auth/me"),
 
-  // 법적 기초 — 소셜 가입 등의 사후 동의 + 인앱 회원 탈퇴
+  // 법적 기초 — 소셜 가입 사후 동의(생년월일) + 인앱 회원 탈퇴
   consent: (body: {
-    birth_year: number;
+    birth_date: string; // YYYY-MM-DD
     agree_terms: boolean;
     agree_privacy: boolean;
     agree_sensitive: boolean;

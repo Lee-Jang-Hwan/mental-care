@@ -1,5 +1,9 @@
-/** 로그인 / 가입 + 온보딩 (펫 이름·호칭). */
-import * as WebBrowser from "expo-web-browser";
+/** 시작 화면 — 소셜 로그인 온리 (P1 온보딩 개편).
+ *
+ * 이메일 가입·로그인은 사용자에게 노출하지 않는다. 단 __DEV__(Metro 개발 번들)
+ * 에서만 '개발자 로그인'을 열 수 있다 — 웹샷 하네스·테스트 계정용.
+ * 프로덕션 빌드(__DEV__=false)에선 렌더되지 않는다.
+ */
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -12,25 +16,12 @@ import {
   TextInput,
   View,
 } from "react-native";
-import ConsentFields, {
-  ConsentState,
-  EMPTY_CONSENT,
-  consentBody,
-  consentValid,
-} from "../components/ConsentFields";
+import * as WebBrowser from "expo-web-browser";
 import PetSprite from "../components/PetSprite";
 import { BASE_URL, api, setToken } from "../lib/api";
-import { SPECIES, Species } from "../lib/pets";
 import { colors, cta, radius, shadow, space, type } from "../lib/theme";
 
 export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
-  const [mode, setMode] = useState<"login" | "signup">("login");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [petName, setPetName] = useState("");
-  const [nickname, setNickname] = useState("");
-  const [species, setSpecies] = useState<Species>("hamster");
-  const [consent, setConsent] = useState<ConsentState>(EMPTY_CONSENT);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false); // 더블탭 가드
   const [error, setError] = useState<string | null>(null);
@@ -38,9 +29,12 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
     kakao: false,
     google: false,
   });
+  // __DEV__ 전용 개발자 로그인
+  const [devOpen, setDevOpen] = useState(false);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
 
   useEffect(() => {
-    // 서버에 키가 설정된 제공자만 버튼 노출
     fetch(`${BASE_URL}/auth/social/status`)
       .then((r) => r.json())
       .then(setSocialAvail)
@@ -74,32 +68,17 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
     }
   };
 
-  const submit = async () => {
+  const devLogin = async () => {
     if (busyRef.current) return;
-    if (mode === "signup" && !consentValid(consent)) {
-      Keyboard.dismiss();
-      setError("태어난 해와 필수 동의 3가지를 확인해주세요");
-      return;
-    }
     busyRef.current = true;
     setBusy(true);
     setError(null);
     try {
-      const { access_token } =
-        mode === "signup"
-          ? await api.signup({
-              username,
-              password,
-              ...consentBody(consent),
-              pet_name: petName || undefined,
-              nickname: nickname || undefined,
-              pet_species: species,
-            })
-          : await api.login({ username, password });
+      const { access_token } = await api.login({ username, password });
       setToken(access_token);
       onLoggedIn();
     } catch (e) {
-      Keyboard.dismiss(); // 에러 박스가 키보드에 가리지 않게
+      Keyboard.dismiss();
       setError(e instanceof Error ? e.message : "오류가 발생했어요");
       busyRef.current = false;
       setBusy(false);
@@ -108,119 +87,77 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-    <ScrollView
-      style={{ backgroundColor: colors.bg }}
-      contentContainerStyle={s.page}
-      keyboardShouldPersistTaps="handled"
-    >
-      <PetSprite species="hamster" quadrant="positive_high" size={76} />
-      <Text style={s.logo}>위미</Text>
-      <Text style={s.tagline}>혼자였던 me가, 함께인 we로</Text>
+      <ScrollView
+        style={{ backgroundColor: colors.bg }}
+        contentContainerStyle={s.page}
+        keyboardShouldPersistTaps="handled"
+      >
+        <PetSprite species="hamster" quadrant="positive_high" size={84} />
+        <Text style={s.logo}>위미</Text>
+        <Text style={s.tagline}>혼자였던 me가, 함께인 we로</Text>
+        <Text style={s.sub}>나를 닮아가는 펫과 함께, 마음을 돌보는 시간</Text>
 
-      <View style={s.card}>
-        <TextInput
-          style={s.input}
-          placeholder={mode === "signup" ? "이메일 주소 (아이디로 사용돼요)" : "아이디 (이메일)"}
-          placeholderTextColor={colors.subtext}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          autoComplete="email"
-          value={username}
-          onChangeText={setUsername}
-        />
-        <TextInput
-          style={s.input}
-          placeholder="비밀번호 (8자 이상)"
-          placeholderTextColor={colors.subtext}
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-        />
-        {mode === "signup" && (
-          <>
-            <Text style={s.label}>함께할 펫을 골라줘</Text>
-            <View style={s.speciesRow}>
-              {SPECIES.map((sp) => (
-                <Pressable
-                  key={sp.key}
-                  style={[s.speciesChip, species === sp.key && s.speciesChipOn]}
-                  onPress={() => setSpecies(sp.key)}
-                >
-                  <PetSprite species={sp.key} quadrant="positive_low" size={36} />
-                  <Text style={[s.speciesName, species === sp.key && s.speciesNameOn]}>
-                    {sp.name}
-                  </Text>
-                </Pressable>
-              ))}
+        <View style={s.btns}>
+          {socialAvail.kakao && (
+            <Pressable style={s.kakaoBtn} onPress={() => socialLogin("kakao")} disabled={busy}>
+              <Text style={s.kakaoText}>💬 카카오로 시작하기</Text>
+            </Pressable>
+          )}
+          {socialAvail.google && (
+            <Pressable style={s.googleBtn} onPress={() => socialLogin("google")} disabled={busy}>
+              <Text style={s.googleText}>G  Google로 시작하기</Text>
+            </Pressable>
+          )}
+          {error && (
+            <View style={s.errorBox}>
+              <Text style={s.errorBoxText}>⚠️ {error}</Text>
             </View>
-            <TextInput
-              style={s.input}
-              placeholder="펫 이름 (예: 몽글)"
-              placeholderTextColor={colors.subtext}
-              value={petName}
-              onChangeText={setPetName}
-            />
-            <TextInput
-              style={s.input}
-              placeholder="펫이 나를 부를 호칭 (예: 지훈아)"
-              placeholderTextColor={colors.subtext}
-              value={nickname}
-              onChangeText={setNickname}
-            />
-            <ConsentFields value={consent} onChange={setConsent} />
-          </>
-        )}
-        {error && (
-          <View style={s.errorBox}>
-            <Text style={s.errorBoxText}>⚠️ {error}</Text>
-          </View>
-        )}
-        <Pressable style={s.primaryBtn} onPress={submit} disabled={busy}>
-          <Text style={s.primaryBtnText}>
-            {mode === "login" ? "로그인" : "가입하고 시작하기"}
-          </Text>
-        </Pressable>
-        <Pressable onPress={() => setMode(mode === "login" ? "signup" : "login")}>
-          <Text style={s.link}>
-            {mode === "login" ? "처음이야? 가입하기" : "계정 있어? 로그인"}
-          </Text>
-        </Pressable>
+          )}
+          {busy && <ActivityIndicator color={colors.subtext} />}
+        </View>
 
-        {(socialAvail.kakao || socialAvail.google) && (
-          <View style={s.socialDividerRow}>
-            <View style={s.socialDivider} />
-            <Text style={s.socialDividerText}>또는</Text>
-            <View style={s.socialDivider} />
+        <Text style={s.legal}>
+          시작하면 <Text style={s.legalLink} onPress={() => WebBrowser.openBrowserAsync("https://wemii.kr/terms")}>이용약관</Text>과{" "}
+          <Text style={s.legalLink} onPress={() => WebBrowser.openBrowserAsync("https://wemii.kr/privacy")}>개인정보처리방침</Text>을 확인한 것으로 볼게요{"\n"}
+          (자세한 동의는 다음 화면에서 받아요)
+        </Text>
+
+        {/* __DEV__ 전용 — 프로덕션 빌드에선 존재하지 않음 */}
+        {__DEV__ && !devOpen && (
+          <Pressable onPress={() => setDevOpen(true)}>
+            <Text style={s.devLink}>개발자 로그인</Text>
+          </Pressable>
+        )}
+        {__DEV__ && devOpen && (
+          <View style={s.devCard}>
+            <TextInput
+              style={s.input}
+              placeholder="아이디 (이메일)"
+              placeholderTextColor={colors.subtext}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              value={username}
+              onChangeText={setUsername}
+            />
+            <TextInput
+              style={s.input}
+              placeholder="비밀번호 (8자 이상)"
+              placeholderTextColor={colors.subtext}
+              secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+            />
+            <Pressable style={s.devBtn} onPress={devLogin} disabled={busy}>
+              <Text style={s.devBtnText}>로그인</Text>
+            </Pressable>
           </View>
         )}
-        {socialAvail.kakao && (
-          <Pressable style={s.kakaoBtn} onPress={() => socialLogin("kakao")} disabled={busy}>
-            <Text style={s.kakaoText}>💬 카카오로 시작하기</Text>
-          </Pressable>
-        )}
-        {socialAvail.google && (
-          <Pressable style={s.googleBtn} onPress={() => socialLogin("google")} disabled={busy}>
-            <Text style={s.googleText}>G  Google로 시작하기</Text>
-          </Pressable>
-        )}
-        {busy && <ActivityIndicator color={colors.subtext} />}
-      </View>
-    </ScrollView>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const s = StyleSheet.create({
-  errorBox: {
-    backgroundColor: "#FBEAE5",
-    borderWidth: 1,
-    borderColor: "#E8B4A0",
-    borderRadius: radius.chip,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-    alignSelf: "stretch",
-  },
-  errorBoxText: { ...type.sub, fontWeight: "700", color: "#A84A3E", textAlign: "center" },
   page: {
     flex: 1,
     backgroundColor: colors.bg,
@@ -230,13 +167,38 @@ const s = StyleSheet.create({
     gap: space.xs,
   },
   logo: { fontSize: 40, fontWeight: "800", color: colors.text },
-  tagline: { ...type.sub, color: colors.subtext, marginBottom: space.lg },
-  card: {
+  tagline: { ...type.sub, color: colors.subtext },
+  sub: { ...type.caption, fontWeight: "400", color: colors.subtext, marginBottom: space.xxl },
+  btns: { width: "100%", gap: space.md },
+  kakaoBtn: { ...cta, backgroundColor: "#FEE500", ...shadow },
+  kakaoText: { ...type.section, fontWeight: "800", color: "#191919" },
+  googleBtn: {
+    ...cta,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#DADCE0",
+    ...shadow,
+  },
+  googleText: { ...type.section, fontWeight: "800", color: "#3C4043" },
+  errorBox: {
+    backgroundColor: "#FBEAE5",
+    borderWidth: 1,
+    borderColor: "#E8B4A0",
+    borderRadius: radius.chip,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+  },
+  errorBoxText: { ...type.sub, fontWeight: "700", color: "#A84A3E", textAlign: "center" },
+  legal: { ...type.tiny, fontWeight: "400", color: colors.subtext, textAlign: "center", marginTop: space.xl, lineHeight: 16 },
+  legalLink: { textDecorationLine: "underline", fontWeight: "700" },
+  devLink: { ...type.tiny, color: colors.line, padding: space.md, marginTop: space.xl },
+  devCard: {
     width: "100%",
+    gap: space.sm,
+    marginTop: space.md,
     backgroundColor: colors.card,
     borderRadius: radius.card,
-    padding: space.xl,
-    gap: space.md,
+    padding: space.lg,
     ...shadow,
   },
   input: {
@@ -249,39 +211,6 @@ const s = StyleSheet.create({
     paddingVertical: space.md,
     color: colors.text,
   },
-  primaryBtn: {
-    ...cta,
-    backgroundColor: colors.primary,
-    marginTop: space.xs,
-  },
-  primaryBtnText: { ...type.section, fontWeight: "800", color: colors.primaryText },
-  link: { ...type.sub, color: colors.subtext, textAlign: "center", paddingVertical: space.sm },
-  error: { color: colors.danger, textAlign: "center" },
-  label: { ...type.caption, color: colors.subtext, marginTop: 2 },
-  speciesRow: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  speciesChip: {
-    alignItems: "center",
-    backgroundColor: colors.bg,
-    borderRadius: radius.chip,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    paddingVertical: space.sm,
-    width: "30.5%",
-    gap: 2,
-  },
-  speciesChipOn: { borderColor: colors.primary, backgroundColor: colors.chip },
-  speciesName: { ...type.tiny, color: colors.subtext },
-  speciesNameOn: { ...type.tiny, color: colors.text, fontWeight: "700" },
-  socialDividerRow: { flexDirection: "row", alignItems: "center", gap: space.md, marginVertical: space.xs },
-  socialDivider: { flex: 1, height: 1, backgroundColor: colors.line },
-  socialDividerText: { ...type.tiny, color: colors.subtext },
-  kakaoBtn: { ...cta, backgroundColor: "#FEE500" },
-  kakaoText: { ...type.section, fontWeight: "800", color: "#191919" },
-  googleBtn: {
-    ...cta,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#DADCE0",
-  },
-  googleText: { ...type.section, fontWeight: "800", color: "#3C4043" },
+  devBtn: { ...cta, height: 44, backgroundColor: colors.primary },
+  devBtnText: { ...type.sub, fontWeight: "800", color: colors.primaryText },
 });

@@ -18,6 +18,7 @@ const SLOTS: Record<string, { x: number; y: number }[]> = {
   mushroom: [{ x: 35, y: 91 }, { x: 70, y: 95 }, { x: 80, y: 90 }],
   lantern: [{ x: 22, y: 74 }, { x: 78, y: 76 }],
   pond: [{ x: 63, y: 90 }],
+  cake: [{ x: 52, y: 84 }, { x: 16, y: 93 }, { x: 86, y: 95 }, { x: 30, y: 75 }, { x: 68, y: 79 }],
 };
 
 function Flower() {
@@ -93,11 +94,31 @@ function Pond() {
   );
 }
 
+function Cake() {
+  return (
+    <Svg width={30} height={30} viewBox="0 0 30 30">
+      {/* 접시 */}
+      <Ellipse cx={15} cy={26.5} rx={12} ry={2.6} fill="#F3E4C8" />
+      {/* 케이크 본체 (딸기 크림) */}
+      <Path d="M5.5,17 L24.5,17 L24.5,25 Q24.5,26.5 22.5,26.5 L7.5,26.5 Q5.5,26.5 5.5,25 Z" fill="#F7D9DE" />
+      <Path d="M5.5,17 Q8,19.6 10.5,17.6 Q13,19.9 15,17.6 Q17,19.9 19.5,17.6 Q22,19.6 24.5,17 L24.5,20 L5.5,20 Z" fill="#FFF6F0" />
+      {/* 초 + 불꽃 */}
+      <Rect x={14} y={8.5} width={2} height={8} rx={1} fill="#F2A9B8" />
+      <Ellipse cx={15} cy={6.6} rx={1.7} ry={2.4} fill="#F5D76E" />
+      <Ellipse cx={15} cy={7.2} rx={0.8} ry={1.2} fill="#FFF3C9" />
+      {/* 딸기 */}
+      <Circle cx={10} cy={22.6} r={1.5} fill="#D96A5B" />
+      <Circle cx={20} cy={22.6} r={1.5} fill="#D96A5B" />
+    </Svg>
+  );
+}
+
 const SPRITES: Record<string, { render: (night: boolean) => React.ReactElement; w: number; h: number }> = {
   flower: { render: () => <Flower />, w: 30, h: 38 },
   mushroom: { render: () => <Mushroom />, w: 34, h: 34 },
   lantern: { render: (night) => <Lantern night={night} />, w: 36, h: 58 },
   pond: { render: () => <Pond />, w: 78, h: 34 },
+  cake: { render: () => <Cake />, w: 30, h: 30 },
 };
 
 function memoryText(it: DecorItem): string {

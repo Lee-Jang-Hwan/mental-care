@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { api, CheckinResponse } from "../lib/api";
+import { haptic } from "../lib/haptics";
 import { colors, cta, radius, shadow, space, type } from "../lib/theme";
 
 const QUADRANTS = [
@@ -51,6 +52,7 @@ export default function CheckinScreen({
         context_tag: contextTag ?? undefined,
         free_text: freeText.trim() || undefined,
       });
+      haptic.light();
       onDone(res);
     } catch (e) {
       setError(e instanceof Error ? e.message : "오류가 발생했어요");

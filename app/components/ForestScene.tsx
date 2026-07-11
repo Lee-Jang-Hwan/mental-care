@@ -42,10 +42,12 @@ export default function ForestScene({
   t,
   mood = "neutral",
   arc = null,
+  birthday = false,
 }: {
   t: ReturnType<typeof timeTheme>;
   mood?: string;
   arc?: "recovering" | null;
+  birthday?: boolean; // 생일 당일 — 나무 사이 가랜드
 }) {
   const season = currentSeason();
   const treeColor = SEASON_TREE[season] ?? t.treeNear;
@@ -110,6 +112,24 @@ export default function ForestScene({
       {/* 좌우 큰 나무 */}
       <TreeLeft canopy={treeColor} trunk={t.trunk} night={t.night} />
       <TreeRight canopy={treeColor} trunk={t.trunk} night={t.night} />
+
+      {/* 🎂 생일 가랜드 — 두 나무 사이, 하루만 */}
+      {birthday && (
+        <G>
+          <Path d="M14,30 Q50,42 86,28" stroke="#8A6A4E" strokeWidth={0.5} fill="none" />
+          {[
+            [22, 33.2, "#F2A9B8"], [31, 35.6, "#F5D76E"], [40, 37.2, "#8FBF7E"],
+            [50, 37.9, "#F2A9B8"], [60, 37.1, "#9DC6DE"], [69, 35.3, "#F5D76E"],
+            [78, 32.6, "#F2A9B8"],
+          ].map(([x, y, c], i) => (
+            <Path
+              key={i}
+              d={`M${Number(x) - 2},${y} L${Number(x) + 2},${y} L${x},${Number(y) + 3.4} Z`}
+              fill={String(c)}
+            />
+          ))}
+        </G>
+      )}
 
       {/* 계절 하늘 요소 — 봄 꽃잎 / 가을 낙엽 / 겨울 눈 */}
       {season === "spring" && (

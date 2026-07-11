@@ -32,7 +32,8 @@
           "color": "#F0C96C"
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-audio"
     ],
     "extra": {
       "eas": {

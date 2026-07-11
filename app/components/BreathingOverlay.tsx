@@ -5,12 +5,21 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, radius, shadow } from "../lib/theme";
+import { ambience } from "../lib/ambience";
+import { haptic } from "../lib/haptics";
+import { colors, radius, shadow, type } from "../lib/theme";
 import PetSprite from "./PetSprite";
 
 const CYCLES = 6;
 const IN_MS = 4000;
 const OUT_MS = 6000;
+
+// 자연의 소리 (자가 생성 루프 — 기본은 무음, 놀람 방지)
+const SOUNDS = [
+  { key: "none", label: "🔇 무음", src: null },
+  { key: "rain", label: "🌧️ 비", src: require("../assets/sounds/rain.wav") },
+  { key: "waves", label: "🌊 파도", src: require("../assets/sounds/waves.wav") },
+] as const;
 
 export default function BreathingOverlay({
   petName,
@@ -24,6 +33,14 @@ export default function BreathingOverlay({
   const scale = useRef(new Animated.Value(1)).current;
   const [phase, setPhase] = useState<"in" | "out" | "done">("in");
   const [cycle, setCycle] = useState(1);
+  const [sound, setSound] = useState<string>("none");
+
+  const pickSound = (key: string, src: unknown) => {
+    setSound(key);
+    if (src) ambience.play(src);
+    else ambience.stop();
+  };
+  useEffect(() => () => ambience.stop(), []); // 닫힐 때 반드시 정지
 
   useEffect(() => {
     let alive = true;
@@ -35,6 +52,7 @@ export default function BreathingOverlay({
       }
       setCycle(n);
       setPhase("in");
+      haptic.tick();
       Animated.timing(scale, {
         toValue: 1.45,
         duration: IN_MS,
@@ -43,6 +61,7 @@ export default function BreathingOverlay({
       }).start(({ finished }) => {
         if (!finished || !alive) return;
         setPhase("out");
+        haptic.tick();
         Animated.timing(scale, {
           toValue: 1,
           duration: OUT_MS,
@@ -73,6 +92,21 @@ export default function BreathingOverlay({
             <Text style={s.phase}>
               {phase === "in" ? "코로 천천히 들이쉬어요 · · ·" : "입으로 길게 내쉬어요 · · · · ·"}
             </Text>
+            {ambience.available && (
+              <View style={s.soundRow}>
+                {SOUNDS.map((snd) => (
+                  <Pressable
+                    key={snd.key}
+                    style={[s.soundChip, sound === snd.key && s.soundChipOn]}
+                    onPress={() => pickSound(snd.key, snd.src)}
+                  >
+                    <Text style={[s.soundText, sound === snd.key && s.soundTextOn]}>
+                      {snd.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
             <Pressable onPress={onClose} hitSlop={10}>
               <Text style={s.skip}>그만할래요</Text>
             </Pressable>
@@ -117,6 +151,18 @@ const s = StyleSheet.create({
   cycle: { fontSize: 12, color: colors.subtext },
   phase: { fontSize: 15, color: colors.text, fontWeight: "600", marginBottom: 14 },
   skip: { fontSize: 12, color: colors.subtext, textDecorationLine: "underline", padding: 6 },
+  soundRow: { flexDirection: "row", gap: 8, marginBottom: 8 },
+  soundChip: {
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: "#fff",
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  soundChipOn: { backgroundColor: colors.chip, borderColor: colors.primary },
+  soundText: { ...type.tiny, color: colors.subtext },
+  soundTextOn: { ...type.tiny, color: colors.text, fontWeight: "700" },
   doneTitle: { fontSize: 20, fontWeight: "700", color: colors.text, marginTop: 10 },
   doneText: { fontSize: 13.5, color: colors.subtext, textAlign: "center", lineHeight: 21 },
   doneBtn: {
