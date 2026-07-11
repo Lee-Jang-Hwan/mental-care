@@ -85,7 +85,50 @@ async def google_callback(code: str, db: sqlite3.Connection = Depends(get_db)):
     return _app_redirect(create_access_token(user_id))
 
 
+@router.get("/naver/start")
+def naver_start():
+    if not social.naver_configured():
+        raise HTTPException(503, "네이버 로그인이 아직 설정되지 않았어요 (서버 .env)")
+    return RedirectResponse(social.naver_authorize_url(), status_code=302)
+
+
+@router.get("/naver/callback")
+async def naver_callback(code: str, state: str = "", db: sqlite3.Connection = Depends(get_db)):
+    try:
+        uid, nickname = await social.naver_exchange(code, state)
+    except Exception as e:
+        detail = getattr(getattr(e, "response", None), "text", str(e))
+        logger.error("naver exchange failed: %s", detail[:500])
+        raise HTTPException(400, "네이버 인증에 실패했어요. 다시 시도해주세요.")
+    user_id = find_or_create_social_user(db, "naver", uid, nickname)
+    return _app_redirect(create_access_token(user_id))
+
+
+@router.get("/facebook/start")
+def facebook_start():
+    if not social.facebook_configured():
+        raise HTTPException(503, "페이스북 로그인이 아직 설정되지 않았어요 (서버 .env)")
+    return RedirectResponse(social.facebook_authorize_url(), status_code=302)
+
+
+@router.get("/facebook/callback")
+async def facebook_callback(code: str, db: sqlite3.Connection = Depends(get_db)):
+    try:
+        uid, name = await social.facebook_exchange(code)
+    except Exception as e:
+        detail = getattr(getattr(e, "response", None), "text", str(e))
+        logger.error("facebook exchange failed: %s", detail[:500])
+        raise HTTPException(400, "페이스북 인증에 실패했어요. 다시 시도해주세요.")
+    user_id = find_or_create_social_user(db, "facebook", uid, name)
+    return _app_redirect(create_access_token(user_id))
+
+
 @router.get("/social/status")
 def social_status():
-    """앱이 소셜 버튼 표시 여부를 결정할 때 사용."""
-    return {"kakao": social.kakao_configured(), "google": social.google_configured()}
+    """앱이 소셜 버튼 표시 여부를 결정할 때 사용 (키가 설정된 제공자만 true)."""
+    return {
+        "kakao": social.kakao_configured(),
+        "google": social.google_configured(),
+        "naver": social.naver_configured(),
+        "facebook": social.facebook_configured(),
+    }

@@ -7,6 +7,10 @@
     WEMII_KAKAO_CLIENT_SECRET (선택) 카카오 보안 > Client Secret
     WEMII_GOOGLE_CLIENT_ID    구글 클라우드 > OAuth 웹 클라이언트 ID
     WEMII_GOOGLE_CLIENT_SECRET
+    WEMII_NAVER_CLIENT_ID     네이버 개발자센터 > 애플리케이션 > Client ID
+    WEMII_NAVER_CLIENT_SECRET
+    WEMII_FACEBOOK_CLIENT_ID     Meta for Developers > 앱 ID
+    WEMII_FACEBOOK_CLIENT_SECRET
 """
 import os
 
@@ -19,6 +23,13 @@ KAKAO_REST_KEY = os.environ.get("WEMII_KAKAO_REST_KEY", "")
 KAKAO_CLIENT_SECRET = os.environ.get("WEMII_KAKAO_CLIENT_SECRET", "")
 GOOGLE_CLIENT_ID = os.environ.get("WEMII_GOOGLE_CLIENT_ID", "")
 GOOGLE_CLIENT_SECRET = os.environ.get("WEMII_GOOGLE_CLIENT_SECRET", "")
+NAVER_CLIENT_ID = os.environ.get("WEMII_NAVER_CLIENT_ID", "")
+NAVER_CLIENT_SECRET = os.environ.get("WEMII_NAVER_CLIENT_SECRET", "")
+FACEBOOK_CLIENT_ID = os.environ.get("WEMII_FACEBOOK_CLIENT_ID", "")
+FACEBOOK_CLIENT_SECRET = os.environ.get("WEMII_FACEBOOK_CLIENT_SECRET", "")
+
+# CSRF state — 서버가 세션을 안 두므로 고정값(형식 요건 충족용). 콜백 검증은 안 함.
+_STATE = "wemii"
 
 
 def kakao_configured() -> bool:
@@ -29,12 +40,48 @@ def google_configured() -> bool:
     return bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET and PUBLIC_URL)
 
 
+def naver_configured() -> bool:
+    return bool(NAVER_CLIENT_ID and NAVER_CLIENT_SECRET and PUBLIC_URL)
+
+
+def facebook_configured() -> bool:
+    return bool(FACEBOOK_CLIENT_ID and FACEBOOK_CLIENT_SECRET and PUBLIC_URL)
+
+
 def kakao_redirect_uri() -> str:
     return f"{PUBLIC_URL}/auth/kakao/callback"
 
 
 def google_redirect_uri() -> str:
     return f"{PUBLIC_URL}/auth/google/callback"
+
+
+def naver_redirect_uri() -> str:
+    return f"{PUBLIC_URL}/auth/naver/callback"
+
+
+def facebook_redirect_uri() -> str:
+    return f"{PUBLIC_URL}/auth/facebook/callback"
+
+
+def naver_authorize_url() -> str:
+    return (
+        "https://nid.naver.com/oauth2.0/authorize"
+        f"?client_id={NAVER_CLIENT_ID}"
+        f"&redirect_uri={naver_redirect_uri()}"
+        "&response_type=code"
+        f"&state={_STATE}"
+    )
+
+
+def facebook_authorize_url() -> str:
+    return (
+        "https://www.facebook.com/v19.0/dialog/oauth"
+        f"?client_id={FACEBOOK_CLIENT_ID}"
+        f"&redirect_uri={facebook_redirect_uri()}"
+        "&response_type=code"
+        "&scope=public_profile"
+    )
 
 
 def kakao_authorize_url() -> str:
@@ -105,3 +152,52 @@ async def google_exchange(code: str) -> tuple[str, str | None]:
         me.raise_for_status()
         body = me.json()
         return str(body["sub"]), body.get("name")
+
+
+async def naver_exchange(code: str, state: str) -> tuple[str, str | None]:
+    """인가 코드 → (provider_uid, 닉네임)."""
+    async with httpx.AsyncClient(timeout=15) as client:
+        token_res = await client.post(
+            "https://nid.naver.com/oauth2.0/token",
+            data={
+                "grant_type": "authorization_code",
+                "client_id": NAVER_CLIENT_ID,
+                "client_secret": NAVER_CLIENT_SECRET,
+                "code": code,
+                "state": state,
+            },
+        )
+        token_res.raise_for_status()
+        access_token = token_res.json()["access_token"]
+
+        me = await client.get(
+            "https://openapi.naver.com/v1/nid/me",
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+        me.raise_for_status()
+        resp = me.json().get("response") or {}
+        return str(resp["id"]), resp.get("nickname") or resp.get("name")
+
+
+async def facebook_exchange(code: str) -> tuple[str, str | None]:
+    """인가 코드 → (provider_uid, 이름)."""
+    async with httpx.AsyncClient(timeout=15) as client:
+        token_res = await client.get(
+            "https://graph.facebook.com/v19.0/oauth/access_token",
+            params={
+                "client_id": FACEBOOK_CLIENT_ID,
+                "client_secret": FACEBOOK_CLIENT_SECRET,
+                "redirect_uri": facebook_redirect_uri(),
+                "code": code,
+            },
+        )
+        token_res.raise_for_status()
+        access_token = token_res.json()["access_token"]
+
+        me = await client.get(
+            "https://graph.facebook.com/me",
+            params={"fields": "id,name", "access_token": access_token},
+        )
+        me.raise_for_status()
+        body = me.json()
+        return str(body["id"]), body.get("name")
