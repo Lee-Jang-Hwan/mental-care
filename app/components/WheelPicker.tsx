@@ -1,9 +1,12 @@
 /**
- * 커스텀 휠 피커 — 네이티브 의존 없는 FlatList 스냅 (웹 프리뷰에서도 동작).
+ * 커스텀 휠 피커 — ScrollView 스냅 (네이티브 의존 없음, 웹 프리뷰에서도 동작).
+ * ⚠️ FlatList(VirtualizedList) 대신 ScrollView를 쓴다: 온보딩 페이지의 세로
+ * ScrollView 안에 중첩되므로 — VirtualizedList 중첩은 콘솔 에러를 낸다.
+ * 항목이 유한(연 ~127·월 12·일 31)이라 ScrollView 전체 렌더로 충분.
  * MOODA·무디의 생년월일 다이얼 문법. 3열 조합은 BirthdateWheel 참고.
  */
 import { useEffect, useRef } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { colors, type } from "../lib/theme";
 
 const ITEM_H = 40;
@@ -20,13 +23,13 @@ export function Wheel({
   onChange: (v: string | number) => void;
   width?: number;
 }) {
-  const listRef = useRef<FlatList>(null);
+  const ref = useRef<ScrollView>(null);
   const index = Math.max(0, items.indexOf(value));
 
   useEffect(() => {
     // 초기 위치로 (레이아웃 후)
     const t = setTimeout(
-      () => listRef.current?.scrollToOffset({ offset: index * ITEM_H, animated: false }),
+      () => ref.current?.scrollTo({ y: index * ITEM_H, animated: false }),
       50,
     );
     return () => clearTimeout(t);
@@ -35,26 +38,25 @@ export function Wheel({
 
   return (
     <View style={[s.wheel, { width, height: ITEM_H * VISIBLE }]}>
-      <FlatList
-        ref={listRef}
-        data={items}
-        keyExtractor={(it) => String(it)}
+      <ScrollView
+        ref={ref}
         showsVerticalScrollIndicator={false}
         snapToInterval={ITEM_H}
         decelerationRate="fast"
+        nestedScrollEnabled
         contentContainerStyle={{ paddingVertical: ITEM_H }}
-        getItemLayout={(_, i) => ({ length: ITEM_H, offset: i * ITEM_H, index: i })}
         onMomentumScrollEnd={(e) => {
           const i = Math.round(e.nativeEvent.contentOffset.y / ITEM_H);
           const v = items[Math.min(items.length - 1, Math.max(0, i))];
           if (v !== undefined && v !== value) onChange(v);
         }}
-        renderItem={({ item }) => (
-          <View style={{ height: ITEM_H, alignItems: "center", justifyContent: "center" }}>
-            <Text style={[s.item, item === value && s.itemOn]}>{item}</Text>
+      >
+        {items.map((it) => (
+          <View key={String(it)} style={s.itemBox}>
+            <Text style={[s.item, it === value && s.itemOn]}>{it}</Text>
           </View>
-        )}
-      />
+        ))}
+      </ScrollView>
       {/* 가운데 선택 밴드 */}
       <View pointerEvents="none" style={s.band} />
     </View>
@@ -102,6 +104,7 @@ export default function BirthdateWheel({
 const s = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "center", gap: 8 },
   wheel: { overflow: "hidden" },
+  itemBox: { height: ITEM_H, alignItems: "center", justifyContent: "center" },
   item: { ...type.body, color: colors.subtext },
   itemOn: { ...type.section, color: colors.text },
   band: {
