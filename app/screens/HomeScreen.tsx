@@ -433,9 +433,9 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
               size={72}
             />
             <Text style={s.dailyTitle}>
-              {t.greeting}{home.nickname ? `, ${home.nickname}` : ""} {t.emoji}
+              {t.greeting} {t.emoji}
             </Text>
-            <Text style={s.dailyBody}>지금 마음은 어때? 잠깐이면 돼 — 오늘 얘기 들려줄래?</Text>
+            <Text style={s.dailyBody}>지금 마음은 어때? 잠깐이면 돼{"\n"}오늘 얘기 들려줄래?</Text>
             <Pressable
               style={s.dailyCta}
               onPress={() => {
