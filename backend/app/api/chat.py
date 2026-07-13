@@ -356,6 +356,10 @@ def pet_home(
     need = needs.today_need(db, user["id"])
     db.commit()
 
+    # 동화 아침 도착 — 도착분이 아직 안 써졌으면 백그라운드로 미리 쓴다
+    from app.api import tale as tale_mod
+    background_tasks.add_task(tale_mod.ensure_arrival, user["id"])
+
     # 오늘의 개인화 혼잣말 (없으면 백그라운드 생성 예약)
     murmur_row = db.execute(
         "SELECT items FROM murmurs WHERE user_id = ?"

@@ -181,10 +181,12 @@ export interface Tale {
   scenes: string[];
 }
 
+// 동화 '아침 도착' — 어제의 기록이 밤사이 동화가 되어 오늘 아침 벤치에 도착한다
 export interface TaleStatus {
-  tale: Tale | null;
-  can_generate: boolean;
-  reason: "done" | "ready" | "no_checkin" | "rest" | "weekly_limit";
+  tale: Tale | null;      // 오늘 아침 도착분 (어제 재료)
+  tale_date: string;      // 재료가 된 날 (어제) — 읽음 추적 키
+  reason: "arrived" | "arriving" | "rest" | "no_material" | "weekly_limit";
+  brewing: boolean;       // 오늘 기록 있음 → 내일 아침 도착 예고
 }
 
 // 숲 장식 = 기억 오브젝트 (해자 A)

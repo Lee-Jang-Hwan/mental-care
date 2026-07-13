@@ -249,6 +249,9 @@ _MIGRATIONS = [
     # P2 (2026-07-13): 폴라로이드 길게 눌러 이동 — 위치 저장
     "ALTER TABLE polaroids ADD COLUMN pos_x REAL",
     "ALTER TABLE polaroids ADD COLUMN pos_y REAL",
+    # 동화 아침 도착 (2026-07-14): 백그라운드 생성 레이스 대비 — 하루 1편 강제
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_tales_user_date_uniq"
+    " ON tales(user_id, tale_date)",
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_provider"
     " ON users(provider, provider_uid) WHERE provider_uid IS NOT NULL",
 ]

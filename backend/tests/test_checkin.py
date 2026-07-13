@@ -337,30 +337,40 @@ def test_crisis_checkin_not_reinjected_via_unified_stream(mock_llm):
 
 
 # ── Wave 4: 하루의 동화화 ─────────────────────────────
-def test_tale_requires_checkin(mock_llm):
-    # 이 테스트 파일은 이미 체크인이 많음 — 상태만 검사
+def test_tale_status_shape(mock_llm):
+    # 아침 도착 프레임 — 상태 형태만 검사 (이 파일은 이미 체크인이 많음)
     r = client.get("/tale/today", headers={"Authorization": f"Bearer {TOKEN}"})
     body = r.json()
-    assert body["reason"] in ("ready", "done", "no_checkin", "rest", "weekly_limit")
+    assert body["reason"] in ("arrived", "arriving", "no_material", "rest", "weekly_limit")
+    assert isinstance(body["brewing"], bool)
+    assert body["tale_date"]  # 어제 (재료가 된 날)
 
 
-def test_tale_generation_and_cache(mock_llm, monkeypatch):
+def test_tale_morning_arrival_and_cache(mock_llm, monkeypatch):
     async def fake_tale(messages, pet_name, **kw):
         return "제목: 볕 드는 언덕\n작은 다람쥐가 언덕을 올랐어요. 바람이 도와줬어요. 저녁엔 별을 보았어요."
     from app.api import tale as tale_api
     monkeypatch.setattr(tale_api.ollama_client, "chat", fake_tale)
-    # 앞선 위기 테스트의 오늘 기록 정리 (위기일엔 동화 금지 규칙이 발동하므로)
+    # 위기 기록 정리 후, 기록을 어제로 밀어 '밤사이 재료'를 만든다
     conn = get_conn()
     conn.execute("DELETE FROM checkins WHERE route LIKE 'crisis%'")
     conn.commit(); conn.close()
     _post({"emotion": "편안", "intensity": 3, "free_text": "오늘 좀 좋았어"})
+    conn = get_conn()
+    conn.execute("UPDATE checkins SET created_at = datetime(created_at, '-1 day')")
+    conn.commit(); conn.close()
+
+    # 아직 안 써짐 → arriving, 열람 폴백(generate)으로 도착
+    r = client.get("/tale/today", headers={"Authorization": f"Bearer {TOKEN}"})
+    assert r.json()["reason"] == "arriving" and r.json()["tale"] is None
     r = client.post("/tale/generate", headers={"Authorization": f"Bearer {TOKEN}"})
     body = r.json()
+    assert body["reason"] == "arrived"
     assert body["tale"]["title"] == "볕 드는 언덕"
     assert 2 <= len(body["tale"]["scenes"]) <= 5
-    # 같은 날 재생성 안 됨 (캐시 반환)
+    # 캐시 — 같은 도착분 반환
     r2 = client.get("/tale/today", headers={"Authorization": f"Bearer {TOKEN}"})
-    assert r2.json()["reason"] == "done" and r2.json()["tale"]["title"] == "볕 드는 언덕"
+    assert r2.json()["reason"] == "arrived" and r2.json()["tale"]["title"] == "볕 드는 언덕"
     # 히스토리에 존재 + 암호화 확인
     hist = client.get("/tale/history", headers={"Authorization": f"Bearer {TOKEN}"}).json()
     assert hist[0]["title"] == "볕 드는 언덕"
@@ -371,12 +381,15 @@ def test_tale_generation_and_cache(mock_llm, monkeypatch):
 
 
 def test_tale_blocked_on_crisis_day(mock_llm):
-    """위기 체크인이 있는 날은 동화 생성 금지 (미화 위험)."""
+    """위기 체크인이 있던 날의 동화는 금지 (미화 위험) — 도착하지 않는다."""
     conn = get_conn()  # 파일 전용 임시 DB — 마지막 테스트라 전체 정리 OK
     conn.execute("DELETE FROM tales")
     conn.execute("DELETE FROM checkins")
     conn.commit(); conn.close()
     _post({"emotion": "우울", "intensity": 5, "free_text": "죽고 싶다"})
+    conn = get_conn()
+    conn.execute("UPDATE checkins SET created_at = datetime(created_at, '-1 day')")
+    conn.commit(); conn.close()
     r = client.get("/tale/today", headers={"Authorization": f"Bearer {TOKEN}"})
     assert r.json()["reason"] == "rest"
     r2 = client.post("/tale/generate", headers={"Authorization": f"Bearer {TOKEN}"})

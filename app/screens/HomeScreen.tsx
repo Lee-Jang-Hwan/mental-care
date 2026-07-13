@@ -99,6 +99,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [wellbeing, setWellbeing] = useState<WellbeingStatus | null>(null);
   const [taleStatus, setTaleStatus] = useState<TaleStatus | null>(null);
   const [taleOpen, setTaleOpen] = useState(false);
+  const [taleSeenDate, setTaleSeenDate] = useState<string | null>(null); // 읽은 도착분 (기기 저장)
   const [wellbeingOpen, setWellbeingOpen] = useState(false);
   const [growthOpen, setGrowthOpen] = useState(false);
   const [petAlerts, setPetAlerts] = useState<{ text: string; onSeen?: () => void }[]>([]);
@@ -117,6 +118,9 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   }, []);
 
   useEffect(refresh, [refresh, speech]);
+  useEffect(() => {
+    SecureStore.getItemAsync("wemii_tale_seen").then(setTaleSeenDate).catch(() => {});
+  }, []);
 
   // 성장 축하 — 새 단계에 도달했으면 모달
   useEffect(() => {
@@ -504,7 +508,11 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           </View>
           <View style={s.benchWrap}>
             <StoryShelf
-              ready={taleStatus?.reason === "ready"}
+              ready={
+                // 아침 도착분이 있고 아직 안 읽었을 때 반짝 (무디 빨간점 문법)
+                (taleStatus?.reason === "arrived" || taleStatus?.reason === "arriving") &&
+                taleStatus.tale_date !== taleSeenDate
+              }
               onPress={() => setTaleOpen(true)}
             />
           </View>
@@ -764,13 +772,22 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
         </View>
       </Modal>
 
-      {/* 오늘의 동화 (한방 A) */}
+      {/* 동화 아침 도착 (한방 A + 무디 편지) */}
       {taleOpen && (
         <TaleOverlay
           petName={home.pet_name}
           petSpecies={home.pet_species}
+          nickname={home.nickname}
           onClose={() => {
             setTaleOpen(false);
+            // 도착분을 열어봤으면 읽음 처리 — 벤치 반짝 끄기
+            if (
+              taleStatus &&
+              (taleStatus.reason === "arrived" || taleStatus.reason === "arriving")
+            ) {
+              setTaleSeenDate(taleStatus.tale_date);
+              SecureStore.setItemAsync("wemii_tale_seen", taleStatus.tale_date).catch(() => {});
+            }
             api.taleToday().then(setTaleStatus).catch(() => {});
           }}
         />
