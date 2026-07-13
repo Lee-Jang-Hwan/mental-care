@@ -93,13 +93,36 @@ export default function ForestScene({
       )}
 
 
-      {/* 평온한 날 — 은은한 무지개 */}
+      {/* 평온한 날 — 하늘을 가로지르는 넓은 무지개 (나무·먼 숲 뒤로 지나간다).
+          화면이 세로로 늘어나는 viewBox(stretch)라 원 대신 납작한 타원 호를 쓴다 —
+          양끝은 화면 밖(-14, 114)에서 시작해 억지로 좁힌 느낌 없이 자연스럽다. */}
       {calm && !t.night && (
-        <G fill="none" opacity={0.55}>
-          <Path d="M26,46 A26,26 0 0,1 78,46" stroke="#F2A9B8" strokeWidth={2.2} />
-          <Path d="M28.5,46 A23.5,23.5 0 0,1 75.5,46" stroke="#F5D76E" strokeWidth={2.2} />
-          <Path d="M31,46 A21,21 0 0,1 73,46" stroke="#A8D8B9" strokeWidth={2.2} />
-        </G>
+        <>
+          <G fill="none" opacity={0.5}>
+            {[
+              ["#F2A9B8", 28.0], // 연분홍
+              ["#F5C98E", 26.1], // 살구
+              ["#F5E39A", 24.2], // 연노랑
+              ["#A8D8B9", 22.3], // 연녹
+              ["#A9CBEA", 20.4], // 하늘
+              ["#C9B8E8", 18.5], // 연보라
+            ].map(([c, ry], i) => (
+              <Path
+                key={i}
+                d={`M-14,60 A64,${ry} 0 0,1 114,60`}
+                stroke={String(c)}
+                strokeWidth={2.1}
+              />
+            ))}
+          </G>
+          {/* 무지개 발치의 뭉게구름 — 양끝을 부드럽게 받친다 */}
+          <G fill="#ffffff" opacity={0.8}>
+            <Ellipse cx={5} cy={45} rx={6.5} ry={2.6} />
+            <Ellipse cx={10.5} cy={43.4} rx={4.6} ry={2.1} />
+            <Ellipse cx={94} cy={43.5} rx={6.5} ry={2.6} />
+            <Ellipse cx={89} cy={42} rx={4.4} ry={2} />
+          </G>
+        </>
       )}
 
       {/* 먼 숲 라인 */}
