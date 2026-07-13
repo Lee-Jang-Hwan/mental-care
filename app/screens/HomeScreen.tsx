@@ -52,6 +52,8 @@ interface Props {
 
 // 온보딩 투어 진행 위치 — 화면 리마운트(체크인 다녀오기 등)에도 이어서 진행
 let tourIndex = 0;
+// 안부 모달 — 앱 실행(세션)당 1회만 묻는다 (홈 리마운트에는 다시 안 뜸)
+let greetAskedThisSession = false;
 
 const TOUR_STEPS = (name: string): string[] => [
   `안녕! 난 ${name}(이)야. 여기가 앞으로 우리가 함께 지낼 숲이야 🌲 (느낌표를 또 눌러봐!)`,
@@ -202,22 +204,15 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     ]);
   }, [home?.is_birthday]);
 
-  // 하루 안부 모달 — 그날 첫 홈 진입 + 아직 체크인 전일 때만, 안부를 물으며 체크인 유도.
-  // 이미 체크인한 날은 묻지 않는다 (유도가 목적이라 중복이면 소음).
+  // 안부 모달 — 앱을 새로 열었을 때 아직 체크인 전이면 1회, 안부를 물으며 체크인 유도.
+  // 체크인한 날은 안 뜬다(유도가 목적이라 중복이면 소음). '조금 있다가'로 닫으면
+  // 이번 실행에선 다시 안 묻고, 다음 실행에 체크인 전이면 다시 묻는다 — 문구 그대로의 의미.
   const [dailyGreetOpen, setDailyGreetOpen] = useState(false);
-  const dailyGreetChecked = useRef(false);
   useEffect(() => {
-    if (!home || dailyGreetChecked.current) return;
-    dailyGreetChecked.current = true;
+    if (!home || greetAskedThisSession) return;
+    greetAskedThisSession = true;
     if (home.checked_in_today || home.checkin_count === 0) return; // 첫날은 온보딩 투어가 담당
-    const today = new Date().toISOString().slice(0, 10);
-    SecureStore.getItemAsync("wemii_daily_greet_date")
-      .then((last) => {
-        if (last === today) return;
-        SecureStore.setItemAsync("wemii_daily_greet_date", today).catch(() => {});
-        setDailyGreetOpen(true);
-      })
-      .catch(() => {});
+    setDailyGreetOpen(true);
   }, [home]);
 
   // 마음 응원 소프트 제안 — 평생 1회, 체크인 습관이 좀 붙은 뒤(2회+)에만.
