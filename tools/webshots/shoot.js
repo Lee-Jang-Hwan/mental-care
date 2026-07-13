@@ -52,8 +52,9 @@ const closeByText = async (page, text) => {
   await page.getByText("로그인", { exact: true }).click();
   await page.waitForTimeout(4500);
 
-  // 성장 축하 모달이 떠 있으면 닫기
+  // 성장 축하·하루 안부 모달이 떠 있으면 닫기
   await closeByText(page, "안녕, 반가워!");
+  await closeByText(page, "조금 있다가");
   await page.waitForTimeout(800);
   await shot(page, "02-home");
 
