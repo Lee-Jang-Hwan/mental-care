@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Animated,
   Modal,
   Pressable,
   ScrollView,
@@ -26,6 +25,7 @@ import ChatOverlay from "../components/ChatOverlay";
 import RetroOverlay from "../components/RetroOverlay";
 import ForestScene from "../components/ForestScene";
 import PetAvatar from "../components/PetAvatar";
+import PetSprite from "../components/PetSprite";
 import PetHouse from "../components/PetHouse";
 import Butterflies from "../components/Butterflies";
 import DecorField from "../components/ForestDecor";
@@ -52,8 +52,6 @@ interface Props {
 
 // 온보딩 투어 진행 위치 — 화면 리마운트(체크인 다녀오기 등)에도 이어서 진행
 let tourIndex = 0;
-// 인사 토스트 — 앱 실행(세션)당 1회만, 화면 리마운트에는 다시 안 뜬다
-let greetedThisSession = false;
 
 const TOUR_STEPS = (name: string): string[] => [
   `안녕! 난 ${name}(이)야. 여기가 앞으로 우리가 함께 지낼 숲이야 🌲 (느낌표를 또 눌러봐!)`,
@@ -204,25 +202,23 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     ]);
   }, [home?.is_birthday]);
 
-  // 인사 토스트 — 세션 첫 홈에서 4초만 떠 있다 스스로 사라진다 (닫는 행위 불필요).
-  // '봤음' 처리는 4초를 실제로 다 보여준 뒤에만 — 오버레이에 가려진 채 소비되는 것 방지.
-  const [greetingVisible, setGreetingVisible] = useState(!greetedThisSession);
-  const greetingFade = useRef(new Animated.Value(0)).current;
+  // 하루 안부 모달 — 그날 첫 홈 진입 + 아직 체크인 전일 때만, 안부를 물으며 체크인 유도.
+  // 이미 체크인한 날은 묻지 않는다 (유도가 목적이라 중복이면 소음).
+  const [dailyGreetOpen, setDailyGreetOpen] = useState(false);
+  const dailyGreetChecked = useRef(false);
   useEffect(() => {
-    if (!home || greetedThisSession || !greetingVisible) return;
-    if (chatOpen || settingsOpen) return; // 가려져 있으면 열릴 때까지 대기 (deps로 재시도)
-    Animated.timing(greetingFade, { toValue: 1, duration: 350, useNativeDriver: true }).start();
-    const t = setTimeout(() => {
-      greetedThisSession = true; // 여기서만 소비 — 중간에 끊기면 다음 기회에 다시
-      Animated.timing(greetingFade, { toValue: 0, duration: 600, useNativeDriver: true }).start(
-        () => setGreetingVisible(false),
-      );
-    }, 4000);
-    return () => {
-      clearTimeout(t);
-      if (!greetedThisSession) greetingFade.setValue(0); // 중단 시 원위치
-    };
-  }, [home, chatOpen, settingsOpen]);
+    if (!home || dailyGreetChecked.current) return;
+    dailyGreetChecked.current = true;
+    if (home.checked_in_today || home.checkin_count === 0) return; // 첫날은 온보딩 투어가 담당
+    const today = new Date().toISOString().slice(0, 10);
+    SecureStore.getItemAsync("wemii_daily_greet_date")
+      .then((last) => {
+        if (last === today) return;
+        SecureStore.setItemAsync("wemii_daily_greet_date", today).catch(() => {});
+        setDailyGreetOpen(true);
+      })
+      .catch(() => {});
+  }, [home]);
 
   // 마음 응원 소프트 제안 — 평생 1회, 체크인 습관이 좀 붙은 뒤(2회+)에만.
   // 케어 검수: 옵트인 원칙 — 기본 꺼짐, 거절하면 다시 묻지 않는다 (설정에서 언제든 가능).
@@ -420,21 +416,41 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       {st.quadrant === "negative_low" && <RainLayer />}
       {st.quadrant === "positive_high" && <SparkleLayer />}
 
-      {/* 상단: 인사 토스트 — 세션 1회, 4초 뒤 스스로 사라짐 (상시 표시는 방해라는 도그푸딩 피드백) */}
-      {!chatOpen && greetingVisible && (
-      <Animated.View style={[s.greetingWrap, { opacity: greetingFade }]} pointerEvents="none">
-        <View style={s.greetingPill}>
-          <Text style={s.greeting}>
-            {t.greeting}{home.nickname ? `, ${home.nickname}` : ""} {t.emoji}
-          </Text>
-          <Text style={s.capsuleText}>
-            {home.emotion ? `지금 ${home.emotion}` : "오늘 기분은 아직 몰라요"}
-            {" · "}
-            {home.checked_in_today ? "체크인 ✓" : "체크인 전"}
-          </Text>
+      {/* 하루 안부 모달 — 그날 첫 진입에 펫이 안부를 묻고 체크인으로 초대 */}
+      <Modal
+        visible={dailyGreetOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDailyGreetOpen(false)}
+      >
+        <View style={s.modalDim}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setDailyGreetOpen(false)} />
+          <View style={s.dailyCard}>
+            <PetSprite
+              species={home.pet_species}
+              quadrant="neutral"
+              costume={home.pet_costume}
+              size={72}
+            />
+            <Text style={s.dailyTitle}>
+              {t.greeting}{home.nickname ? `, ${home.nickname}` : ""} {t.emoji}
+            </Text>
+            <Text style={s.dailyBody}>지금 마음은 어때? 잠깐이면 돼 — 오늘 얘기 들려줄래?</Text>
+            <Pressable
+              style={s.dailyCta}
+              onPress={() => {
+                setDailyGreetOpen(false);
+                onCheckin();
+              }}
+            >
+              <Text style={s.dailyCtaText}>지금 얘기하기 🌱</Text>
+            </Pressable>
+            <Pressable onPress={() => setDailyGreetOpen(false)} hitSlop={8}>
+              <Text style={s.dailyLater}>조금 있다가</Text>
+            </Pressable>
+          </View>
         </View>
-      </Animated.View>
-      )}
+      </Modal>
 
 
       {/* 하늘의 해/달 — 체크인 (집=설정과 같은 문법) */}
@@ -904,7 +920,27 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  greetingWrap: { position: "absolute", top: 62, left: 140, right: 16, alignItems: "flex-end", zIndex: 5 },
+  // 하루 안부 모달
+  dailyCard: {
+    width: "82%",
+    backgroundColor: "#FFFDF6",
+    borderRadius: radius.card,
+    padding: 24,
+    alignItems: "center",
+    gap: 10,
+    ...shadow,
+  },
+  dailyTitle: { fontSize: 17, fontWeight: "800", color: colors.text, marginTop: 4 },
+  dailyBody: { fontSize: 13.5, color: colors.subtext, textAlign: "center", lineHeight: 20 },
+  dailyCta: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.pill,
+    paddingHorizontal: 28,
+    paddingVertical: 12,
+    marginTop: 8,
+  },
+  dailyCtaText: { fontSize: 14.5, fontWeight: "800", color: colors.primaryText },
+  dailyLater: { fontSize: 12.5, color: colors.subtext, paddingVertical: 6 },
   greetingPill: {
     backgroundColor: "#ffffffcc",
     borderRadius: 999,
