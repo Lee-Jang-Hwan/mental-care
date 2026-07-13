@@ -375,6 +375,20 @@ export default function PetSettingsScreen({
         <Text style={s.testBtnText}>🔔 알림 테스트 (5초 뒤)</Text>
       </Pressable>
 
+      <Pressable
+        style={s.testBtn}
+        onPress={async () => {
+          try {
+            await api.resetHomeLayout();
+            setReminderMsg("숲의 물건들이 원래 자리로 돌아갔어요 — 홈에서 확인해보세요");
+          } catch {
+            setReminderMsg("초기화 중 문제가 생겼어요 — 다시 시도해주세요");
+          }
+        }}
+      >
+        <Text style={s.testBtnText}>🌲 홈 배치 초기화 (길게 눌러 옮긴 물건들)</Text>
+      </Pressable>
+
       <Pressable style={s.primaryBtn} onPress={save} disabled={busy}>
         <Text style={s.primaryBtnText}>{busy ? "저장 중..." : "저장하기"}</Text>
       </Pressable>
@@ -416,6 +430,7 @@ const s = StyleSheet.create({
     backgroundColor: "#00000055",
     justifyContent: "flex-end",
     zIndex: 60,
+    elevation: 30,
   },
   sheet: {
     backgroundColor: colors.bg,

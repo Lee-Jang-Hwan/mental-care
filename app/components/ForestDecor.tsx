@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import type { DecorItem } from "../lib/api";
 import { colors, radius, shadow } from "../lib/theme";
+import DraggableSpot from "./DraggableSpot";
 
 // 바닥 기준점 (화면 %) — 텃밭(좌하)·모닥불(중하)·책장(우하)·집·게시판을 피한 자리
 const SLOTS: Record<string, { x: number; y: number }[]> = {
@@ -55,7 +56,15 @@ function memoryText(it: DecorItem): string {
 
 const MEMORY_W = 150; // 말풍선 고정 폭 (슬롯 중심에 정렬하기 위해)
 
-export default function DecorField({ items, night }: { items: DecorItem[]; night: boolean }) {
+export default function DecorField({
+  items,
+  night,
+  onMove,
+}: {
+  items: DecorItem[];
+  night: boolean;
+  onMove: (id: string, x: number, y: number) => void;
+}) {
   const [openIdx, setOpenIdx] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -65,36 +74,44 @@ export default function DecorField({ items, night }: { items: DecorItem[]; night
     timer.current = setTimeout(() => setOpenIdx(null), 2800);
   };
 
-  // 각 아이템의 슬롯·스프라이트를 한 번 계산 (스프라이트 레이어와 말풍선 오버레이가 공유)
+  // 각 아이템의 위치(옮긴 자리 ?? 기본 슬롯)·스프라이트를 한 번 계산
   const counts: Record<string, number> = {};
   const placed = items
     .map((it, i) => {
       const idx = counts[it.type] ?? 0;
       counts[it.type] = idx + 1;
-      return { it, i, slot: SLOTS[it.type]?.[idx], sprite: spriteFor(it.type, idx) };
+      const slot = SLOTS[it.type]?.[idx];
+      return {
+        it,
+        i,
+        pos: slot ? { x: it.x ?? slot.x, y: it.y ?? slot.y } : null,
+        sprite: spriteFor(it.type, idx),
+      };
     })
-    .filter((p) => p.slot && p.sprite);
+    .filter((p) => p.pos && p.sprite);
 
   const open = openIdx != null ? placed.find((p) => p.i === openIdx) : null;
 
   return (
     <>
-      {/* 스프라이트 레이어 — 세계 오브젝트(zIndex 3) 사이에 발을 딛는다 */}
+      {/* 스프라이트 레이어 — 탭=기억, 길게 눌러 이동 (잔디 영역으로 클램프) */}
       <View style={[StyleSheet.absoluteFill, { zIndex: 2 }]} pointerEvents="box-none">
-        {placed.map(({ it, i, slot, sprite }) => (
-          <Pressable
-            key={`${it.type}-${i}`}
-            onPress={() => show(i)}
-            style={{
-              position: "absolute",
-              left: `${slot!.x}%`,
-              top: `${slot!.y}%`,
-              marginLeft: -sprite!.w / 2,
-              marginTop: -sprite!.h, // 바닥 기준점에 발을 딛게
-            }}
+        {placed.map(({ it, i, pos, sprite }) => (
+          <DraggableSpot
+            key={`${it.type}-${it.id}`}
+            id={String(it.id)}
+            x={pos!.x}
+            y={pos!.y}
+            onMove={onMove}
+            bounds={{ minX: 4, maxX: 96, minY: 56, maxY: 97 }}
           >
-            <Image source={sprite!.img} style={{ width: sprite!.w, height: sprite!.h }} resizeMode="contain" />
-          </Pressable>
+            <Pressable
+              onPress={() => show(i)}
+              style={{ marginLeft: -sprite!.w / 2, marginTop: -sprite!.h }} // 바닥 기준점
+            >
+              <Image source={sprite!.img} style={{ width: sprite!.w, height: sprite!.h }} resizeMode="contain" />
+            </Pressable>
+          </DraggableSpot>
         ))}
       </View>
 
@@ -102,7 +119,7 @@ export default function DecorField({ items, night }: { items: DecorItem[]; night
           대화 UI(10)보다 뒤. 자식 zIndex로는 부모 레이어를 못 넘으므로 분리한다. */}
       {open && (
         <View style={[StyleSheet.absoluteFill, { zIndex: 8 }]} pointerEvents="none">
-          <View style={{ position: "absolute", left: `${open.slot!.x}%`, top: `${open.slot!.y}%` }}>
+          <View style={{ position: "absolute", left: `${open.pos!.x}%`, top: `${open.pos!.y}%` }}>
             <View style={[s.memory, { bottom: open.sprite!.h + 4 }]}>
               <Text style={s.memoryText}>{memoryText(open.it)}</Text>
             </View>

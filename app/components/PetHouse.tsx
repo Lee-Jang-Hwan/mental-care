@@ -15,11 +15,11 @@ export default function PetHouse({
   petName?: string;
   onPress: () => void;
 }) {
-  const short = petName.length > 5 ? petName.slice(0, 4) + "…" : petName;
-  const label = `${short}네 집`;
+  // 팻말 폭이 좁아 긴 이름은 "네 집"을 생략하고 이름만 (넘침 방지)
+  const label = petName.length >= 4 ? petName.slice(0, 6) : `${petName}네 집`;
   const t = useWorldTouch(true, 2200);
-  const houseW = size * 0.66;
-  const signW = size * 0.32;
+  const houseW = size * 0.62;
+  const signW = size * 0.36;
   return (
     <Pressable onPress={onPress} onPressIn={t.onPressIn} onPressOut={t.onPressOut} hitSlop={10} style={s.wrap}>
       <Animated.View style={{ transform: [{ scale: t.scale }], flexDirection: "row", alignItems: "flex-end" }}>
@@ -27,8 +27,10 @@ export default function PetHouse({
         <View style={{ width: signW, alignItems: "center" }}>
           <Image source={SIGNPOST} style={{ width: signW, height: signW * 1.24 }} resizeMode="contain" />
           <Text
-            style={[s.signText, { top: signW * 0.22, fontSize: label.length > 5 ? 9 : 10.5 }]}
+            style={[s.signText, { top: signW * 0.24, fontSize: 10.5, paddingHorizontal: signW * 0.12 }]}
             numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.6}
           >
             {label}
           </Text>

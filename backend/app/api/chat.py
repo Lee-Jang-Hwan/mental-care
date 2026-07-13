@@ -8,7 +8,7 @@
 import json
 import sqlite3
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -398,7 +398,52 @@ def pet_home(
         "is_birthday": is_birthday,           # P1 생일 스페셜
         "birthday_gift": birthday_gift,       # 케이크 새 지급 시에만 값 존재
         "anniversary": anniv,                 # P2 함께한 날 — {days, message, gift_acorns} | None
+        # 홈 꾸미기 — 사용자가 옮긴 세계 오브젝트 위치 ({key: {x,y}} %, 없으면 기본 배치)
+        "layout": json.loads(user["home_layout"]) if ("home_layout" in user.keys() and user["home_layout"]) else {},
     }
+
+
+# 이동 가능한 세계 오브젝트 키 (홈 꾸미기)
+_LAYOUT_KEYS = {"celestial", "nest", "acorn", "board", "house", "campfire", "patch", "bench"}
+
+
+class LayoutMove(BaseModel):
+    key: str
+    x: float
+    y: float
+
+
+@router.post("/pet/layout")
+def set_layout(
+    body: LayoutMove,
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    """세계 오브젝트 위치 저장 (길게 눌러 드래그) — 화면 % 좌표, 클램프."""
+    if body.key not in _LAYOUT_KEYS:
+        raise HTTPException(400, "옮길 수 없는 오브젝트예요")
+    layout = json.loads(user["home_layout"]) if user["home_layout"] else {}
+    layout[body.key] = {
+        "x": max(0.0, min(88.0, body.x)),
+        "y": max(2.0, min(90.0, body.y)),
+    }
+    db.execute(
+        "UPDATE users SET home_layout = ? WHERE id = ?",
+        (json.dumps(layout), user["id"]),
+    )
+    db.commit()
+    return {"layout": layout}
+
+
+@router.delete("/pet/layout")
+def reset_layout(
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    """홈 배치 초기화 — 전부 기본 자리로."""
+    db.execute("UPDATE users SET home_layout = NULL WHERE id = ?", (user["id"],))
+    db.commit()
+    return {"layout": {}}
 
 
 async def _generate_murmurs(user_id: int, pet_name: str) -> None:

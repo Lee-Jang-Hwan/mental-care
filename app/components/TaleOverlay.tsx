@@ -182,6 +182,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     padding: 26,
     zIndex: 60,
+    elevation: 30, // Android — elevation 있는 형제(폴라로이드)보다 위
   },
   card: {
     width: "100%",

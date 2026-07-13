@@ -29,6 +29,7 @@ import PetSprite from "../components/PetSprite";
 import PetHouse from "../components/PetHouse";
 import Butterflies from "../components/Butterflies";
 import DecorField from "../components/ForestDecor";
+import DraggableSpot from "../components/DraggableSpot";
 import PolaroidWall from "../components/PolaroidWall";
 import RainLayer from "../components/RainLayer";
 import SparkleLayer from "../components/SparkleLayer";
@@ -49,6 +50,18 @@ interface Props {
   speech?: CheckinResponse | null;
 }
 
+
+// 세계 오브젝트 기본 배치 (화면 % 좌상단 기준) — 배경 일러스트의 나무·잔디에 맞춘 자리
+const DEFAULT_LAYOUT: Record<string, { x: number; y: number }> = {
+  celestial: { x: 3.5, y: 5 },
+  nest: { x: 5, y: 31 },
+  acorn: { x: 81, y: 26 },
+  board: { x: 5, y: 63 },
+  house: { x: 60, y: 61.5 },
+  campfire: { x: 42, y: 83.5 },
+  patch: { x: 5, y: 83 },
+  bench: { x: 79, y: 83.5 },
+};
 
 // 온보딩 투어 진행 위치 — 화면 리마운트(체크인 다녀오기 등)에도 이어서 진행
 let tourIndex = 0;
@@ -331,6 +344,22 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     }
   };
 
+  // 홈 꾸미기 — 세계 오브젝트 위치 (서버 저장분 ?? 기본 배치)
+  const spotPos = (key: string) => home?.layout?.[key] ?? DEFAULT_LAYOUT[key];
+  const moveSpot = (key: string, x: number, y: number) => {
+    setHome((h) => (h ? { ...h, layout: { ...h.layout, [key]: { x, y } } } : h));
+    api.setHomeLayout(key, x, y).catch(() => {});
+  };
+  const moveDecor = (id: string, x: number, y: number) => {
+    const decorId = Number(id);
+    setForest((f) =>
+      f
+        ? { ...f, items: f.items.map((d) => (d.id === decorId ? { ...d, x, y } : d)) }
+        : f,
+    );
+    api.moveDecor(decorId, x, y).catch(() => {});
+  };
+
   // 길게 눌러 이동 — 낙관적 반영 후 서버 저장 (실패해도 다음 로드에서 서버 위치로 복원)
   const movePolaroid = (id: number, x: number, y: number) => {
     setForest((f) =>
@@ -427,7 +456,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
         onOpen={setPolaroidView}
         onMove={movePolaroid}
       />
-      <DecorField items={forest?.items ?? []} night={t.night} />
+      <DecorField items={forest?.items ?? []} night={t.night} onMove={moveDecor} />
       <Butterflies night={t.night} />
       {st.quadrant === "negative_low" && <RainLayer />}
       {st.quadrant === "positive_high" && <SparkleLayer />}
@@ -469,61 +498,56 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       </Modal>
 
 
-      {/* 하늘의 해/달 — 체크인 (집=설정과 같은 문법) */}
-      {!chatOpen && (
-        <View style={s.celestialWrap}>
-          <CelestialButton night={t.night} checkedIn={home.checked_in_today} onPress={onCheckin} size={162} />
-        </View>
-      )}
-
-      {/* 오른쪽 나무의 도토리 → 숲 상점 */}
-      {!chatOpen && forest && (
-        <View style={s.acornWrap}>
-          <AcornButton count={forest.acorns} onPress={() => setForestOpen(true)} />
-        </View>
-      )}
-
-      {/* 집 반대편 나무 게시판 → 마음 기록 */}
-      {!chatOpen && (
-        <View style={s.boardWrap}>
-          <NoticeBoard onPress={onTrend} />
-        </View>
-      )}
-
-      {/* 잔디 가운데 모닥불 → 주간 회고 */}
-      {!chatOpen && (
-        <View style={s.campfireWrap}>
-          <Campfire
-            lit={!!retro?.available}
-            onPress={() => {
-              if (retro?.available) setRetroOpen(true);
-              else {
-                setTreatMsg(
-                  retro?.done_this_week
-                    ? "이번 주 마음은 이미 나눴어요 🌙 다음 주에 또 피워요"
-                    : "이번 주 기록이 쌓이면 모닥불이 켜져요",
-                );
-                setTimeout(() => setTreatMsg(null), 2800);
-              }
-            }}
-          />
-        </View>
-      )}
-
-      {/* 그네 → 대화 / 텃밭 → 미션 / 우체통 → 오늘의 동화 */}
+      {/* 세계 오브젝트 — 전부 길게 눌러 옮길 수 있다 (홈 꾸미기, 서버 저장) */}
       {!chatOpen && (
         <>
-          <View style={s.nestWrap}>
+          {/* 하늘의 해/달 — 체크인 */}
+          <DraggableSpot id="celestial" {...spotPos("celestial")} onMove={moveSpot}>
+            <CelestialButton night={t.night} checkedIn={home.checked_in_today} onPress={onCheckin} size={162} />
+          </DraggableSpot>
+
+          {/* 도토리 → 숲 상점 */}
+          {forest && (
+            <DraggableSpot id="acorn" {...spotPos("acorn")} onMove={moveSpot}>
+              <AcornButton count={forest.acorns} onPress={() => setForestOpen(true)} />
+            </DraggableSpot>
+          )}
+
+          {/* 게시판 → 마음 기록 */}
+          <DraggableSpot id="board" {...spotPos("board")} onMove={moveSpot}>
+            <NoticeBoard onPress={onTrend} />
+          </DraggableSpot>
+
+          {/* 모닥불 → 주간 회고 */}
+          <DraggableSpot id="campfire" {...spotPos("campfire")} onMove={moveSpot}>
+            <Campfire
+              lit={!!retro?.available}
+              onPress={() => {
+                if (retro?.available) setRetroOpen(true);
+                else {
+                  setTreatMsg(
+                    retro?.done_this_week
+                      ? "이번 주 마음은 이미 나눴어요 🌙 다음 주에 또 피워요"
+                      : "이번 주 기록이 쌓이면 모닥불이 켜져요",
+                  );
+                  setTimeout(() => setTreatMsg(null), 2800);
+                }
+              }}
+            />
+          </DraggableSpot>
+
+          {/* 둥지 → 대화 / 텃밭 → 미션 / 책장 → 동화 편지 */}
+          <DraggableSpot id="nest" {...spotPos("nest")} onMove={moveSpot}>
             <BirdNest onPress={() => setChatOpen(true)} />
-          </View>
-          <View style={s.patchWrap}>
+          </DraggableSpot>
+          <DraggableSpot id="patch" {...spotPos("patch")} onMove={moveSpot}>
             <SproutPatch
               pending={mission?.status === "pending" || !mission}
               bloomed={mission?.status === "done"}
               onPress={() => setMissionOpen(true)}
             />
-          </View>
-          <View style={s.benchWrap}>
+          </DraggableSpot>
+          <DraggableSpot id="bench" {...spotPos("bench")} onMove={moveSpot}>
             <StoryShelf
               ready={
                 // 아침 도착분이 있고 아직 안 읽었을 때 반짝 (무디 빨간점 문법)
@@ -532,15 +556,15 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
               }
               onPress={() => setTaleOpen(true)}
             />
-          </View>
-        </>
-      )}
+          </DraggableSpot>
 
-      {/* 펫의 집 — 터치하면 설정 (⚙️ 대체) */}
-      {!chatOpen && !settingsOpen && (
-        <View style={s.houseWrap}>
-          <PetHouse size={142} petName={home.pet_name} onPress={() => setSettingsOpen(true)} />
-        </View>
+          {/* 펫의 집 — 터치하면 설정 */}
+          {!settingsOpen && (
+            <DraggableSpot id="house" {...spotPos("house")} onMove={moveSpot}>
+              <PetHouse size={142} petName={home.pet_name} onPress={() => setSettingsOpen(true)} />
+            </DraggableSpot>
+          )}
+        </>
       )}
 
       {/* 펫 말풍선 (체크인 응답) — A1 후속 대화가 이 안에서 일어난다 */}
@@ -867,7 +891,10 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
             nickname: home.nickname ?? "",
             speechStyle: home.speech_style,
           }}
-          onClose={() => setSettingsOpen(false)}
+          onClose={() => {
+            setSettingsOpen(false);
+            refresh(); // 배치 초기화 등 설정 변경 반영
+          }}
           onLogout={onLogout}
           onPlus={() => {
             setSettingsOpen(false);
@@ -1127,13 +1154,6 @@ const s = StyleSheet.create({
     paddingHorizontal: 3,
   },
   acornCountText: { color: "#fff", fontSize: 11, fontWeight: "800" },
-  celestialWrap: { position: "absolute", top: "5%", left: 14, zIndex: 3 },
-  nestWrap: { position: "absolute", top: "31%", left: "5%", zIndex: 3 },      // 왼쪽 나무 중간 둥지
-  patchWrap: { position: "absolute", bottom: "11%", left: "5%", zIndex: 3 },   // 왼쪽 아래 (한 뼘 위로)
-  benchWrap: { position: "absolute", bottom: "9%", right: "7%", zIndex: 3 }, // 작은 책장 — 모닥불 옆, 집 아래
-  acornWrap: { position: "absolute", top: "26%", right: "4%", zIndex: 3 },     // 오른쪽 나무 수관
-  boardWrap: { position: "absolute", left: 20, bottom: "27%", zIndex: 3 },     // 왼쪽 나무 밑동 (살짝 오른쪽)
-  campfireWrap: { position: "absolute", bottom: "9%", left: 0, right: 0, alignItems: "center", zIndex: 3 },
   needBubbleWrap: {
     position: "absolute",
     bottom: "44%",
@@ -1276,11 +1296,6 @@ const s = StyleSheet.create({
     color: "#ffffffdd",
     textShadowColor: "#00000044",
     textShadowRadius: 3,
-  },
-  houseWrap: {
-    position: "absolute",
-    right: 14,
-    bottom: "27%",
   },
   retroCard: {
     position: "absolute",

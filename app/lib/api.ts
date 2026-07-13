@@ -191,10 +191,13 @@ export interface TaleStatus {
 
 // 숲 장식 = 기억 오브젝트 (해자 A)
 export interface DecorItem {
+  id: number;
   type: string;
   source: "bought" | "earned";
   emotion: string | null;
   note: string | null;
+  x: number | null; // 사용자가 옮긴 위치 (바닥 기준점 %) — null이면 기본 슬롯
+  y: number | null;
   created_at: string;
 }
 
@@ -266,6 +269,7 @@ export interface PetHome {
   is_birthday: boolean; // P1 생일 스페셜
   birthday_gift: { type: string; note: string | null } | null; // 케이크 새 지급 시
   anniversary: { days: number; message: string; gift_acorns: number } | null; // P2 함께한 날
+  layout: Record<string, { x: number; y: number }>; // 홈 꾸미기 — 옮긴 오브젝트 위치
 }
 
 export interface Mission {
@@ -403,6 +407,12 @@ export const api = {
     request<{ polaroids: Polaroid[] }>("DELETE", `/forest/polaroid/${id}`),
   movePolaroid: (id: number, x: number, y: number) =>
     request<{ polaroids: Polaroid[] }>("PATCH", `/forest/polaroid/${id}`, { x, y }),
+  moveDecor: (id: number, x: number, y: number) =>
+    request<{ items: DecorItem[] }>("PATCH", `/forest/decor/${id}`, { x, y }),
+  setHomeLayout: (key: string, x: number, y: number) =>
+    request<{ layout: Record<string, { x: number; y: number }> }>("POST", "/pet/layout", { key, x, y }),
+  resetHomeLayout: () =>
+    request<{ layout: Record<string, { x: number; y: number }> }>("DELETE", "/pet/layout"),
 
   stageSeen: () => request<{ ok: boolean }>("POST", "/pet/stage-seen"),
   taleToday: () => request<TaleStatus>("GET", "/tale/today"),

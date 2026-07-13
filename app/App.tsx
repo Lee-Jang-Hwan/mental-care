@@ -106,7 +106,10 @@ export default function App() {
             setSpeech(null); // 이전 체크인의 말풍선 세션 종료 (스레드는 로컬이라 되살릴 수 없음)
             setScreen("checkin");
           }}
-          onTrend={() => setScreen("trend")}
+          onTrend={() => {
+            setSpeech(null); // 말풍선 닫힘 상태가 홈 로컬이라, 화면 이동 시 세션 종료 (재등장 버그)
+            setScreen("trend");
+          }}
           onLogout={handleLogout}
           onPetName={(name) => {
             setPetName(name);

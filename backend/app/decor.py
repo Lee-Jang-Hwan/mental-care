@@ -19,7 +19,7 @@ EARNED_ONLY: dict[str, int] = {
 
 def list_items(db: sqlite3.Connection, user_id: int) -> list[dict]:
     rows = db.execute(
-        "SELECT type, source, emotion, note, created_at"
+        "SELECT id, type, source, emotion, note, pos_x AS x, pos_y AS y, created_at"
         " FROM decor_items WHERE user_id = ? ORDER BY id",
         (user_id,),
     ).fetchall()

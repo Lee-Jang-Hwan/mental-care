@@ -35,9 +35,9 @@ export default function CelestialButton({
   }, [glow]);
 
   const t = useWorldTouch(false);
-  // 해는 광선까지 정사각에 가깝고, 달은 세로가 김 — 각자 비율 유지
+  // 해는 광선 포함이라 원반이 작아 보이고, 달은 꽉 찬 원반 — 달을 25% 줄여 균형
   const dims = night
-    ? { width: size * 0.78, height: size * 0.9 }
+    ? { width: size * 0.6, height: size * 0.7 }
     : { width: size * 0.92, height: size * 0.88 };
   return (
     <Pressable onPress={onPress} onPressIn={t.onPressIn} onPressOut={t.onPressOut} hitSlop={12} style={s.wrap}>

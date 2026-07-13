@@ -192,6 +192,26 @@ def unpin_polaroid(
     return {"polaroids": _polaroid_list(db, user["id"])}
 
 
+@router.patch("/decor/{decor_id}")
+def move_decor(
+    decor_id: int,
+    body: PolaroidMoveRequest,
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    """장식 옮기기 (길게 눌러 드래그) — 바닥 기준점 %, 잔디 영역으로 클램프."""
+    x = max(4.0, min(96.0, body.x))
+    y = max(56.0, min(97.0, body.y))
+    cur = db.execute(
+        "UPDATE decor_items SET pos_x = ?, pos_y = ? WHERE id = ? AND user_id = ?",
+        (x, y, decor_id, user["id"]),
+    )
+    if cur.rowcount == 0:
+        raise HTTPException(404, "장식을 찾을 수 없어요")
+    db.commit()
+    return {"items": decor.list_items(db, user["id"])}
+
+
 class DecorateRequest(BaseModel):
     type: str
 

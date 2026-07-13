@@ -264,6 +264,35 @@ def test_polaroid_from_good_moment_and_crisis_blocked():
     ).status_code == 400
 
 
+# ── 홈 꾸미기: 장식·세계 오브젝트 이동 ────────────────
+
+
+def test_decor_move_and_home_layout():
+    # 장식 이동 — 잔디 영역 클램프
+    db = get_conn()
+    db.execute(
+        "INSERT INTO decor_items (user_id, type, source) VALUES (?, 'pond', 'bought')",
+        (USER_ID,),
+    )
+    db.commit()
+    did = db.execute("SELECT MAX(id) AS i FROM decor_items WHERE user_id=?", (USER_ID,)).fetchone()["i"]
+    db.close()
+    r = client.patch(f"/forest/decor/{did}", json={"x": 50, "y": 10}, headers=_h())
+    assert r.status_code == 200
+    moved = [d for d in r.json()["items"] if d["id"] == did][0]
+    assert (moved["x"], moved["y"]) == (50.0, 56.0)  # y는 잔디 위로 클램프
+    assert client.patch("/forest/decor/99999", json={"x": 1, "y": 60}, headers=_h()).status_code == 404
+
+    # 세계 오브젝트 레이아웃 — 저장·조회·초기화
+    r = client.post("/pet/layout", json={"key": "campfire", "x": 30, "y": 70}, headers=_h())
+    assert r.status_code == 200 and r.json()["layout"]["campfire"] == {"x": 30.0, "y": 70.0}
+    assert client.post("/pet/layout", json={"key": "evil", "x": 1, "y": 1}, headers=_h()).status_code == 400
+    home = client.get("/pet", headers=_h()).json()
+    assert home["layout"]["campfire"] == {"x": 30.0, "y": 70.0}
+    r = client.delete("/pet/layout", headers=_h())
+    assert r.json()["layout"] == {}
+
+
 # ── #1 잔여: 함께한 날 기념 ───────────────────────────────────────
 
 

@@ -252,6 +252,10 @@ _MIGRATIONS = [
     # 동화 아침 도착 (2026-07-14): 백그라운드 생성 레이스 대비 — 하루 1편 강제
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_tales_user_date_uniq"
     " ON tales(user_id, tale_date)",
+    # 홈 꾸미기 (2026-07-14): 장식·세계 오브젝트 길게 눌러 이동 — 위치 저장
+    "ALTER TABLE decor_items ADD COLUMN pos_x REAL",
+    "ALTER TABLE decor_items ADD COLUMN pos_y REAL",
+    "ALTER TABLE users ADD COLUMN home_layout TEXT",  # {key: {x,y}} JSON — null=기본 배치
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_provider"
     " ON users(provider, provider_uid) WHERE provider_uid IS NOT NULL",
 ]
