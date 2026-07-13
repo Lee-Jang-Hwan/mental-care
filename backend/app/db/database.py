@@ -188,6 +188,8 @@ CREATE TABLE IF NOT EXISTS polaroids (
     user_id        INTEGER NOT NULL REFERENCES users(id),
     checkin_id     INTEGER REFERENCES checkins(id),      -- 사진 체크인에서 걸기
     good_moment_id INTEGER REFERENCES good_moments(id),  -- 좋은 순간에서 걸기
+    pos_x          REAL,                                 -- 사용자가 옮긴 위치 (화면 %, null=기본 걸이)
+    pos_y          REAL,
     created_at     TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 CREATE INDEX IF NOT EXISTS idx_polaroids_user ON polaroids(user_id);
@@ -244,6 +246,9 @@ _MIGRATIONS = [
     "ALTER TABLE users ADD COLUMN birth_date TEXT",
     # P2 (2026-07-13): 체크인 사진 첨부 — 파일은 암호화 디스크, 여기엔 id만
     "ALTER TABLE checkins ADD COLUMN photo_id TEXT",
+    # P2 (2026-07-13): 폴라로이드 길게 눌러 이동 — 위치 저장
+    "ALTER TABLE polaroids ADD COLUMN pos_x REAL",
+    "ALTER TABLE polaroids ADD COLUMN pos_y REAL",
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_provider"
     " ON users(provider, provider_uid) WHERE provider_uid IS NOT NULL",
 ]

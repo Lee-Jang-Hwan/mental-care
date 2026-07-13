@@ -260,6 +260,16 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     }
   };
 
+  // 길게 눌러 이동 — 낙관적 반영 후 서버 저장 (실패해도 다음 로드에서 서버 위치로 복원)
+  const movePolaroid = (id: number, x: number, y: number) => {
+    setForest((f) =>
+      f
+        ? { ...f, polaroids: f.polaroids.map((p) => (p.id === id ? { ...p, x, y } : p)) }
+        : f,
+    );
+    api.movePolaroid(id, x, y).catch(() => {});
+  };
+
   const unpinPolaroid = async () => {
     if (!polaroidView) return;
     try {
@@ -341,7 +351,11 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   return (
     <View style={{ flex: 1 }}>
       <ForestScene t={t} mood={st.quadrant} arc={home.forest_arc} birthday={home.is_birthday} />
-      <PolaroidWall polaroids={forest?.polaroids ?? []} onOpen={setPolaroidView} />
+      <PolaroidWall
+        polaroids={forest?.polaroids ?? []}
+        onOpen={setPolaroidView}
+        onMove={movePolaroid}
+      />
       <DecorField items={forest?.items ?? []} night={t.night} />
       <Butterflies night={t.night} />
       {st.quadrant === "negative_low" && <RainLayer />}

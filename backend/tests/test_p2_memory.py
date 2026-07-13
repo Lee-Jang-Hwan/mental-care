@@ -201,6 +201,16 @@ def test_polaroid_pin_unpin_and_slot_cap():
     assert p["emotion"] == "설렘"
     assert "꽃" in p["snippet"]  # 복호화된 스니펫
 
+    # 길게 눌러 이동 — 위치 저장 + 하늘 영역 클램프
+    r = client.patch(f"/forest/polaroid/{p['id']}", json={"x": 40.5, "y": 30.2}, headers=_h())
+    assert r.status_code == 200
+    moved = [q for q in r.json()["polaroids"] if q["id"] == p["id"]][0]
+    assert (moved["x"], moved["y"]) == (40.5, 30.2)
+    r = client.patch(f"/forest/polaroid/{p['id']}", json={"x": 999, "y": -10}, headers=_h())
+    moved = [q for q in r.json()["polaroids"] if q["id"] == p["id"]][0]
+    assert (moved["x"], moved["y"]) == (85.0, 5.0)  # 클램프
+    assert client.patch("/forest/polaroid/99999", json={"x": 1, "y": 10}, headers=_h()).status_code == 404
+
     # 떼기 → 슬롯이 비고, 원본 체크인은 그대로
     r = client.delete(f"/forest/polaroid/{p['id']}", headers=_h())
     assert r.status_code == 200

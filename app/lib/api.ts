@@ -204,6 +204,8 @@ export interface Polaroid {
   emotion: string | null;
   photo_id: string | null;
   snippet: string | null;
+  x: number | null; // 사용자가 옮긴 위치 (화면 %) — null이면 기본 걸이
+  y: number | null;
 }
 
 export interface ForestStatus {
@@ -397,6 +399,8 @@ export const api = {
     request<{ polaroids: Polaroid[] }>("POST", "/forest/polaroid", source),
   unpinPolaroid: (id: number) =>
     request<{ polaroids: Polaroid[] }>("DELETE", `/forest/polaroid/${id}`),
+  movePolaroid: (id: number, x: number, y: number) =>
+    request<{ polaroids: Polaroid[] }>("PATCH", `/forest/polaroid/${id}`, { x, y }),
 
   stageSeen: () => request<{ ok: boolean }>("POST", "/pet/stage-seen"),
   taleToday: () => request<TaleStatus>("GET", "/tale/today"),

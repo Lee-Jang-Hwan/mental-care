@@ -22,7 +22,7 @@ def _polaroid_list(db: sqlite3.Connection, user_id: int) -> list[dict]:
     """걸려 있는 폴라로이드 — 탭하면 그날을 되짚을 수 있게 원본을 요약해 담는다."""
     rows = db.execute(
         """
-        SELECT p.id, p.created_at AS pinned_at,
+        SELECT p.id, p.created_at AS pinned_at, p.pos_x, p.pos_y,
                c.id AS checkin_id, c.created_at AS c_at, c.emotion AS c_emotion,
                c.free_text_enc, c.photo_id,
                g.id AS gm_id, g.created_at AS g_at, g.emotion AS g_emotion, g.text_enc
@@ -44,6 +44,8 @@ def _polaroid_list(db: sqlite3.Connection, user_id: int) -> list[dict]:
             "emotion": r["c_emotion"] if is_checkin else r["g_emotion"],
             "photo_id": r["photo_id"] if is_checkin else None,
             "snippet": (text[:_SNIPPET_LEN] if text else None),
+            "x": r["pos_x"],  # null이면 앱의 기본 걸이 자리
+            "y": r["pos_y"],
         })
     return out
 
@@ -144,6 +146,31 @@ def pin_polaroid(
         "INSERT INTO polaroids (user_id, checkin_id, good_moment_id) VALUES (?, ?, ?)",
         (user["id"], body.checkin_id, body.good_moment_id),
     )
+    db.commit()
+    return {"polaroids": _polaroid_list(db, user["id"])}
+
+
+class PolaroidMoveRequest(BaseModel):
+    x: float
+    y: float
+
+
+@router.patch("/polaroid/{polaroid_id}")
+def move_polaroid(
+    polaroid_id: int,
+    body: PolaroidMoveRequest,
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    """폴라로이드 옮기기 (길게 눌러 드래그) — 화면 % 좌표, 하늘 영역으로 클램프."""
+    x = max(0.0, min(85.0, body.x))
+    y = max(5.0, min(55.0, body.y))
+    cur = db.execute(
+        "UPDATE polaroids SET pos_x = ?, pos_y = ? WHERE id = ? AND user_id = ?",
+        (x, y, polaroid_id, user["id"]),
+    )
+    if cur.rowcount == 0:
+        raise HTTPException(404, "폴라로이드를 찾을 수 없어요")
     db.commit()
     return {"polaroids": _polaroid_list(db, user["id"])}
 
