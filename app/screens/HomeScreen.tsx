@@ -204,20 +204,25 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     ]);
   }, [home?.is_birthday]);
 
-  // 인사 토스트 — 세션 첫 홈 로드에 4초만 떠 있다 스스로 사라진다 (닫는 행위 불필요)
+  // 인사 토스트 — 세션 첫 홈에서 4초만 떠 있다 스스로 사라진다 (닫는 행위 불필요).
+  // '봤음' 처리는 4초를 실제로 다 보여준 뒤에만 — 오버레이에 가려진 채 소비되는 것 방지.
   const [greetingVisible, setGreetingVisible] = useState(!greetedThisSession);
   const greetingFade = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!home || greetedThisSession || !greetingVisible) return;
-    greetedThisSession = true;
+    if (chatOpen || settingsOpen) return; // 가려져 있으면 열릴 때까지 대기 (deps로 재시도)
     Animated.timing(greetingFade, { toValue: 1, duration: 350, useNativeDriver: true }).start();
     const t = setTimeout(() => {
+      greetedThisSession = true; // 여기서만 소비 — 중간에 끊기면 다음 기회에 다시
       Animated.timing(greetingFade, { toValue: 0, duration: 600, useNativeDriver: true }).start(
         () => setGreetingVisible(false),
       );
     }, 4000);
-    return () => clearTimeout(t);
-  }, [home]);
+    return () => {
+      clearTimeout(t);
+      if (!greetedThisSession) greetingFade.setValue(0); // 중단 시 원위치
+    };
+  }, [home, chatOpen, settingsOpen]);
 
   // 마음 응원 소프트 제안 — 평생 1회, 체크인 습관이 좀 붙은 뒤(2회+)에만.
   // 케어 검수: 옵트인 원칙 — 기본 꺼짐, 거절하면 다시 묻지 않는다 (설정에서 언제든 가능).
@@ -899,7 +904,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  greetingWrap: { position: "absolute", top: 62, left: 140, right: 16, alignItems: "flex-end" },
+  greetingWrap: { position: "absolute", top: 62, left: 140, right: 16, alignItems: "flex-end", zIndex: 5 },
   greetingPill: {
     backgroundColor: "#ffffffcc",
     borderRadius: 999,
