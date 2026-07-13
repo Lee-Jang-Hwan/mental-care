@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
+  Animated,
   Modal,
   Pressable,
   ScrollView,
@@ -13,6 +15,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import * as SecureStore from "expo-secure-store";
 import AuthImage from "../components/AuthImage";
 import BreathingOverlay from "../components/BreathingOverlay";
 import CelestialButton from "../components/CelestialButton";
@@ -33,7 +36,7 @@ import SafetyCard from "../components/SafetyCard";
 import { ErrorView, LoadingView } from "../components/StatusViews";
 import { api, ApiError, CheckinResponse, ForestStatus, Mission, PetHome, photoSource, Polaroid, RetroStatus, TaleStatus, WellbeingStatus } from "../lib/api";
 import { haptic } from "../lib/haptics";
-import { requestPermission } from "../lib/notifications";
+import { CHEER_DEFAULT_HOURS, requestPermission, scheduleCheer } from "../lib/notifications";
 import { colors, radius, shadow, timeTheme } from "../lib/theme";
 import PetSettingsScreen from "./PetSettingsScreen";
 import PlusPreview from "../components/PlusPreview";
@@ -49,6 +52,8 @@ interface Props {
 
 // 온보딩 투어 진행 위치 — 화면 리마운트(체크인 다녀오기 등)에도 이어서 진행
 let tourIndex = 0;
+// 인사 토스트 — 앱 실행(세션)당 1회만, 화면 리마운트에는 다시 안 뜬다
+let greetedThisSession = false;
 
 const TOUR_STEPS = (name: string): string[] => [
   `안녕! 난 ${name}(이)야. 여기가 앞으로 우리가 함께 지낼 숲이야 🌲 (느낌표를 또 눌러봐!)`,
@@ -198,6 +203,55 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       { text: `오늘 네 생일이야. 내가 제일 먼저 축하하고 싶었어.${gift} 함께해줘서 고마워 💛` },
     ]);
   }, [home?.is_birthday]);
+
+  // 인사 토스트 — 세션 첫 홈 로드에 4초만 떠 있다 스스로 사라진다 (닫는 행위 불필요)
+  const [greetingVisible, setGreetingVisible] = useState(!greetedThisSession);
+  const greetingFade = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!home || greetedThisSession || !greetingVisible) return;
+    greetedThisSession = true;
+    Animated.timing(greetingFade, { toValue: 1, duration: 350, useNativeDriver: true }).start();
+    const t = setTimeout(() => {
+      Animated.timing(greetingFade, { toValue: 0, duration: 600, useNativeDriver: true }).start(
+        () => setGreetingVisible(false),
+      );
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [home]);
+
+  // 마음 응원 소프트 제안 — 평생 1회, 체크인 습관이 좀 붙은 뒤(2회+)에만.
+  // 케어 검수: 옵트인 원칙 — 기본 꺼짐, 거절하면 다시 묻지 않는다 (설정에서 언제든 가능).
+  const cheerProposedRef = useRef(false);
+  useEffect(() => {
+    if (!home || cheerProposedRef.current) return;
+    if (!home.checked_in_today || home.checkin_count < 2) return;
+    cheerProposedRef.current = true;
+    SecureStore.getItemAsync("wemii_cheer_proposed")
+      .then((seen) => {
+        if (seen) return;
+        SecureStore.setItemAsync("wemii_cheer_proposed", "1").catch(() => {});
+        setPetAlerts((q) => [
+          ...q,
+          {
+            text: "있잖아… 가끔 내가 먼저 말 걸어도 돼? 하루에 한 번, 짧은 응원 하나 보낼게.",
+            onSeen: () =>
+              Alert.alert(
+                "마음 응원",
+                `${home.pet_name}가 하루 한 번(낮 12시쯤) 응원을 보낼까요?\n설정에서 언제든 바꿀 수 있어요.`,
+                [
+                  { text: "괜찮아", style: "cancel" },
+                  {
+                    text: "좋아",
+                    onPress: () =>
+                      scheduleCheer(CHEER_DEFAULT_HOURS.slice(0, 1), home.pet_name).catch(() => {}),
+                  },
+                ],
+              ),
+          },
+        ]);
+      })
+      .catch(() => {});
+  }, [home]);
 
   // 🌲 함께한 날 (P2 기념일) — 서버가 마일스톤 당일 1회만 내려준다 (고정문구·곁에 있는 톤)
   const annivShownRef = useRef(false);
@@ -361,9 +415,9 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       {st.quadrant === "negative_low" && <RainLayer />}
       {st.quadrant === "positive_high" && <SparkleLayer />}
 
-      {/* 상단: 인사말 필 (하늘 위 가독성용 반투명) — 채팅 중엔 숨김 */}
-      {!chatOpen && (
-      <View style={s.greetingWrap}>
+      {/* 상단: 인사 토스트 — 세션 1회, 4초 뒤 스스로 사라짐 (상시 표시는 방해라는 도그푸딩 피드백) */}
+      {!chatOpen && greetingVisible && (
+      <Animated.View style={[s.greetingWrap, { opacity: greetingFade }]} pointerEvents="none">
         <View style={s.greetingPill}>
           <Text style={s.greeting}>
             {t.greeting}{home.nickname ? `, ${home.nickname}` : ""} {t.emoji}
@@ -374,7 +428,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
             {home.checked_in_today ? "체크인 ✓" : "체크인 전"}
           </Text>
         </View>
-      </View>
+      </Animated.View>
       )}
 
 

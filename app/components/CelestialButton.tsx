@@ -52,8 +52,8 @@ export default function CelestialButton({
               <Circle cx={33} cy={24} r={1.2} fill="#E3D9AC" opacity={0.7} />
             </G>
           ) : (
-            <G>
-              {/* 해 — 광선 달린 태양 */}
+            <G transform="translate(3.84, 3.84) scale(0.88)">
+              {/* 해 — 광선 달린 태양 (광선 때문에 달보다 커 보여 12% 축소, 터치 영역은 그대로) */}
               <Circle cx={32} cy={32} r={17} fill="#FFD66B" opacity={0.3} />
               <Circle cx={32} cy={32} r={12} fill="#FFD66B" stroke="#F0B429" strokeWidth={1.5} />
               <G stroke="#F0B429" strokeWidth={2.4} strokeLinecap="round">

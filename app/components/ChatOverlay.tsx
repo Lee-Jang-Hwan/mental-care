@@ -37,12 +37,48 @@ export default function ChatOverlay({
   const busyRef = useRef(false); // 더블탭 가드
   const scrollRef = useRef<ScrollView>(null);
 
-  useEffect(() => {
-    api
-      .chatHistory()
-      .then((h) => setBubbles(h.map((m) => ({ role: m.role, content: m.content }))))
-      .catch(() => {});
-  }, []);
+  // 타자기 스트리밍 — 서버는 문장 단위로 보내지만(뜨문뜨문), 화면엔 글자 단위로 푼다.
+  // targetRef = 지금까지 도착한 전체 텍스트, 틱마다 조금씩 따라잡는다 (밀리면 가속).
+  const targetRef = useRef("");
+  const shownRef = useRef("");
+  const doneRef = useRef<{ reply: string; safety: SafetyPayload | null } | null>(null);
+  const tickerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopTicker = () => {
+    if (tickerRef.current) clearInterval(tickerRef.current);
+    tickerRef.current = null;
+  };
+  useEffect(() => stopTicker, []); // 언마운트 정리
+
+  const setLastPetBubble = (patch: Bubble) => {
+    setBubbles((b) => {
+      const last = b[b.length - 1];
+      if (last?.role === "pet" && last.streaming) return [...b.slice(0, -1), patch];
+      return [...b, patch];
+    });
+  };
+
+  const startTicker = () => {
+    if (tickerRef.current) return;
+    tickerRef.current = setInterval(() => {
+      const target = targetRef.current;
+      const shown = shownRef.current;
+      if (shown.length < target.length) {
+        // 기본 1자/틱(30ms), 버퍼가 밀려 있으면 남은 양에 비례해 가속
+        const step = Math.max(1, Math.floor((target.length - shown.length) * 0.06));
+        shownRef.current = target.slice(0, shown.length + step);
+        setLastPetBubble({ role: "pet", content: shownRef.current, streaming: true });
+        return;
+      }
+      // 목표를 다 따라잡음 — 응답이 완결됐으면 마무리
+      if (doneRef.current) {
+        const { reply, safety } = doneRef.current;
+        doneRef.current = null;
+        stopTicker();
+        setLastPetBubble({ role: "pet", content: reply, safety });
+      }
+    }, 30);
+  };
 
   const send = async () => {
     const text = input.trim();
@@ -51,29 +87,19 @@ export default function ChatOverlay({
     setInput("");
     setBusy(true);
     setBubbles((b) => [...b, { role: "user", content: text }]);
+    targetRef.current = "";
+    shownRef.current = "";
+    doneRef.current = null;
 
-    // 스트리밍 도착분을 펫 말풍선 하나에 이어 붙인다
     const appendDelta = (sentence: string) => {
       setBusy(false); // 첫 문장이 오면 '생각 중' 내림
-      setBubbles((b) => {
-        const last = b[b.length - 1];
-        if (last?.role === "pet" && last.streaming) {
-          return [
-            ...b.slice(0, -1),
-            { ...last, content: `${last.content} ${sentence}` },
-          ];
-        }
-        return [...b, { role: "pet", content: sentence, streaming: true }];
-      });
+      targetRef.current = targetRef.current ? `${targetRef.current} ${sentence}` : sentence;
+      startTicker();
     };
     const finalize = (reply: string, safety: SafetyPayload | null) => {
-      setBubbles((b) => {
-        const last = b[b.length - 1];
-        if (last?.role === "pet" && last.streaming) {
-          return [...b.slice(0, -1), { role: "pet", content: reply, safety }];
-        }
-        return [...b, { role: "pet", content: reply, safety }];
-      });
+      targetRef.current = reply;
+      doneRef.current = { reply, safety };
+      startTicker(); // 남은 글자를 마저 친 뒤 티커가 스스로 마무리
     };
 
     let streamedAny = false;
@@ -85,11 +111,9 @@ export default function ChatOverlay({
       finalize(res.reply, res.safety);
     } catch {
       if (streamedAny) {
-        // 일부는 이미 보여줌 — 그대로 두고 스트리밍 플래그만 정리
-        setBubbles((b) => {
-          const last = b[b.length - 1];
-          return last?.streaming ? [...b.slice(0, -1), { ...last, streaming: false }] : b;
-        });
+        // 일부는 이미 보여줌 — 도착한 만큼만 마저 치고 끝냄
+        doneRef.current = { reply: targetRef.current, safety: null };
+        startTicker();
       } else {
         // 스트리밍 자체가 안 되는 환경/일시 오류 — 기존 방식으로 폴백
         try {

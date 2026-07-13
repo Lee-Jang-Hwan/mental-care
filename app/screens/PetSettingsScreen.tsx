@@ -14,8 +14,11 @@ import PetAvatar from "../components/PetAvatar";
 import PetSprite from "../components/PetSprite";
 import { CostumeStatus, api } from "../lib/api";
 import {
+  CHEER_DEFAULT_HOURS,
   cancelReminder,
+  getCheerHours,
   getReminderHour,
+  scheduleCheer,
   scheduleDaily,
   sendTestNotification,
 } from "../lib/notifications";
@@ -63,6 +66,8 @@ export default function PetSettingsScreen({
   const [reminderHour, setReminderHour] = useState<number | null>(null);
   const [costumeStat, setCostumeStat] = useState<CostumeStatus | null>(null);
   const [reminderMsg, setReminderMsg] = useState<string | null>(null);
+  const [cheerCount, setCheerCount] = useState<number>(0); // 마음 응원 0(끔)/1/2회
+  const [cheerMsg, setCheerMsg] = useState<string | null>(null);
   const [gender, setGender] = useState<"male" | "female" | "none">("none");
   const genderTouched = useRef(false); // 사용자가 고른 뒤엔 서버 값으로 덮지 않기
 
@@ -83,6 +88,7 @@ export default function PetSettingsScreen({
     }
     // 잠금 현황·알림 상태는 백그라운드 로드 (UI는 먼저 뜸)
     getReminderHour().then(setReminderHour).catch(() => {});
+    getCheerHours().then((h) => setCheerCount(h.length)).catch(() => {});
     api.costumeStatus().then(setCostumeStat).catch(() => {});
     api.me().then((me) => {
       if (!genderTouched.current) setGender(me.gender ?? "none");
@@ -107,6 +113,27 @@ export default function PetSettingsScreen({
       }
     } catch {
       setReminderMsg("알림 설정 중 문제가 생겼어요 — 다시 시도해주세요");
+    }
+  };
+
+  const setCheer = async (count: 0 | 1 | 2) => {
+    setCheerMsg(null);
+    try {
+      const ok = await scheduleCheer(CHEER_DEFAULT_HOURS.slice(0, count), petName.trim() || "펫");
+      if (ok) {
+        setCheerCount(count);
+        setCheerMsg(
+          count === 0
+            ? "응원을 껐어요"
+            : count === 1
+              ? "하루 한 번, 낮 12시쯤 짧은 응원이 와요"
+              : "낮 12시·저녁 6시쯤 하루 두 번 응원이 와요",
+        );
+      } else {
+        setCheerMsg("알림 권한이 필요해요 — 폰 설정에서 허용해주세요");
+      }
+    } catch {
+      setCheerMsg("설정 중 문제가 생겼어요 — 다시 시도해주세요");
     }
   };
 
@@ -319,6 +346,23 @@ export default function PetSettingsScreen({
         ))}
       </View>
       {reminderMsg && <Text style={s.reminderMsg}>{reminderMsg}</Text>}
+
+      <Text style={s.label}>마음 응원 — {petName.trim() || "펫"}가 가끔 먼저 건네는 한마디</Text>
+      <View style={s.reminderRow}>
+        {([0, 1, 2] as const).map((n) => (
+          <Pressable
+            key={n}
+            style={[s.reminderChip, cheerCount === n && s.reminderChipOn]}
+            onPress={() => setCheer(n)}
+          >
+            <Text style={[s.reminderText, cheerCount === n && s.reminderTextOn]}>
+              {n === 0 ? "끔" : n === 1 ? "하루 1번" : "하루 2번"}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {cheerMsg && <Text style={s.reminderMsg}>{cheerMsg}</Text>}
+
       <Pressable
         style={s.testBtn}
         onPress={async () => {

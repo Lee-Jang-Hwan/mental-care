@@ -297,12 +297,16 @@ export default function PetAvatar({
         </Pressable>
       )}
       {announcement ? (
-        <View style={s.announceBubble}>
-          <Text style={s.announceText}>💡 {announcement}</Text>
+        <View style={s.announceWrap} pointerEvents="none">
+          <View style={s.announceBubble}>
+            <Text style={s.announceText}>💡 {announcement}</Text>
+          </View>
         </View>
       ) : murmur ? (
-        <View style={s.murmurBubble}>
-          <Text style={s.murmurText}>{murmur}</Text>
+        <View style={s.murmurWrap} pointerEvents="none">
+          <View style={s.murmurBubble}>
+            <Text style={s.murmurText}>{murmur}</Text>
+          </View>
         </View>
       ) : null}
       {heartVisible && (
@@ -345,11 +349,7 @@ export default function PetAvatar({
             >
               <PetSprite species={species} quadrant={quadrant} costume={costume} size={effSize} />
             </Animated.View>
-            {/* 상태 배지 — 이모지+라벨 (이모지 홀로는 뜻이 안 읽힘) */}
-            <View style={s.stateBadge}>
-              <Text style={s.stateBadgeEmoji}>{behavior.accessory}</Text>
-              <Text style={s.stateBadgeLabel}>{behavior.label}</Text>
-            </View>
+            {/* 상태 배지는 제거 — 감정은 표정·날씨 레이어가 표현 (도그푸딩 피드백 07-13) */}
           </View>
         </Animated.View>
       </Pressable>
@@ -459,54 +459,44 @@ function EggView({
 
 const s = StyleSheet.create({
   wrap: { alignItems: "center" },
-  stateBadge: {
-    position: "absolute",
-    top: -10,
-    right: -26,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    backgroundColor: "#FFFFFFE6",
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3.5,
-    shadowColor: "#8a7a5c",
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  stateBadgeEmoji: { fontSize: 12 },
-  stateBadgeLabel: { fontSize: 11, fontWeight: "700", color: "#6B5E4A" },
-  murmurBubble: {
+  // 말풍선 래퍼 — 펫 폭(≈92)보다 넓은 투명 띠를 중앙 정렬로 깔아,
+  // 안의 말풍선이 '내용 크기'에 딱 맞게 잡힌다 (minWidth 땜질 제거, 한 글자 꺾임도 방지)
+  murmurWrap: {
     position: "absolute",
     top: -26,
-    alignSelf: "center",
+    left: -70,
+    right: -70,
+    alignItems: "center",
+    zIndex: 2,
+  },
+  murmurBubble: {
     backgroundColor: "#ffffffee",
     borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    minWidth: 130,      // 좁은 펫 폭에 갇혀 한 글자씩 꺾이는 것 방지
     maxWidth: 210,
-    zIndex: 2,
     shadowColor: "#8a7a5c",
     shadowOpacity: 0.12,
     shadowRadius: 6,
     elevation: 2,
   },
   murmurText: { fontSize: 12, color: "#6b6259" },
-  announceBubble: {
+  announceWrap: {
     position: "absolute",
     top: -38,
-    alignSelf: "center",
+    left: -70,
+    right: -70,
+    alignItems: "center",
+    zIndex: 3,
+  },
+  announceBubble: {
     backgroundColor: "#FFF3C9",
     borderWidth: 1.5,
     borderColor: "#F0B429",
     borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    zIndex: 3,
-    minWidth: 150,
+    maxWidth: 210,
     shadowColor: "#C9822F",
     shadowOpacity: 0.25,
     shadowRadius: 8,
