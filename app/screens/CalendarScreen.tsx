@@ -5,7 +5,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -13,6 +12,7 @@ import {
   Text,
   View,
 } from "react-native";
+import AuthImage from "../components/AuthImage";
 
 // 공유 캡처 — 네이티브 모듈이라 새 개발 빌드에만 존재.
 // 구 빌드에서는 require가 던지므로 가드: 없으면 공유 버튼을 숨기고 앱은 정상 동작.
@@ -360,7 +360,7 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
                         {e.context_tag ? ` · ${e.context_tag}` : ""}
                       </Text>
                       {e.photo_id && (
-                        <Image source={photoSource(e.photo_id)} style={s.entryPhoto} />
+                        <AuthImage source={photoSource(e.photo_id)} style={s.entryPhoto} />
                       )}
                       {e.free_text && <Text style={s.entryText}>“{e.free_text}”</Text>}
                       {e.pet_reply && <Text style={s.entryReply}>🐾 {e.pet_reply}</Text>}

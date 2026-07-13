@@ -5,7 +5,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -14,6 +13,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import AuthImage from "../components/AuthImage";
 import BreathingOverlay from "../components/BreathingOverlay";
 import CelestialButton from "../components/CelestialButton";
 import { AcornButton, BirdNest, Campfire, NoticeBoard, SproutPatch, StoryShelf } from "../components/ForestButtons";
@@ -662,7 +662,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
                 <Text style={s.memoryEmotion}>그날의 마음: {polaroidView.emotion}</Text>
               )}
               {polaroidView.photo_id && (
-                <Image source={photoSource(polaroidView.photo_id)} style={s.memoryPhoto} />
+                <AuthImage source={photoSource(polaroidView.photo_id)} style={s.memoryPhoto} />
               )}
               {polaroidView.snippet && (
                 <Text style={s.memorySnippet}>“{polaroidView.snippet}”</Text>

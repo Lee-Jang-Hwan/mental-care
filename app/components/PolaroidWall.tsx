@@ -3,8 +3,9 @@
  * 사진이 있으면 사진, 없으면 감정 라벨+날짜의 일러스트 폴라로이드 (둘 다 성립).
  * 탭하면 그날의 기억 카드가 열린다 (기억 오브젝트 툴팁의 확장판).
  */
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { photoSource, Polaroid } from "../lib/api";
+import AuthImage from "./AuthImage";
 import { QUAD_COLORS } from "./EmotionSticker";
 
 // 나무 사이 하늘 영역의 걸이 자리 (화면 %) — 해/달(좌상)·도토리(우상)·인사말 필을 피한 높이
@@ -45,7 +46,7 @@ export default function PolaroidWall({
           >
             <View style={s.pin} />
             {p.photo_id ? (
-              <Image source={photoSource(p.photo_id)} style={s.photo} />
+              <AuthImage source={photoSource(p.photo_id)} style={s.photo} />
             ) : (
               <View style={[s.photo, s.blank, { backgroundColor: EMOTION_TINT[p.emotion ?? ""] ?? "#EFE6D2" }]}>
                 <Text style={s.blankEmotion}>{p.emotion ?? "🌱"}</Text>
