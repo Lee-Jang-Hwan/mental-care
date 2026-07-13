@@ -7,7 +7,7 @@
  * 홈이 '펫이 사는 공간'이 되게 하는 핵심.
  */
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { haptic } from "../lib/haptics";
 import { QUADRANT_BEHAVIOR } from "../lib/pets";
 import PetSprite from "./PetSprite";
@@ -440,18 +440,26 @@ function EggView({
         </Pressable>
       )}
       {announcement ? (
-        <View style={s.announceBubble}>
-          <Text style={s.announceText}>💡 {announcement}</Text>
+        <View style={s.announceWrap} pointerEvents="none">
+          <View style={s.announceBubble}>
+            <Text style={s.announceText}>💡 {announcement}</Text>
+          </View>
         </View>
       ) : msg ? (
-        <View style={s.murmurBubble}>
-          <Text style={s.murmurText}>{msg}</Text>
+        <View style={s.murmurWrap} pointerEvents="none">
+          <View style={s.murmurBubble}>
+            <Text style={s.murmurText}>{msg}</Text>
+          </View>
         </View>
       ) : null}
       <Pressable onPress={tap} hitSlop={14}>
-        <Animated.Text style={{ fontSize: size * 0.62, transform: [{ rotate: rot }] }}>
-          🥚
-        </Animated.Text>
+        <Animated.View style={{ transform: [{ rotate: rot }] }}>
+          <Image
+            source={require("../assets/pets/egg.png")}
+            style={{ width: size * 0.78, height: size * 0.78 }}
+            resizeMode="contain"
+          />
+        </Animated.View>
       </Pressable>
     </View>
   );

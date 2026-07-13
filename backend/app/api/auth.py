@@ -25,7 +25,7 @@ class SignupRequest(BaseModel):
     agree_sensitive: bool
     nickname: str | None = Field(default=None, max_length=20)  # 펫이 부르는 호칭
     pet_name: str | None = Field(default=None, max_length=20)  # 펫 이름 (사용자 설정)
-    pet_species: str = Field(default="hamster", pattern=r"^(hamster|cat|dog|rabbit|penguin|chick)$")
+    pet_species: str = Field(default="hamster", pattern=r"^(hamster|cat|dog|rabbit|penguin|chick|redpanda)$")
     speech_style: str = Field(default="반말", pattern=r"^(반말|존댓말)$")
 
 
@@ -55,7 +55,7 @@ class ProfileResponse(BaseModel):
 class ProfileUpdate(BaseModel):
     nickname: str | None = Field(default=None, max_length=20)
     pet_name: str | None = Field(default=None, max_length=20)
-    pet_species: str | None = Field(default=None, pattern=r"^(hamster|cat|dog|rabbit|penguin|chick)$")
+    pet_species: str | None = Field(default=None, pattern=r"^(hamster|cat|dog|rabbit|penguin|chick|redpanda)$")
     pet_costume: str | None = Field(default=None, pattern=r"^(none|straw_hat|ribbon|scarf|crown)$")
     speech_style: str | None = Field(default=None, pattern=r"^(반말|존댓말)$")
     gender: str | None = Field(default=None, pattern=r"^(male|female|none)$")

@@ -4,8 +4,9 @@
 가까운 박스 병합(더듬이·불똥 등 분리 파트) → 크롭 + 알파(배경 0, 가장자리
 근백색은 부드럽게) → 번호 PNG 저장 + 컨택트 시트.
 
-사용: python cut_assets.py <sheet.jpg> <outdir> [prefix]
+사용: python cut_assets.py <sheet.jpg> <outdir> [prefix] [tol]
 이름 매핑은 눈으로 확인 후 별도 rename (레이아웃 순서가 시안마다 달라서).
+tol: 근백색 판정 임계 (기본 233 — 글로우 있는 시안은 247로 올려 후광 보존).
 """
 import sys
 from collections import deque
@@ -22,7 +23,10 @@ def near_white(p):
     return p[0] > TOL and p[1] > TOL and p[2] > TOL - 5
 
 
-def main(sheet, outdir, prefix="obj"):
+def main(sheet, outdir, prefix="obj", tol=None):
+    global TOL
+    if tol:
+        TOL = int(tol)
     im = Image.open(sheet).convert("RGB")
     W, H = im.size
     px = im.load()
@@ -142,4 +146,8 @@ def main(sheet, outdir, prefix="obj"):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "obj")
+    main(
+        sys.argv[1], sys.argv[2],
+        sys.argv[3] if len(sys.argv) > 3 else "obj",
+        sys.argv[4] if len(sys.argv) > 4 else None,
+    )

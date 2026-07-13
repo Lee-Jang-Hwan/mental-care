@@ -1,6 +1,6 @@
 /** 펫 종류 레지스트리 — 종류별 이모지 + 사분면별 표정/행동 정의. */
 
-export type Species = "hamster" | "cat" | "dog" | "rabbit" | "penguin" | "chick";
+export type Species = "hamster" | "cat" | "dog" | "rabbit" | "penguin" | "chick" | "redpanda";
 
 export const SPECIES: { key: Species; emoji: string; name: string }[] = [
   { key: "hamster", emoji: "🐹", name: "햄스터" },
@@ -9,6 +9,7 @@ export const SPECIES: { key: Species; emoji: string; name: string }[] = [
   { key: "rabbit", emoji: "🐰", name: "토끼" },
   { key: "penguin", emoji: "🐧", name: "펭귄" },
   { key: "chick", emoji: "🐤", name: "병아리" },
+  { key: "redpanda", emoji: "🦝", name: "레서판다" },
 ];
 
 export function speciesEmoji(key: string | null | undefined): string {
