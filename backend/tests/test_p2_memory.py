@@ -181,21 +181,22 @@ def test_photo_monthly_quota_for_free_plan():
 
 
 def test_polaroid_pin_unpin_and_slot_cap():
-    ids = [_checkin()["checkin_id"] for _ in range(4)]
+    from app.api.forest import POLAROID_SLOTS
+    ids = [_checkin()["checkin_id"] for _ in range(POLAROID_SLOTS + 1)]
 
-    for cid in ids[:3]:
+    for cid in ids[:POLAROID_SLOTS]:
         r = client.post("/forest/polaroid", json={"checkin_id": cid}, headers=_h())
         assert r.status_code == 200
-    # 4장째는 슬롯 초과
-    r = client.post("/forest/polaroid", json={"checkin_id": ids[3]}, headers=_h())
+    # 슬롯 초과
+    r = client.post("/forest/polaroid", json={"checkin_id": ids[-1]}, headers=_h())
     assert r.status_code == 409
     # 중복 걸기 차단
     r = client.post("/forest/polaroid", json={"checkin_id": ids[0]}, headers=_h())
     assert r.status_code == 400
 
     forest = client.get("/forest", headers=_h()).json()
-    assert forest["polaroid_slots"] == 3
-    assert len(forest["polaroids"]) == 3
+    assert forest["polaroid_slots"] == POLAROID_SLOTS
+    assert len(forest["polaroids"]) == POLAROID_SLOTS
     p = forest["polaroids"][0]
     assert p["kind"] == "checkin"
     assert p["emotion"] == "설렘"
@@ -214,7 +215,7 @@ def test_polaroid_pin_unpin_and_slot_cap():
     # 떼기 → 슬롯이 비고, 원본 체크인은 그대로
     r = client.delete(f"/forest/polaroid/{p['id']}", headers=_h())
     assert r.status_code == 200
-    assert len(r.json()["polaroids"]) == 2
+    assert len(r.json()["polaroids"]) == POLAROID_SLOTS - 1
     hist = client.get("/checkin/history?limit=50", headers=_h()).json()
     assert any(h["id"] == ids[0] for h in hist)
 

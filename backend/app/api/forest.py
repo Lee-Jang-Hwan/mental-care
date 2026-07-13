@@ -14,7 +14,7 @@ from app.crypto import vault
 
 router = APIRouter(prefix="/forest", tags=["forest"])
 
-POLAROID_SLOTS = 3  # 나무 사이에 걸 수 있는 장수 (복잡도 제어 — 설계 확정값)
+POLAROID_SLOTS = 6  # 하늘에 걸 수 있는 장수 (설계 3 → 도그푸딩 피드백으로 6 확장)
 _SNIPPET_LEN = 60
 
 

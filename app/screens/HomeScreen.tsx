@@ -253,7 +253,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       const slotFull = e instanceof ApiError && e.status === 409;
       setTreatMsg(
         slotFull
-          ? "숲엔 세 장까지만 걸 수 있어. 하나 떼면 돼!"
+          ? "숲엔 여섯 장까지만 걸 수 있어. 하나 떼면 돼!"
           : "지금은 걸 수가 없네. 조금 있다 다시 해볼래?",
       );
       setTimeout(() => setTreatMsg(null), 2800);
