@@ -31,6 +31,14 @@ export function getToken(): string | null {
   return accessToken;
 }
 
+/** 인증 사진용 <Image source> — 서버가 본인 확인 후 복호화해 내려준다. */
+export function photoSource(photoId: string) {
+  return {
+    uri: `${BASE_URL}/checkin/photo/${photoId}`,
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+  };
+}
+
 /** 앱 시작 시 저장된 토큰 복원. 성공하면 true. */
 export async function restoreToken(): Promise<boolean> {
   try {
@@ -124,6 +132,8 @@ export interface CheckinHistoryItem {
   context_tag: string | null;
   free_text: string | null;
   pet_reply: string | null;
+  photo_id: string | null; // P2 — 첨부 사진 (암호화 파일 참조)
+  can_pin: boolean; // 숲에 걸기 가능 여부 (위기 기록은 서버가 false — 라벨 미노출)
 }
 
 // ── 엔드포인트 ─────────────────────────────────────────
@@ -186,6 +196,16 @@ export interface DecorItem {
   created_at: string;
 }
 
+// 숲 폴라로이드 (P2 #2) — 사용자가 직접 골라 건 기억
+export interface Polaroid {
+  id: number;
+  kind: "checkin" | "good_moment";
+  date: string;
+  emotion: string | null;
+  photo_id: string | null;
+  snippet: string | null;
+}
+
 export interface ForestStatus {
   acorns: number;
   earned_today: number;
@@ -193,6 +213,8 @@ export interface ForestStatus {
   items: DecorItem[];
   catalog: Record<string, { cost: number; max: number }>;
   treat_cost: number;
+  polaroids: Polaroid[];
+  polaroid_slots: number;
 }
 
 export interface CheckinResponse {
@@ -204,6 +226,7 @@ export interface CheckinResponse {
   followup_question: string | null; // A1 — 감정별 후속 질문
   suggest_breathing: boolean;       // A2 — 함께 숨쉬기 제안
   earned_decor: { type: string; note: string | null } | null; // 해자 A
+  photo_warning?: string; // 클라이언트 전용 — 사진 업로드 실패를 무언 유실시키지 않기 위한 안내
 }
 
 // ── 채팅 · 홈 ──────────────────────────────────────────
@@ -238,6 +261,7 @@ export interface PetHome {
   forest_arc: "recovering" | null; // 해자 A — 회복 궤적
   is_birthday: boolean; // P1 생일 스페셜
   birthday_gift: { type: string; note: string | null } | null; // 케이크 새 지급 시
+  anniversary: { days: number; message: string; gift_acorns: number } | null; // P2 함께한 날
 }
 
 export interface Mission {
@@ -347,6 +371,33 @@ export const api = {
     return done;
   },
   forestStatus: () => request<ForestStatus>("GET", "/forest"),
+
+  // ── P2 기억·기록 ─────────────────────────────────────
+  /** 체크인에 사진 붙이기 — EXIF는 서버에서 제거·암호화 저장 */
+  uploadCheckinPhoto: async (checkinId: number, uri: string): Promise<{ photo_id: string }> => {
+    const form = new FormData();
+    // RN의 FormData 파일 파트 — {uri, name, type} 객체 형태
+    form.append("file", { uri, name: "moment.jpg", type: "image/jpeg" } as unknown as Blob);
+    const headers: Record<string, string> = {};
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+    const res = await fetch(`${BASE_URL}/checkin/${checkinId}/photo`, {
+      method: "POST",
+      headers,
+      body: form,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const detail =
+        typeof data?.detail === "string" ? data.detail : `업로드 실패 (${res.status})`;
+      throw new ApiError(detail, res.status);
+    }
+    return data as { photo_id: string };
+  },
+  pinPolaroid: (source: { checkin_id?: number; good_moment_id?: number }) =>
+    request<{ polaroids: Polaroid[] }>("POST", "/forest/polaroid", source),
+  unpinPolaroid: (id: number) =>
+    request<{ polaroids: Polaroid[] }>("DELETE", `/forest/polaroid/${id}`),
+
   stageSeen: () => request<{ ok: boolean }>("POST", "/pet/stage-seen"),
   taleToday: () => request<TaleStatus>("GET", "/tale/today"),
   taleGenerate: () => request<TaleStatus>("POST", "/tale/generate", undefined, 90000),
@@ -379,12 +430,12 @@ export const api = {
   forestDecorate: (type: string) =>
     request<{ items: DecorItem[]; acorns: number }>("POST", "/forest/decorate", { type }),
   checkinFollowup: (checkin_id: number, text: string) =>
-    request<{ reply: string; route: string; safety: SafetyPayload | null }>(
-      "POST",
-      "/checkin/followup",
-      { checkin_id, text },
-      90000,
-    ),
+    request<{
+      reply: string;
+      route: string;
+      safety: SafetyPayload | null;
+      good_moment_id: number | null; // P2 — 좋은 순간이 저장됐으면 숲에 걸기 제안 가능
+    }>("POST", "/checkin/followup", { checkin_id, text }, 90000),
   chatHistory: () => request<ChatMessage[]>("GET", "/chat/history"),
   petHome: () => request<PetHome>("GET", "/pet"),
   checkinHistory: (limit = 30, days?: number) =>

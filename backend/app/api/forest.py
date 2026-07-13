@@ -1,6 +1,7 @@
 """숲 상호작용 — 도토리 잔액·간식 주기·숲 꾸미기 (Wave 2: 펫 3엔진의 성취·애정).
 
 장식은 기억 오브젝트 (해자 A) — decor_items 테이블에 provenance와 함께 저장.
+폴라로이드 (P2 #2)는 그 시각 확장 — 사용자가 직접 고른 기억을 숲에 건다.
 """
 import sqlite3
 
@@ -9,8 +10,42 @@ from pydantic import BaseModel
 
 from app import acorns, decor
 from app.auth.deps import get_current_user, get_db
+from app.crypto import vault
 
 router = APIRouter(prefix="/forest", tags=["forest"])
+
+POLAROID_SLOTS = 3  # 나무 사이에 걸 수 있는 장수 (복잡도 제어 — 설계 확정값)
+_SNIPPET_LEN = 60
+
+
+def _polaroid_list(db: sqlite3.Connection, user_id: int) -> list[dict]:
+    """걸려 있는 폴라로이드 — 탭하면 그날을 되짚을 수 있게 원본을 요약해 담는다."""
+    rows = db.execute(
+        """
+        SELECT p.id, p.created_at AS pinned_at,
+               c.id AS checkin_id, c.created_at AS c_at, c.emotion AS c_emotion,
+               c.free_text_enc, c.photo_id,
+               g.id AS gm_id, g.created_at AS g_at, g.emotion AS g_emotion, g.text_enc
+        FROM polaroids p
+        LEFT JOIN checkins c ON c.id = p.checkin_id
+        LEFT JOIN good_moments g ON g.id = p.good_moment_id
+        WHERE p.user_id = ? ORDER BY p.id
+        """,
+        (user_id,),
+    ).fetchall()
+    out = []
+    for r in rows:
+        is_checkin = r["checkin_id"] is not None
+        text = vault.decrypt(r["free_text_enc"] if is_checkin else r["text_enc"])
+        out.append({
+            "id": r["id"],
+            "kind": "checkin" if is_checkin else "good_moment",
+            "date": (r["c_at"] if is_checkin else r["g_at"]),
+            "emotion": r["c_emotion"] if is_checkin else r["g_emotion"],
+            "photo_id": r["photo_id"] if is_checkin else None,
+            "snippet": (text[:_SNIPPET_LEN] if text else None),
+        })
+    return out
 
 
 @router.get("")
@@ -27,6 +62,8 @@ def forest_status(
             k: {"cost": c, "max": m} for k, (c, m) in acorns.DECOR_CATALOG.items()
         },
         "treat_cost": acorns.TREAT_COST,
+        "polaroids": _polaroid_list(db, user["id"]),
+        "polaroid_slots": POLAROID_SLOTS,
     }
 
 
@@ -47,6 +84,85 @@ def give_treat(
         "reaction": acorns.treat_reaction(user["id"], nth),
         "acorns": acorns.balance(db, user["id"]),
     }
+
+
+class PolaroidRequest(BaseModel):
+    checkin_id: int | None = None
+    good_moment_id: int | None = None
+
+
+@router.post("/polaroid")
+def pin_polaroid(
+    body: PolaroidRequest,
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    """기억을 숲에 걸기 — 반드시 사용자의 직접 행위 (자동 선정 금지, 설계 §2).
+
+    위기 기록은 걸 수 없다 (되읽기 노출 방지 — C 설계의 위기 억제 게이트와 동일 원칙).
+    """
+    if (body.checkin_id is None) == (body.good_moment_id is None):
+        raise HTTPException(400, "체크인이나 좋은 순간 중 하나를 골라주세요")
+
+    if body.checkin_id is not None:
+        src = db.execute(
+            "SELECT id, route FROM checkins WHERE id = ? AND user_id = ?",
+            (body.checkin_id, user["id"]),
+        ).fetchone()
+        if src is None:
+            raise HTTPException(404, "체크인을 찾을 수 없어요")
+        if (src["route"] or "").startswith("crisis"):
+            # 백스톱 — 앱은 can_pin으로 버튼 자체를 숨긴다. 이유(위기)는 되읽지 않는다.
+            raise HTTPException(400, "이 기록은 여기 말고, 내가 따로 소중히 간직할게")
+        dup = db.execute(
+            "SELECT 1 FROM polaroids WHERE user_id = ? AND checkin_id = ?",
+            (user["id"], body.checkin_id),
+        ).fetchone()
+    else:
+        src = db.execute(
+            "SELECT id FROM good_moments WHERE id = ? AND user_id = ?",
+            (body.good_moment_id, user["id"]),
+        ).fetchone()
+        if src is None:
+            raise HTTPException(404, "기록을 찾을 수 없어요")
+        dup = db.execute(
+            "SELECT 1 FROM polaroids WHERE user_id = ? AND good_moment_id = ?",
+            (user["id"], body.good_moment_id),
+        ).fetchone()
+    if dup:
+        raise HTTPException(400, "이미 숲에 걸려 있어요")
+
+    count = db.execute(
+        "SELECT COUNT(*) AS c FROM polaroids WHERE user_id = ?", (user["id"],)
+    ).fetchone()["c"]
+    if count >= POLAROID_SLOTS:
+        raise HTTPException(
+            409, f"폴라로이드는 {POLAROID_SLOTS}장까지 걸 수 있어요. 한 장을 떼면 새로 걸 수 있어요"
+        )
+
+    db.execute(
+        "INSERT INTO polaroids (user_id, checkin_id, good_moment_id) VALUES (?, ?, ?)",
+        (user["id"], body.checkin_id, body.good_moment_id),
+    )
+    db.commit()
+    return {"polaroids": _polaroid_list(db, user["id"])}
+
+
+@router.delete("/polaroid/{polaroid_id}")
+def unpin_polaroid(
+    polaroid_id: int,
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    """폴라로이드 떼기 — 걸어둔 참조만 지운다 (원본 기록은 그대로)."""
+    cur = db.execute(
+        "DELETE FROM polaroids WHERE id = ? AND user_id = ?",
+        (polaroid_id, user["id"]),
+    )
+    if cur.rowcount == 0:
+        raise HTTPException(404, "폴라로이드를 찾을 수 없어요")
+    db.commit()
+    return {"polaroids": _polaroid_list(db, user["id"])}
 
 
 class DecorateRequest(BaseModel):

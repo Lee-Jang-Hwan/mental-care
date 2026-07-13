@@ -12,7 +12,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from app import account, acorns, decor, needs
+from app import account, acorns, anniversary, decor, needs
 from app.auth.deps import get_current_user, get_db
 from app.db.database import get_conn
 from app.context import persona as persona_mod
@@ -349,6 +349,9 @@ def pet_home(
         if is_birthday:
             birthday_gift = decor.earn_birthday_cake(db, user["id"], bd)
 
+    # 함께한 날 기념 (P2) — 마일스톤 당일 첫 방문에 1회, 고정문구(LLM 미경유)
+    anniv = anniversary.check_today(db, user)
+
     # 필요 표출 (하루 1개 고정) — 투영 돌봄 층2
     need = needs.today_need(db, user["id"])
     db.commit()
@@ -390,6 +393,7 @@ def pet_home(
         "forest_arc": forest_arc,  # 해자 A — "recovering" | None
         "is_birthday": is_birthday,           # P1 생일 스페셜
         "birthday_gift": birthday_gift,       # 케이크 새 지급 시에만 값 존재
+        "anniversary": anniv,                 # P2 함께한 날 — {days, message, gift_acorns} | None
     }
 
 

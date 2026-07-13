@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -12,6 +13,7 @@ import {
 } from "react-native";
 import { api, CheckinResponse } from "../lib/api";
 import { haptic } from "../lib/haptics";
+import { photoPicker } from "../lib/photoPicker";
 import { colors, cta, radius, shadow, space, type } from "../lib/theme";
 
 const QUADRANTS = [
@@ -36,9 +38,15 @@ export default function CheckinScreen({
   const [intensity, setIntensity] = useState(3);
   const [contextTag, setContextTag] = useState<string | null>(null);
   const [freeText, setFreeText] = useState("");
+  const [photoUri, setPhotoUri] = useState<string | null>(null); // P2 — 사진 한 장 (선택)
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false); // 더블탭 가드
   const [error, setError] = useState<string | null>(null);
+
+  const pickPhoto = async () => {
+    const uri = await photoPicker.pick();
+    if (uri) setPhotoUri(uri);
+  };
 
   const submit = async () => {
     if (!emotion || busyRef.current) return;
@@ -52,6 +60,13 @@ export default function CheckinScreen({
         context_tag: contextTag ?? undefined,
         free_text: freeText.trim() || undefined,
       });
+      if (photoUri) {
+        // 사진은 곁들임 — 업로드가 막혀도 체크인 흐름은 끊지 않되, 무언 유실은 안 된다
+        await api.uploadCheckinPhoto(res.checkin_id, photoUri).catch((e) => {
+          res.photo_warning =
+            e instanceof Error ? e.message : "사진을 담지 못했어요";
+        });
+      }
       haptic.light();
       onDone(res);
     } catch (e) {
@@ -130,6 +145,20 @@ export default function CheckinScreen({
             onChangeText={setFreeText}
           />
 
+          {photoPicker.available &&
+            (photoUri ? (
+              <View style={s.photoRow}>
+                <Image source={{ uri: photoUri }} style={s.photoThumb} />
+                <Pressable onPress={() => setPhotoUri(null)} hitSlop={8}>
+                  <Text style={s.photoRemove}>사진 빼기 ✕</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable style={s.photoBtn} onPress={pickPhoto}>
+                <Text style={s.photoBtnText}>📷 사진 한 장 담기 (선택)</Text>
+              </Pressable>
+            ))}
+
           <Pressable style={s.primaryBtn} onPress={submit} disabled={busy}>
             <Text style={s.primaryBtnText}>
               {busy ? `${petName}가 듣는 중...` : `${petName}에게 말하기`}
@@ -185,6 +214,24 @@ const s = StyleSheet.create({
     color: colors.text,
     ...shadow,
   },
+  photoBtn: {
+    borderRadius: radius.input,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderStyle: "dashed",
+    paddingVertical: space.md,
+    alignItems: "center",
+    marginTop: space.sm,
+  },
+  photoBtnText: { ...type.sub, color: colors.subtext },
+  photoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    marginTop: space.sm,
+  },
+  photoThumb: { width: 72, height: 72, borderRadius: radius.input },
+  photoRemove: { ...type.sub, color: colors.subtext },
   primaryBtn: {
     ...cta,
     backgroundColor: colors.primary,

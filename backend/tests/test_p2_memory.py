@@ -1,0 +1,318 @@
+"""P2 기억·기록 테스트 — 사진 체크인(#5)·숲 폴라로이드(#2)·함께한 날(#1 잔여).
+
+핵심 검증: EXIF(위치정보) 제거, 디스크 암호화, 소유권, 슬롯 3 강제,
+위기 기록 걸기 차단, 기념일 1회성.
+"""
+import io
+import os
+import tempfile
+from pathlib import Path
+
+_tmpdir = tempfile.mkdtemp()
+os.environ["WEMII_RATELIMIT_OFF"] = "1"
+os.environ["WEMII_DB_PATH"] = str(Path(_tmpdir) / "test.db")
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from PIL import Image  # noqa: E402
+
+from app.db.database import get_conn, init_db  # noqa: E402
+from app.llm import ollama_client  # noqa: E402
+from app.main import app  # noqa: E402
+
+client = TestClient(app)
+TOKEN = None
+USER_ID = None
+
+
+@pytest.fixture(autouse=True)
+def mock_llm(monkeypatch):
+    async def fake_chat(messages, pet_name, **kw):
+        return f"[mock:{pet_name}] 응, 들었어."
+    async def fake_shadow(text):
+        return "none"
+    monkeypatch.setattr(ollama_client, "chat", fake_chat)
+    monkeypatch.setattr(ollama_client, "shadow_classify", fake_shadow)
+    from app.api import checkin as checkin_api
+    monkeypatch.setattr(checkin_api.ollama_client, "chat", fake_chat)
+    yield fake_chat
+
+
+def setup_module():
+    global TOKEN, USER_ID
+    init_db()
+    r = client.post(
+        "/auth/signup",
+        json={
+            "birth_date": "2000-08-07", "agree_terms": True,
+            "agree_privacy": True, "agree_sensitive": True,
+            "username": "p2user@test.com", "password": "supersecret1",
+            "nickname": "지훈", "pet_name": "몽글",
+        },
+    )
+    TOKEN = r.json()["access_token"]
+    db = get_conn()
+    USER_ID = db.execute(
+        "SELECT id FROM users WHERE username='p2user@test.com'"
+    ).fetchone()["id"]
+    db.close()
+
+
+def _h(token=None):
+    return {"Authorization": f"Bearer {token or TOKEN}"}
+
+
+def _checkin(**over):
+    body = {"emotion": "설렘", "intensity": 3, "free_text": "산책하다 예쁜 꽃 봤어"}
+    body.update(over)
+    r = client.post("/checkin", json=body, headers=_h())
+    assert r.status_code == 200
+    return r.json()
+
+
+def _jpeg_with_gps() -> bytes:
+    """EXIF(기기·시각 메타)가 박힌 JPEG — 제거 검증용."""
+    img = Image.new("RGB", (64, 48), (200, 120, 80))
+    exif = Image.Exif()
+    exif[0x010F] = "TestCam"                    # Make
+    exif[0x0132] = "2026:07:13 12:00:00"        # DateTime
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", exif=exif)
+    return buf.getvalue()
+
+
+# ── #5 사진 체크인 ────────────────────────────────────────────────
+
+
+def test_photo_upload_strips_exif_and_encrypts_at_rest():
+    cid = _checkin()["checkin_id"]
+    raw = _jpeg_with_gps()
+    assert b"TestCam" in raw  # 원본엔 EXIF가 있다
+
+    r = client.post(
+        f"/checkin/{cid}/photo", headers=_h(),
+        files={"file": ("moment.jpg", raw, "image/jpeg")},
+    )
+    assert r.status_code == 200
+    photo_id = r.json()["photo_id"]
+
+    # 디스크의 파일은 JPEG이 아니라 암호문
+    from app.config import settings
+    stored = (settings.DB_PATH.parent / "photos" / str(USER_ID) / f"{photo_id}.enc").read_bytes()
+    assert not stored.startswith(b"\xff\xd8")
+    assert b"TestCam" not in stored
+
+    # 조회하면 JPEG이고 EXIF는 사라져 있다
+    r = client.get(f"/checkin/photo/{photo_id}", headers=_h())
+    assert r.status_code == 200
+    served = Image.open(io.BytesIO(r.content))
+    assert served.format == "JPEG"
+    assert not served.getexif()
+
+    # 히스토리에 photo_id가 실린다
+    r = client.get("/checkin/history?limit=1", headers=_h())
+    assert r.json()[0]["photo_id"] == photo_id
+
+
+def test_photo_rejects_non_image_and_wrong_owner():
+    cid = _checkin()["checkin_id"]
+    r = client.post(
+        f"/checkin/{cid}/photo", headers=_h(),
+        files={"file": ("evil.jpg", b"not an image at all", "image/jpeg")},
+    )
+    assert r.status_code == 400
+
+    # 다른 사용자는 남의 체크인에 못 붙이고, 남의 사진도 못 본다
+    r2 = client.post(
+        "/auth/signup",
+        json={
+            "birth_date": "2001-01-01", "agree_terms": True,
+            "agree_privacy": True, "agree_sensitive": True,
+            "username": "p2other@test.com", "password": "supersecret1",
+            "nickname": "타인", "pet_name": "냥이",
+        },
+    )
+    other = r2.json()["access_token"]
+    r = client.post(
+        f"/checkin/{cid}/photo", headers=_h(other),
+        files={"file": ("x.jpg", _jpeg_with_gps(), "image/jpeg")},
+    )
+    assert r.status_code == 404
+
+    db = get_conn()
+    pid = db.execute(
+        "SELECT photo_id FROM checkins WHERE user_id=? AND photo_id IS NOT NULL", (USER_ID,)
+    ).fetchone()["photo_id"]
+    db.close()
+    assert client.get(f"/checkin/photo/{pid}", headers=_h(other)).status_code == 404
+
+
+def test_photo_monthly_quota_for_free_plan():
+    db = get_conn()
+    db.execute("UPDATE users SET plan='free' WHERE id=?", (USER_ID,))
+    db.commit()
+    db.close()
+    from app import photos as photos_mod
+    cid = _checkin()["checkin_id"]
+    try:
+        # 이번 달 업로드를 상한까지 채운 상태를 흉내
+        db = get_conn()
+        for _ in range(photos_mod.FREE_MONTHLY_PHOTOS):
+            db.execute(
+                "INSERT INTO checkins (user_id, emotion, photo_id) VALUES (?, '편안', 'dummy')",
+                (USER_ID,),
+            )
+        db.commit()
+        db.close()
+        r = client.post(
+            f"/checkin/{cid}/photo", headers=_h(),
+            files={"file": ("m.jpg", _jpeg_with_gps(), "image/jpeg")},
+        )
+        assert r.status_code == 403
+    finally:
+        db = get_conn()
+        db.execute("DELETE FROM checkins WHERE photo_id='dummy'")
+        db.execute("UPDATE users SET plan='beta' WHERE id=?", (USER_ID,))
+        db.commit()
+        db.close()
+
+
+# ── #2 숲 폴라로이드 ──────────────────────────────────────────────
+
+
+def test_polaroid_pin_unpin_and_slot_cap():
+    ids = [_checkin()["checkin_id"] for _ in range(4)]
+
+    for cid in ids[:3]:
+        r = client.post("/forest/polaroid", json={"checkin_id": cid}, headers=_h())
+        assert r.status_code == 200
+    # 4장째는 슬롯 초과
+    r = client.post("/forest/polaroid", json={"checkin_id": ids[3]}, headers=_h())
+    assert r.status_code == 409
+    # 중복 걸기 차단
+    r = client.post("/forest/polaroid", json={"checkin_id": ids[0]}, headers=_h())
+    assert r.status_code == 400
+
+    forest = client.get("/forest", headers=_h()).json()
+    assert forest["polaroid_slots"] == 3
+    assert len(forest["polaroids"]) == 3
+    p = forest["polaroids"][0]
+    assert p["kind"] == "checkin"
+    assert p["emotion"] == "설렘"
+    assert "꽃" in p["snippet"]  # 복호화된 스니펫
+
+    # 떼기 → 슬롯이 비고, 원본 체크인은 그대로
+    r = client.delete(f"/forest/polaroid/{p['id']}", headers=_h())
+    assert r.status_code == 200
+    assert len(r.json()["polaroids"]) == 2
+    hist = client.get("/checkin/history?limit=50", headers=_h()).json()
+    assert any(h["id"] == ids[0] for h in hist)
+
+    # 정리
+    for item in client.get("/forest", headers=_h()).json()["polaroids"]:
+        client.delete(f"/forest/polaroid/{item['id']}", headers=_h())
+
+
+def test_polaroid_from_good_moment_and_crisis_blocked():
+    # 좋은 순간: 긍정 체크인 후속 답변으로 적립
+    cid = _checkin(emotion="뿌듯", free_text="시험 끝났다!")["checkin_id"]
+    r = client.post(
+        "/checkin/followup", json={"checkin_id": cid, "text": "친구랑 떡볶이 먹으러 갔어"},
+        headers=_h(),
+    )
+    assert r.status_code == 200
+    db = get_conn()
+    gm = db.execute(
+        "SELECT id FROM good_moments WHERE user_id=? ORDER BY id DESC", (USER_ID,)
+    ).fetchone()
+    db.close()
+    assert gm is not None
+    r = client.post("/forest/polaroid", json={"good_moment_id": gm["id"]}, headers=_h())
+    assert r.status_code == 200
+    pin = [p for p in r.json()["polaroids"] if p["kind"] == "good_moment"][0]
+    assert "떡볶이" in pin["snippet"]
+    client.delete(f"/forest/polaroid/{pin['id']}", headers=_h())
+
+    # 위기 기록은 걸 수 없다 — 서버 차단 + 히스토리 can_pin=False (앱은 버튼 자체를 숨김)
+    crisis = _checkin(emotion="우울", free_text="죽고 싶다는 생각뿐이야")
+    assert crisis["route"].startswith("crisis")
+    r = client.post(
+        "/forest/polaroid", json={"checkin_id": crisis["checkin_id"]}, headers=_h()
+    )
+    assert r.status_code == 400
+    hist = client.get("/checkin/history?limit=10", headers=_h()).json()
+    by_id = {h["id"]: h for h in hist}
+    assert by_id[crisis["checkin_id"]]["can_pin"] is False
+    assert by_id[cid]["can_pin"] is True
+
+    # 둘 다/둘 다 아님 → 400
+    assert client.post("/forest/polaroid", json={}, headers=_h()).status_code == 400
+    assert client.post(
+        "/forest/polaroid", json={"checkin_id": cid, "good_moment_id": gm["id"]},
+        headers=_h(),
+    ).status_code == 400
+
+
+# ── #1 잔여: 함께한 날 기념 ───────────────────────────────────────
+
+
+def test_anniversary_milestone_once_with_gift():
+    # 첫 체크인을 100일 전으로 밀어 만난 지 100일을 만든다 (만난 날 = 1일)
+    db = get_conn()
+    db.execute(
+        "UPDATE checkins SET created_at = datetime('now', 'localtime', '-99 days')"
+        " WHERE id = (SELECT MIN(id) FROM checkins WHERE user_id=?)",
+        (USER_ID,),
+    )
+    db.commit()
+    before = db.execute(
+        "SELECT COALESCE(SUM(amount),0) AS b FROM acorn_log WHERE user_id=?", (USER_ID,)
+    ).fetchone()["b"]
+    db.close()
+
+    r = client.get("/pet", headers=_h())
+    anniv = r.json()["anniversary"]
+    assert anniv is not None
+    assert anniv["days"] == 100
+    assert "100일" in anniv["message"]
+    assert "지훈" in anniv["message"]  # 호칭으로 부른다
+    assert anniv["gift_acorns"] == 3
+
+    db = get_conn()
+    after = db.execute(
+        "SELECT COALESCE(SUM(amount),0) AS b FROM acorn_log WHERE user_id=?", (USER_ID,)
+    ).fetchone()["b"]
+    db.close()
+    assert after == before + 3
+
+    # 같은 날 다시 들어와도 반복 축하하지 않는다
+    assert client.get("/pet", headers=_h()).json()["anniversary"] is None
+
+
+def test_delete_me_removes_photo_files():
+    r = client.post(
+        "/auth/signup",
+        json={
+            "birth_date": "1999-03-02", "agree_terms": True,
+            "agree_privacy": True, "agree_sensitive": True,
+            "username": "p2bye@test.com", "password": "supersecret1",
+            "nickname": "안녕", "pet_name": "잘가",
+        },
+    )
+    tok = r.json()["access_token"]
+    cid = client.post(
+        "/checkin", json={"emotion": "편안", "intensity": 2}, headers=_h(tok)
+    ).json()["checkin_id"]
+    client.post(
+        f"/checkin/{cid}/photo", headers=_h(tok),
+        files={"file": ("m.jpg", _jpeg_with_gps(), "image/jpeg")},
+    )
+    db = get_conn()
+    uid = db.execute("SELECT id FROM users WHERE username='p2bye@test.com'").fetchone()["id"]
+    db.close()
+    from app.config import settings
+    photo_dir = settings.DB_PATH.parent / "photos" / str(uid)
+    assert any(photo_dir.iterdir())
+
+    assert client.delete("/auth/me", headers=_h(tok)).status_code == 200
+    assert not photo_dir.exists()

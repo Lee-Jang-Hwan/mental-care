@@ -36,7 +36,7 @@ USER_DATA_TABLES = [
     "checkins", "messages", "missions", "acorn_log", "learnings",
     "wellbeing", "tales", "good_moments", "retros", "pet_needs",
     "murmurs", "user_context", "detection_review", "decor_items",
-    "plus_waitlist",
+    "plus_waitlist", "polaroids", "anniversaries",
 ]
 
 
@@ -77,6 +77,8 @@ def is_birthday_today(user: sqlite3.Row) -> bool:
 
 def delete_user_completely(db: sqlite3.Connection, user_id: int) -> bool:
     """모든 데이터 완전 삭제 (개인정보 파기). 커밋 포함. 없는 유저면 False."""
+    from app import photos
+    photos.delete_all_for_user(user_id)  # 암호화 사진 파일까지 파기
     for t in USER_DATA_TABLES:
         db.execute(f"DELETE FROM {t} WHERE user_id=?", (user_id,))
     cur = db.execute("DELETE FROM users WHERE id=?", (user_id,))

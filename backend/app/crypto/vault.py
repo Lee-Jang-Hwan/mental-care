@@ -26,3 +26,12 @@ def decrypt(token: bytes | None) -> str | None:
     if token is None:
         return None
     return _fernet.decrypt(bytes(token)).decode("utf-8")
+
+
+def encrypt_bytes(data: bytes) -> bytes:
+    """바이너리(사진 파일 등) → 암호문. 감정 맥락 사진 = 민감정보 취급."""
+    return _fernet.encrypt(data)
+
+
+def decrypt_bytes(token: bytes) -> bytes:
+    return _fernet.decrypt(bytes(token))

@@ -11,11 +11,12 @@
 import json
 import sqlite3
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.auth.deps import get_current_user, get_db
-from app import account, acorns, decor
+from app import account, acorns, decor, photos
 from app.api.chat import _chat_turns
 from app.care import followup_for
 from app.context import persona as persona_mod
@@ -280,11 +281,13 @@ async def checkin_followup(
     )
 
     # 긍정 감정의 답 = 좋은 순간 → 주머니에 저장 (음미의 자원화, 프로토콜 ④)
+    good_moment_id = None
     if quadrant.startswith("positive") and not signal.is_crisis:
-        db.execute(
+        cur = db.execute(
             "INSERT INTO good_moments (user_id, text_enc, emotion) VALUES (?, ?, ?)",
             (user["id"], vault.encrypt(body.text), emotion),
         )
+        good_moment_id = cur.lastrowid
 
     # 말투 학습 (위기 제외)
     if not signal.is_crisis:
@@ -303,7 +306,69 @@ async def checkin_followup(
         acorns.award(db, user["id"], reason)
     db.commit()
 
-    return {"reply": reply, "route": decision, "safety": safety_payload}
+    # good_moment_id — 앱이 "이 순간을 숲에 걸어둘래?"를 제안할 수 있게 (P2 폴라로이드)
+    return {
+        "reply": reply, "route": decision, "safety": safety_payload,
+        "good_moment_id": good_moment_id,
+    }
+
+
+@router.post("/{checkin_id}/photo")
+async def attach_photo(
+    checkin_id: int,
+    file: UploadFile,
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    """체크인에 사진 붙이기 (P2 #5) — 선택 기능, 강요 없음.
+
+    EXIF(위치정보) 제거 후 암호화 저장. 무료 플랜은 월 장수 제한(저장 공간의
+    차이일 뿐 케어 질은 가르지 않는다 — 수익화 가드레일).
+    """
+    checkin = db.execute(
+        "SELECT id, photo_id FROM checkins WHERE id = ? AND user_id = ?",
+        (checkin_id, user["id"]),
+    ).fetchone()
+    if checkin is None:
+        raise HTTPException(404, "체크인을 찾을 수 없어요")
+    if checkin["photo_id"] is None and not photos.can_upload(db, user):
+        raise HTTPException(
+            403, f"이번 달 사진은 {photos.FREE_MONTHLY_PHOTOS}장까지 담을 수 있어요"
+        )
+
+    raw = await file.read(photos.MAX_UPLOAD_BYTES + 1)
+    try:
+        photo_id = photos.process_and_save(user["id"], raw)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+    photos.delete(user["id"], checkin["photo_id"])  # 교체 시 이전 파일 정리
+    db.execute(
+        "UPDATE checkins SET photo_id = ? WHERE id = ?", (photo_id, checkin_id)
+    )
+    db.commit()
+    return {"photo_id": photo_id}
+
+
+@router.get("/photo/{photo_id}")
+def get_photo(
+    photo_id: str,
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    """사진 조회 — 본인 것만, 매 요청 복호화 (평문 캐시 없음)."""
+    owned = db.execute(
+        "SELECT 1 FROM checkins WHERE photo_id = ? AND user_id = ?",
+        (photo_id, user["id"]),
+    ).fetchone()
+    data = photos.load(user["id"], photo_id) if owned else None
+    if data is None:
+        raise HTTPException(404, "사진을 찾을 수 없어요")
+    return Response(
+        content=data,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
 
 
 @router.get("/history")
@@ -319,7 +384,7 @@ def history(
     """
     query = (
         "SELECT id, created_at, emotion, valence, arousal, intensity, context_tag,"
-        " free_text_enc, pet_reply_enc FROM checkins WHERE user_id = ?"
+        " free_text_enc, pet_reply_enc, photo_id, route FROM checkins WHERE user_id = ?"
     )
     params: list = [user["id"]]
     if days is not None:
@@ -340,6 +405,9 @@ def history(
             "context_tag": r["context_tag"],
             "free_text": vault.decrypt(r["free_text_enc"]),
             "pet_reply": vault.decrypt(r["pet_reply_enc"]),
+            "photo_id": r["photo_id"],
+            # 걸기 버튼 노출용 — route 원값 대신 boolean (부정 라벨 프론트 유출 방지)
+            "can_pin": not (r["route"] or "").startswith("crisis"),
         }
         for r in rows
     ]

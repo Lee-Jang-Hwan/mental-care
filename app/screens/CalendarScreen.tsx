@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -29,7 +30,7 @@ try {
 const CaptureView: any = ViewShotLib ?? View;
 import EmotionSticker, { QUAD_COLORS } from "../components/EmotionSticker";
 import { ErrorView } from "../components/StatusViews";
-import { api, CheckinHistoryItem, RetroHistoryItem } from "../lib/api";
+import { api, CheckinHistoryItem, photoSource, RetroHistoryItem } from "../lib/api";
 import { colors, radius, shadow } from "../lib/theme";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -60,6 +61,20 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
   const [insights, setInsights] = useState<{ icon: string; text: string }[]>([]);
   const [wellbeing, setWellbeing] = useState<{ score: number; created_at: string }[]>([]);
   const [openRetro, setOpenRetro] = useState<string | null>(null); // week_key
+  // P2 폴라로이드 — 사진 체크인을 숲에 걸기 (엔트리별 결과 문구)
+  const [pinMsg, setPinMsg] = useState<Record<number, string>>({});
+
+  const pinToForest = async (checkinId: number) => {
+    try {
+      await api.pinPolaroid({ checkin_id: checkinId });
+      setPinMsg((m) => ({ ...m, [checkinId]: "숲에 걸었어 🌲 홈에서 볼 수 있어" }));
+    } catch (e) {
+      setPinMsg((m) => ({
+        ...m,
+        [checkinId]: e instanceof Error ? e.message : "지금은 걸 수 없어요",
+      }));
+    }
+  };
 
   const load = () => {
     setError(null);
@@ -344,8 +359,20 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
                         {e.created_at.slice(11, 16)} · {e.emotion} (강도 {e.intensity})
                         {e.context_tag ? ` · ${e.context_tag}` : ""}
                       </Text>
+                      {e.photo_id && (
+                        <Image source={photoSource(e.photo_id)} style={s.entryPhoto} />
+                      )}
                       {e.free_text && <Text style={s.entryText}>“{e.free_text}”</Text>}
                       {e.pet_reply && <Text style={s.entryReply}>🐾 {e.pet_reply}</Text>}
+                      {e.photo_id &&
+                        e.can_pin && // 위기 기록은 걸기 제안 자체를 안 띄운다 (제안→거절 상처 경로 차단)
+                        (pinMsg[e.id] ? (
+                          <Text style={s.pinMsg}>{pinMsg[e.id]}</Text>
+                        ) : (
+                          <Pressable style={s.pinBtn} onPress={() => pinToForest(e.id)}>
+                            <Text style={s.pinBtnText}>🖼️ 이 기억을 숲에 걸어둘래?</Text>
+                          </Pressable>
+                        ))}
                     </View>
                   ))}
                 </ScrollView>
@@ -458,6 +485,10 @@ const s = StyleSheet.create({
   modalSub: { fontSize: 12, color: colors.subtext, marginTop: 2 },
   entry: { backgroundColor: colors.bg, borderRadius: radius.input, padding: 12, gap: 5 },
   entryMeta: { fontSize: 12, color: colors.subtext },
+  entryPhoto: { width: "100%", aspectRatio: 4 / 3, borderRadius: 10, marginVertical: 3 },
+  pinBtn: { alignSelf: "flex-start", paddingVertical: 4 },
+  pinBtnText: { fontSize: 12.5, color: "#7A5A2A", fontWeight: "700" },
+  pinMsg: { fontSize: 12, color: colors.subtext },
   entryText: { fontSize: 13.5, color: colors.text, lineHeight: 20 },
   entryReply: { fontSize: 13.5, color: colors.subtext, lineHeight: 19 },
   closeBtn: { backgroundColor: colors.chip, borderRadius: radius.chip, paddingVertical: 11, alignItems: "center" },

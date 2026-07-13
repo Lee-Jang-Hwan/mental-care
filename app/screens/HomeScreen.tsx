@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -25,11 +26,12 @@ import PetAvatar from "../components/PetAvatar";
 import PetHouse from "../components/PetHouse";
 import Butterflies from "../components/Butterflies";
 import DecorField from "../components/ForestDecor";
+import PolaroidWall from "../components/PolaroidWall";
 import RainLayer from "../components/RainLayer";
 import SparkleLayer from "../components/SparkleLayer";
 import SafetyCard from "../components/SafetyCard";
 import { ErrorView, LoadingView } from "../components/StatusViews";
-import { api, CheckinResponse, ForestStatus, Mission, PetHome, RetroStatus, TaleStatus, WellbeingStatus } from "../lib/api";
+import { api, ApiError, CheckinResponse, ForestStatus, Mission, PetHome, photoSource, Polaroid, RetroStatus, TaleStatus, WellbeingStatus } from "../lib/api";
 import { haptic } from "../lib/haptics";
 import { requestPermission } from "../lib/notifications";
 import { colors, radius, shadow, timeTheme } from "../lib/theme";
@@ -76,7 +78,10 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [missionBusy, setMissionBusy] = useState(false);
   const [speechVisible, setSpeechVisible] = useState(true);
   const [followupInput, setFollowupInput] = useState("");
-  const [followupThread, setFollowupThread] = useState<{ user: string; pet: string }[]>([]);
+  const [followupThread, setFollowupThread] = useState<
+    { user: string; pet: string; gmId?: number | null; pinned?: boolean }[]
+  >([]);
+  const [polaroidView, setPolaroidView] = useState<Polaroid | null>(null); // 기억 카드
   const [followupBusy, setFollowupBusy] = useState(false);
   const followupBusyRef = useRef(false);
   const [breathingOpen, setBreathingOpen] = useState(false);
@@ -194,6 +199,18 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     ]);
   }, [home?.is_birthday]);
 
+  // 🌲 함께한 날 (P2 기념일) — 서버가 마일스톤 당일 1회만 내려준다 (고정문구·곁에 있는 톤)
+  const annivShownRef = useRef(false);
+  useEffect(() => {
+    const a = home?.anniversary;
+    if (!a || annivShownRef.current) return;
+    annivShownRef.current = true;
+    setPetAlerts((q) => [
+      ...q,
+      { text: `${a.message} 도토리 ${a.gift_acorns}개, 내 마음이야 🌰` },
+    ]);
+  }, [home?.anniversary]);
+
   useEffect(() => {
     setSpeechVisible(true);
     setFollowupInput("");
@@ -208,7 +225,10 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     setFollowupInput("");
     try {
       const res = await api.checkinFollowup(speech.checkin_id, text);
-      setFollowupThread((prev) => [...prev, { user: text, pet: res.reply }]);
+      setFollowupThread((prev) => [
+        ...prev,
+        { user: text, pet: res.reply, gmId: res.good_moment_id },
+      ]);
     } catch {
       setFollowupThread((prev) => [
         ...prev,
@@ -218,6 +238,35 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       followupBusyRef.current = false;
       setFollowupBusy(false);
     }
+  };
+
+  // P2 폴라로이드 — 좋은 순간을 숲에 걸기 (사용자 직접 행위만, 자동 선정 금지)
+  const pinGoodMoment = async (idx: number, gmId: number) => {
+    try {
+      const res = await api.pinPolaroid({ good_moment_id: gmId });
+      setForest((f) => (f ? { ...f, polaroids: res.polaroids } : f));
+      setFollowupThread((prev) =>
+        prev.map((turn, i) => (i === idx ? { ...turn, pinned: true } : turn)),
+      );
+    } catch (e) {
+      // 펫 말풍선(announcement)으로 나가므로 펫의 반말 고정문구 (서버 존댓말 금지 — 케어 검수)
+      const slotFull = e instanceof ApiError && e.status === 409;
+      setTreatMsg(
+        slotFull
+          ? "숲엔 세 장까지만 걸 수 있어. 하나 떼면 돼!"
+          : "지금은 걸 수가 없네. 조금 있다 다시 해볼래?",
+      );
+      setTimeout(() => setTreatMsg(null), 2800);
+    }
+  };
+
+  const unpinPolaroid = async () => {
+    if (!polaroidView) return;
+    try {
+      const res = await api.unpinPolaroid(polaroidView.id);
+      setForest((f) => (f ? { ...f, polaroids: res.polaroids } : f));
+    } catch {}
+    setPolaroidView(null);
   };
 
   const giveTreat = async () => {
@@ -292,6 +341,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   return (
     <View style={{ flex: 1 }}>
       <ForestScene t={t} mood={st.quadrant} arc={home.forest_arc} birthday={home.is_birthday} />
+      <PolaroidWall polaroids={forest?.polaroids ?? []} onOpen={setPolaroidView} />
       <DecorField items={forest?.items ?? []} night={t.night} />
       <Butterflies night={t.night} />
       {st.quadrant === "negative_low" && <RainLayer />}
@@ -406,6 +456,13 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
               </View>
             )}
 
+            {/* 사진 업로드 실패 안내 — 무언 유실 방지 (시스템 캡션, 펫 발화 아님) */}
+            {speech.photo_warning && (
+              <Text style={s.photoWarn}>
+                📷 {speech.photo_warning} · 오늘 기록은 잘 저장됐어요
+              </Text>
+            )}
+
             {/* 함께 숨쉬기 제안 (긴장 4+) */}
             {speech.suggest_breathing && followupThread.length === 0 && (
               <Pressable style={s.breathBtn} onPress={() => setBreathingOpen(true)}>
@@ -427,6 +484,17 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
                         <View style={s.followupReplyBox}>
                           <Text style={s.speechText}>{turn.pet}</Text>
                         </View>
+                        {turn.gmId != null &&
+                          (turn.pinned ? (
+                            <Text style={s.pinDone}>숲에 걸었어 🌲</Text>
+                          ) : (
+                            <Pressable
+                              style={s.pinOffer}
+                              onPress={() => pinGoodMoment(i, turn.gmId!)}
+                            >
+                              <Text style={s.pinOfferText}>🖼️ 이 순간, 숲에 걸어둘까?</Text>
+                            </Pressable>
+                          ))}
                       </View>
                     ))}
                   </ScrollView>
@@ -575,6 +643,42 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
         source={plusSource ?? "unknown"}
         onClose={() => setPlusSource(null)}
       />
+
+      {/* 폴라로이드 기억 카드 (P2) — 탭하면 그날을 되짚는다 */}
+      <Modal
+        visible={!!polaroidView}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPolaroidView(null)}
+      >
+        <View style={s.modalDim}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setPolaroidView(null)} />
+          {polaroidView && (
+            <View style={s.memoryCard}>
+              <Text style={s.memoryDate}>
+                {polaroidView.date.slice(0, 10).replace("-", "년 ").replace("-", "월 ")}일의 기억
+              </Text>
+              {polaroidView.emotion && (
+                <Text style={s.memoryEmotion}>그날의 마음: {polaroidView.emotion}</Text>
+              )}
+              {polaroidView.photo_id && (
+                <Image source={photoSource(polaroidView.photo_id)} style={s.memoryPhoto} />
+              )}
+              {polaroidView.snippet && (
+                <Text style={s.memorySnippet}>“{polaroidView.snippet}”</Text>
+              )}
+              <View style={s.memoryBtnRow}>
+                <Pressable onPress={unpinPolaroid} hitSlop={8}>
+                  <Text style={s.memoryUnpin}>숲에서 떼기</Text>
+                </Pressable>
+                <Pressable style={s.memoryClose} onPress={() => setPolaroidView(null)}>
+                  <Text style={s.memoryCloseText}>닫기</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+        </View>
+      </Modal>
 
       {/* 오늘의 동화 (한방 A) */}
       {taleOpen && (
@@ -832,6 +936,38 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
+  photoWarn: { fontSize: 11.5, color: colors.subtext, marginTop: 8 },
+  // P2 폴라로이드 — 좋은 순간 걸기 제안·완료 표시
+  pinOffer: { alignSelf: "flex-start", paddingVertical: 6, paddingHorizontal: 2 },
+  pinOfferText: { fontSize: 12.5, fontWeight: "700", color: "#7A5A2A" },
+  pinDone: { fontSize: 12, color: colors.subtext, paddingVertical: 6, paddingHorizontal: 2 },
+  // 기억 카드 (폴라로이드 탭)
+  memoryCard: {
+    width: "86%",
+    backgroundColor: "#FFFDF6",
+    borderRadius: radius.card,
+    padding: 20,
+    gap: 10,
+    ...shadow,
+  },
+  memoryDate: { fontSize: 15, fontWeight: "800", color: colors.text },
+  memoryEmotion: { fontSize: 12.5, color: colors.subtext },
+  memoryPhoto: { width: "100%", aspectRatio: 4 / 3, borderRadius: 10 },
+  memorySnippet: { fontSize: 13.5, color: colors.text, lineHeight: 21 },
+  memoryBtnRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 6,
+  },
+  memoryUnpin: { fontSize: 12.5, color: colors.subtext },
+  memoryClose: {
+    backgroundColor: colors.chip,
+    borderRadius: radius.chip,
+    paddingHorizontal: 22,
+    paddingVertical: 9,
+  },
+  memoryCloseText: { fontWeight: "700", color: colors.text },
   breathBtn: {
     marginTop: 10,
     backgroundColor: "#DCE9F5",

@@ -38,7 +38,8 @@ CREATE TABLE IF NOT EXISTS checkins (
     signals       TEXT,                          -- 감지신호 JSON (Phase 2: 자기비하/위기)
     route         TEXT,                          -- normal|correction|crisis_l2|crisis_l3 (히스토리 필터용)
     pet_reply_enc BLOB,                          -- 🔒 펫 응답 (암호화, Phase 3)
-    entered_chat  INTEGER DEFAULT 0              -- 대화 진입 여부
+    entered_chat  INTEGER DEFAULT 0,             -- 대화 진입 여부
+    photo_id      TEXT                           -- 첨부 사진 (암호화 파일 참조, P2)
 );
 CREATE INDEX IF NOT EXISTS idx_checkins_user_time ON checkins(user_id, created_at);
 
@@ -179,6 +180,27 @@ CREATE TABLE IF NOT EXISTS decor_items (
 );
 CREATE INDEX IF NOT EXISTS idx_decor_user ON decor_items(user_id);
 
+-- 숲 폴라로이드 (P2 #2 — 기억의 시각 확장): 사용자가 '직접' 골라 숲에 거는 기억.
+-- 자동 선정 금지(알고리즘이 고른 '특별함'은 틀리면 상처) — 걸기/떼기 모두 사용자 행위.
+-- 슬롯 3개 고정은 API에서 강제. 원문은 원본 행(checkin/good_moment)에만 — 여기는 참조만.
+CREATE TABLE IF NOT EXISTS polaroids (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id        INTEGER NOT NULL REFERENCES users(id),
+    checkin_id     INTEGER REFERENCES checkins(id),      -- 사진 체크인에서 걸기
+    good_moment_id INTEGER REFERENCES good_moments(id),  -- 좋은 순간에서 걸기
+    created_at     TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_polaroids_user ON polaroids(user_id);
+
+-- 함께한 날 기념 (P2 #1 잔여 — 부화일 기념일): 마일스톤 축하 1회성 기록.
+CREATE TABLE IF NOT EXISTS anniversaries (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    days        INTEGER NOT NULL,                -- 만난 지 N일
+    created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    UNIQUE (user_id, days)
+);
+
 -- 위미 플러스 사전등록 (수익화 1단계) — 결제 없이 지불의향 측정.
 -- 지원사업 지표: 사전등록 전환율·가격 의향 분포·진입 맥락(source).
 CREATE TABLE IF NOT EXISTS plus_waitlist (
@@ -220,6 +242,8 @@ _MIGRATIONS = [
     "ALTER TABLE users ADD COLUMN consent_version TEXT",
     # P1 (2026-07-11): 생년월일 필수 — 정확한 만 나이 + 생일 챙김 (YYYY-MM-DD)
     "ALTER TABLE users ADD COLUMN birth_date TEXT",
+    # P2 (2026-07-13): 체크인 사진 첨부 — 파일은 암호화 디스크, 여기엔 id만
+    "ALTER TABLE checkins ADD COLUMN photo_id TEXT",
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_provider"
     " ON users(provider, provider_uid) WHERE provider_uid IS NOT NULL",
 ]
