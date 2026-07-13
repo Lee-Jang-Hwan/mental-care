@@ -56,27 +56,27 @@ export const cta = {
 export function timeTheme(hour = new Date().getHours()) {
   if (hour >= 5 && hour < 11) {
     return {
-      bg: "#FBF7EC", tint: "#F6E9C9", greeting: "좋은 아침이야", emoji: "☀️",
+      bg: "#FBF7EC", tint: "#F6E9C9", period: "morning" as const, greeting: "좋은 아침이야", emoji: "☀️",
       skyTop: "#BEE0EE", skyBottom: "#EAF4E4", treeFar: "#9DC3A0", treeNear: "#5F9268",
       trunk: "#8A6A4E", grass: "#8FBF7E", grassDark: "#79AC6C", night: false,
     };
   }
   if (hour >= 11 && hour < 17) {
     return {
-      bg: "#FAF5E8", tint: "#F3E7CD", greeting: "오후도 잘 보내고 있어?", emoji: "🌤️",
+      bg: "#FAF5E8", tint: "#F3E7CD", period: "day" as const, greeting: "오후도 잘 보내고 있어?", emoji: "🌤️",
       skyTop: "#A5D4EF", skyBottom: "#DFF0DC", treeFar: "#8FBC90", treeNear: "#548A5D",
       trunk: "#85664B", grass: "#84B873", grassDark: "#6FA563", night: false,
     };
   }
   if (hour >= 17 && hour < 21) {
     return {
-      bg: "#F9F0E4", tint: "#F4DFC4", greeting: "오늘도 무사히 저녁이네", emoji: "🌇",
+      bg: "#F9F0E4", tint: "#F4DFC4", period: "evening" as const, greeting: "오늘도 무사히 저녁이네", emoji: "🌇",
       skyTop: "#EFB98A", skyBottom: "#F6E2C2", treeFar: "#A08F72", treeNear: "#6C7A52",
       trunk: "#7A5A42", grass: "#95A468", grassDark: "#828F58", night: false,
     };
   }
   return {
-    bg: "#F0EDF3", tint: "#E2DCEA", greeting: "포근한 밤이야", emoji: "🌙",
+    bg: "#F0EDF3", tint: "#E2DCEA", period: "night" as const, greeting: "포근한 밤이야", emoji: "🌙",
     skyTop: "#2E3450", skyBottom: "#59618B", treeFar: "#3D4A55", treeNear: "#2E4038",
     trunk: "#41372E", grass: "#48604F", grassDark: "#3B5243", night: true,
   };
