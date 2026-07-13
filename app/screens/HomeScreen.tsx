@@ -99,7 +99,8 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [wellbeing, setWellbeing] = useState<WellbeingStatus | null>(null);
   const [taleStatus, setTaleStatus] = useState<TaleStatus | null>(null);
   const [taleOpen, setTaleOpen] = useState(false);
-  const [taleSeenDate, setTaleSeenDate] = useState<string | null>(null); // 읽은 도착분 (기기 저장)
+  // 읽은 도착분 날짜 (기기 저장) — undefined = 아직 로드 전 (읽음 오판 방지)
+  const [taleSeenDate, setTaleSeenDate] = useState<string | null | undefined>(undefined);
   const [wellbeingOpen, setWellbeingOpen] = useState(false);
   const [growthOpen, setGrowthOpen] = useState(false);
   const [petAlerts, setPetAlerts] = useState<{ text: string; onSeen?: () => void }[]>([]);
@@ -252,6 +253,22 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       })
       .catch(() => {});
   }, [home]);
+
+  // 📮 편지 도착 알림 — 미열람 도착분이 있으면 펫이 ❗로 알려준다 (벤치 반짝만으론 발견 어려움)
+  const taleAlertRef = useRef(false);
+  useEffect(() => {
+    if (taleAlertRef.current || !taleStatus) return;
+    if (taleSeenDate === undefined) return; // 읽음 기록 로드 전엔 판단 보류
+    const hasUnread =
+      (taleStatus.reason === "arrived" || taleStatus.reason === "arriving") &&
+      taleStatus.tale_date !== taleSeenDate;
+    if (!hasUnread) return;
+    taleAlertRef.current = true;
+    setPetAlerts((q) => [
+      ...q,
+      { text: "벤치에 편지가 와 있어! 밤사이 숲에서 쓴 이야기야 📮 오른쪽 아래 책장을 봐봐." },
+    ]);
+  }, [taleStatus, taleSeenDate]);
 
   // 🌲 함께한 날 (P2 기념일) — 서버가 마일스톤 당일 1회만 내려준다 (고정문구·곁에 있는 톤)
   const annivShownRef = useRef(false);
