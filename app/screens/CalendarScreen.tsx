@@ -334,7 +334,7 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
       )}
 
       {/* 날짜 상세 팝업 */}
-      <Modal visible={!!selected} transparent animationType="fade" onRequestClose={() => setSelected(null)}>
+      <Modal statusBarTranslucent visible={!!selected} transparent animationType="fade" onRequestClose={() => setSelected(null)}>
         <View style={s.modalDim}>
           {/* 배경 탭 캐처는 형제로 — 카드 터치가 애초에 딤에 닿지 않아 스크롤이 즉시 반응 */}
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelected(null)} />

@@ -463,6 +463,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
 
       {/* 하루 안부 모달 — 그날 첫 진입에 펫이 안부를 묻고 체크인으로 초대 */}
       <Modal
+        statusBarTranslucent
         visible={dailyGreetOpen}
         transparent
         animationType="fade"
@@ -713,7 +714,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       )}
 
       {/* 숲 상점 — 도토리로 간식·장식 */}
-      <Modal visible={forestOpen} transparent animationType="fade" onRequestClose={() => setForestOpen(false)}>
+      <Modal statusBarTranslucent visible={forestOpen} transparent animationType="fade" onRequestClose={() => setForestOpen(false)}>
         <Pressable style={s.modalDim} onPress={() => setForestOpen(false)}>
           <Pressable style={s.forestCard} onPress={() => {}}>
             <Text style={s.forestTitle}>🌰 도토리 {forest?.acorns ?? 0}개</Text>
@@ -779,6 +780,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
 
       {/* 폴라로이드 기억 카드 (P2) — 탭하면 그날을 되짚는다 */}
       <Modal
+        statusBarTranslucent
         visible={!!polaroidView}
         transparent
         animationType="fade"
@@ -847,7 +849,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       )}
 
       {/* 성장 축하 — 펫이 자랐다! */}
-      <Modal visible={growthOpen} transparent animationType="fade" onRequestClose={closeGrowth}>
+      <Modal statusBarTranslucent visible={growthOpen} transparent animationType="fade" onRequestClose={closeGrowth}>
         <View style={s.modalDim}>
           <View style={s.growthCard}>
             <Text style={s.growthEmoji}>{home.growth?.stage === 1 ? "🐣" : "🎉"}</Text>
@@ -909,7 +911,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       )}
 
       {/* 미션 팝업 */}
-      <Modal visible={missionOpen} transparent animationType="fade" onRequestClose={() => setMissionOpen(false)}>
+      <Modal statusBarTranslucent visible={missionOpen} transparent animationType="fade" onRequestClose={() => setMissionOpen(false)}>
         <Pressable style={s.modalDim} onPress={() => setMissionOpen(false)}>
           <Pressable style={s.modalCard} onPress={() => {}}>
             <Text style={s.missionLabel}>오늘의 미션 🌱</Text>
@@ -956,6 +958,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
 
       {/* 안전 팝업 (L2/L3 체크인 후) */}
       <Modal
+        statusBarTranslucent
         visible={!!speech?.safety && speechVisible}
         transparent
         animationType="fade"

@@ -50,7 +50,7 @@ export default function PlusPreview({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal statusBarTranslucent visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={s.dim} onPress={onClose}>
         <Pressable style={s.card} onPress={() => {}}>
           <Text style={s.title}>✨ 위미 플러스</Text>
