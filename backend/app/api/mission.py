@@ -11,8 +11,8 @@ from pydantic import BaseModel
 from app import acorns
 from app.auth.deps import get_current_user, get_db
 from app.emotions import EMOTIONS
-from app.missions import (COSTUME_UNLOCKS, celebration_for, newly_unlocked,
-                          pick_mission, unlocked_costumes)
+from app.missions import (COSTUME_UNLOCKS, PLUS_COSTUMES, celebration_for,
+                          newly_unlocked, pick_mission, unlocked_costumes)
 
 router = APIRouter(prefix="/mission", tags=["mission"])
 
@@ -157,11 +157,15 @@ def costume_status(
         "SELECT COUNT(*) AS c FROM missions WHERE user_id = ? AND status = 'done'",
         (user["id"],),
     ).fetchone()["c"]
+    is_plus = (user["plan"] or "beta") in ("plus", "beta")
     return {
         "done_total": done,
         "costumes": [
             {"key": k, "required": need, "unlocked": done >= need}
             for k, need in COSTUME_UNLOCKS.items()
+        ] + [
+            {"key": k, "required": None, "unlocked": is_plus, "plus": True}
+            for k in PLUS_COSTUMES
         ],
     }
 

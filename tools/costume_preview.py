@@ -9,7 +9,7 @@ from PIL import Image
 ROOT = "app/assets/pets"
 SIZE = 96
 SPECIES = ["hamster", "cat", "dog", "rabbit", "penguin", "chick", "redpanda", "snowman", "worrydoll"]
-COSTUMES = ["straw_hat", "ribbon", "scarf", "crown"]
+COSTUMES = ["straw_hat", "ribbon", "scarf", "crown", "halo", "flower_crown", "sprout_pin", "party_hat"]
 
 # 기본 배치 (size 비율, y = 코스튬 상단, 높이는 실제 이미지 비율로) — PetSprite와 동일 키
 FIT = {
@@ -17,6 +17,10 @@ FIT = {
     "crown": {"w": 0.34, "x": 0.34, "y": -0.06},
     "ribbon": {"w": 0.24, "x": 0.57, "y": 0.05},
     "scarf": {"w": 0.52, "x": 0.25, "y": 0.45},
+    "halo": {"w": 0.44, "x": 0.29, "y": -0.14, "behind": True},
+    "flower_crown": {"w": 0.50, "x": 0.26, "y": -0.08},
+    "sprout_pin": {"w": 0.22, "x": 0.58, "y": 0.02},
+    "party_hat": {"w": 0.34, "x": 0.34, "y": -0.26},
 }
 # 종별 오버라이드 — behind=True면 몸 뒤에 그려 귀·머리카락이 앞으로 나온다
 OVERRIDE = {
@@ -25,22 +29,34 @@ OVERRIDE = {
         "crown": {"w": 0.32, "x": 0.35, "y": 0.12, "behind": True},
         "ribbon": {"x": 0.63, "y": 0.30},
         "scarf": {"y": 0.58},
+        "halo": {"y": -0.18},
+        "flower_crown": {"w": 0.46, "x": 0.28, "y": 0.10, "behind": True},
+        "sprout_pin": {"x": 0.63, "y": 0.30},
+        "party_hat": {"w": 0.32, "x": 0.35, "y": -0.10, "behind": True},
     },
     "penguin": {
         "straw_hat": {"y": -0.13},
         "crown": {"y": -0.08},
         "scarf": {"y": 0.44},
+        "flower_crown": {"y": -0.10},
+        "party_hat": {"y": -0.28},
     },
     "snowman": {
         "straw_hat": {"w": 0.52, "x": 0.26, "y": -0.13},
         "crown": {"w": 0.32, "x": 0.35, "y": -0.09},
         "scarf": {"y": 0.40},
+        "flower_crown": {"w": 0.46, "x": 0.28, "y": -0.11},
+        "party_hat": {"w": 0.32, "x": 0.35, "y": -0.28},
     },
     "worrydoll": {
         "straw_hat": {"w": 0.62, "x": 0.19, "y": -0.02, "behind": True},
         "crown": {"w": 0.30, "x": 0.36, "y": 0.00, "behind": True},
         "ribbon": {"x": 0.58, "y": 0.16},
         "scarf": {"y": 0.48},
+        "halo": {"y": -0.20},
+        "flower_crown": {"w": 0.48, "x": 0.27, "y": -0.02, "behind": True},
+        "sprout_pin": {"x": 0.58, "y": 0.16},
+        "party_hat": {"w": 0.32, "x": 0.35, "y": -0.14, "behind": True},
     },
 }
 

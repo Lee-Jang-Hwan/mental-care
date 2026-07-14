@@ -286,7 +286,7 @@ export interface Mission {
 
 export interface CostumeStatus {
   done_total: number;
-  costumes: { key: string; required: number; unlocked: boolean }[];
+  costumes: { key: string; required: number | null; unlocked: boolean; plus?: boolean }[];
 }
 
 export interface RetroStatus {

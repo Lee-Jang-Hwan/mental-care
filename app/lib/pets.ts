@@ -18,7 +18,9 @@ export function speciesEmoji(key: string | null | undefined): string {
   return SPECIES.find((s) => s.key === key)?.emoji ?? "🐹";
 }
 
-export type Costume = "none" | "straw_hat" | "ribbon" | "scarf" | "crown";
+export type Costume =
+  | "none" | "straw_hat" | "ribbon" | "scarf" | "crown"
+  | "halo" | "flower_crown" | "sprout_pin" | "party_hat";
 
 export const COSTUMES: { key: Costume; name: string }[] = [
   { key: "none", name: "기본" },
@@ -26,6 +28,10 @@ export const COSTUMES: { key: Costume; name: string }[] = [
   { key: "ribbon", name: "리본" },
   { key: "scarf", name: "목도리" },
   { key: "crown", name: "왕관" },
+  { key: "halo", name: "천사링" },
+  { key: "flower_crown", name: "꽃화관" },
+  { key: "sprout_pin", name: "새싹 머리핀" },
+  { key: "party_hat", name: "파티 고깔" },
 ];
 
 /** 사분면별 보조 표정(펫 위 상태 배지: 이모지+라벨)과 행동(애니메이션 종류) */

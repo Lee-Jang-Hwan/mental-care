@@ -267,7 +267,7 @@ export default function PetSettingsScreen({
                 )}
               </View>
               <Text style={[s.speciesName, costume === c.key && s.speciesNameOn]}>
-                {locked ? `미션 ${info?.required ?? "?"}개` : c.name}
+                {locked ? (info?.plus ? "✨ 플러스" : `미션 ${info?.required ?? "?"}개`) : c.name}
               </Text>
             </Pressable>
           );

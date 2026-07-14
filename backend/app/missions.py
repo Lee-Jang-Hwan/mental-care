@@ -69,6 +69,10 @@ COSTUME_UNLOCKS: dict[str, int] = {
     "crown": 30,
 }
 
+# 플러스 스페셜 코스튬 (2026-07-14) — 케어 질과 무관한 재미 요소 = 플러스 배치 가능
+# (수익화 가드레일 준수). 베타 기간엔 전원 플러스 혜택으로 착용 가능.
+PLUS_COSTUMES = ("halo", "flower_crown", "sprout_pin", "party_hat")
+
 
 def unlocked_costumes(done_total: int) -> list[str]:
     return [k for k, need in COSTUME_UNLOCKS.items() if done_total >= need]

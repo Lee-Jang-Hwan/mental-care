@@ -91,6 +91,10 @@ const COSTUME: Record<string, ReturnType<typeof require>> = {
   ribbon: require("../assets/pets/costume-ribbon.png"),
   scarf: require("../assets/pets/costume-scarf.png"),
   crown: require("../assets/pets/costume-crown.png"),
+  halo: require("../assets/pets/costume-halo.png"),
+  flower_crown: require("../assets/pets/costume-flower_crown.png"),
+  sprout_pin: require("../assets/pets/costume-sprout_pin.png"),
+  party_hat: require("../assets/pets/costume-party_hat.png"),
 };
 
 // 코스튬 이미지의 실제 세로/가로 비 — 정사각 박스에 넣으면 세로 여백만큼 밀려
@@ -100,6 +104,10 @@ const COSTUME_RATIO: Record<string, number> = {
   ribbon: 0.78,
   scarf: 0.92,
   crown: 0.76,
+  halo: 0.58,
+  flower_crown: 0.54,
+  sprout_pin: 0.81,
+  party_hat: 1.32,
 };
 
 type Fit = { w: number; x: number; y: number; behind?: boolean };
@@ -110,6 +118,10 @@ const FIT: Record<string, Fit> = {
   crown: { w: 0.34, x: 0.34, y: -0.06 },
   ribbon: { w: 0.24, x: 0.57, y: 0.05 },
   scarf: { w: 0.52, x: 0.25, y: 0.45 },
+  halo: { w: 0.44, x: 0.29, y: -0.14, behind: true },
+  flower_crown: { w: 0.5, x: 0.26, y: -0.08 },
+  sprout_pin: { w: 0.22, x: 0.58, y: 0.02 },
+  party_hat: { w: 0.34, x: 0.34, y: -0.26 },
 };
 
 // 종별 오버라이드 — behind=true면 몸 뒤에 그려 귀·머리카락이 앞으로 나온다
@@ -119,22 +131,34 @@ const FIT_OVERRIDE: Record<string, Partial<Record<string, Fit>>> = {
     crown: { w: 0.32, x: 0.35, y: 0.12, behind: true },
     ribbon: { w: 0.24, x: 0.63, y: 0.3 },
     scarf: { w: 0.52, x: 0.25, y: 0.58 },
+    halo: { w: 0.44, x: 0.29, y: -0.18, behind: true },
+    flower_crown: { w: 0.46, x: 0.28, y: 0.1, behind: true },
+    sprout_pin: { w: 0.22, x: 0.63, y: 0.3 },
+    party_hat: { w: 0.32, x: 0.35, y: -0.1, behind: true },
   },
   penguin: {
     straw_hat: { w: 0.56, x: 0.24, y: -0.13 },
     crown: { w: 0.34, x: 0.34, y: -0.08 },
     scarf: { w: 0.52, x: 0.25, y: 0.44 },
+    flower_crown: { w: 0.5, x: 0.26, y: -0.1 },
+    party_hat: { w: 0.34, x: 0.34, y: -0.28 },
   },
   snowman: {
     straw_hat: { w: 0.52, x: 0.26, y: -0.13 },
     crown: { w: 0.32, x: 0.35, y: -0.09 },
     scarf: { w: 0.52, x: 0.25, y: 0.4 },
+    flower_crown: { w: 0.46, x: 0.28, y: -0.11 },
+    party_hat: { w: 0.32, x: 0.35, y: -0.28 },
   },
   worrydoll: {
     straw_hat: { w: 0.62, x: 0.19, y: -0.02, behind: true },
     crown: { w: 0.3, x: 0.36, y: 0.0, behind: true },
     ribbon: { w: 0.24, x: 0.58, y: 0.16 },
     scarf: { w: 0.52, x: 0.25, y: 0.48 },
+    halo: { w: 0.44, x: 0.29, y: -0.2, behind: true },
+    flower_crown: { w: 0.48, x: 0.27, y: -0.02, behind: true },
+    sprout_pin: { w: 0.22, x: 0.58, y: 0.16 },
+    party_hat: { w: 0.32, x: 0.35, y: -0.14, behind: true },
   },
 };
 
