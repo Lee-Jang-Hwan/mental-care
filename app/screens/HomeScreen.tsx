@@ -64,8 +64,9 @@ const DEFAULT_LAYOUT: Record<string, { x: number; y: number }> = {
   bench: { x: 79, y: 83.5 },
 };
 
-// 온보딩 투어 진행 위치 — 화면 리마운트(체크인 다녀오기 등)에도 이어서 진행
+// 온보딩 투어 진행 위치 — 리마운트엔 모듈 변수로, 앱 재시작엔 기기 저장으로 이어간다
 let tourIndex = 0;
+let tourLoaded = false; // 기기 저장값 1회 로드 가드
 // 안부 모달 — 앱 실행(세션)당 1회만 묻는다 (홈 리마운트에는 다시 안 뜸)
 let greetAskedThisSession = false;
 
@@ -169,22 +170,40 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     });
   };
 
-  // 🌲 첫 만남 온보딩 — 체크인 0회인 동안, 중단한 지점부터 이어서 (첫 기록 후 영원히 종료)
+  // 🌲 첫 만남 온보딩 — 끝까지 다 볼 때까지 이어간다 (마음 날씨를 기록하고 와도,
+  // 앱을 껐다 켜도 중단한 지점부터. 다 보면 영원히 종료 — 진행 위치는 기기 저장)
   const onboardSeeded = useRef(false);
   useEffect(() => {
-    if (!home || onboardSeeded.current || home.checkin_count > 0) return;
+    if (!home || onboardSeeded.current) return;
     onboardSeeded.current = true;
-    const steps = TOUR_STEPS(home.pet_name);
-    if (tourIndex >= steps.length) return;
-    setPetAlerts((q) => [
-      ...q,
-      ...steps.slice(tourIndex).map((text) => ({
-        text,
-        onSeen: () => {
-          tourIndex += 1;
-        },
-      })),
-    ]);
+    const seed = () => {
+      const steps = TOUR_STEPS(home.pet_name);
+      if (tourIndex >= steps.length) return;
+      setPetAlerts((q) => [
+        ...q,
+        ...steps.slice(tourIndex).map((text) => ({
+          text,
+          onSeen: () => {
+            tourIndex += 1;
+            SecureStore.setItemAsync("wemii_tour_index", String(tourIndex)).catch(() => {});
+          },
+        })),
+      ]);
+    };
+    if (tourLoaded) {
+      seed();
+      return;
+    }
+    SecureStore.getItemAsync("wemii_tour_index")
+      .then((v) => {
+        tourLoaded = true;
+        if (v) tourIndex = Math.max(tourIndex, parseInt(v, 10) || 0);
+        seed();
+      })
+      .catch(() => {
+        tourLoaded = true;
+        seed();
+      });
   }, [home]);
 
   // 필요 표출 — 배움이 대기 중이 아닐 때, 세션당 1번 ❗로
@@ -922,6 +941,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           onReplayTour={() => {
             setSettingsOpen(false);
             tourIndex = 0;
+            SecureStore.setItemAsync("wemii_tour_index", "0").catch(() => {});
             setPetAlerts((q) => [
               ...q,
               ...TOUR_STEPS(home.pet_name).map((text) => ({ text })),

@@ -50,6 +50,14 @@ export default function ChatOverlay({
   };
   useEffect(() => stopTicker, []); // 언마운트 정리
 
+  // 이전 대화 불러오기 — 마음 날씨·후속대화·수다가 한 흐름으로 보인다
+  useEffect(() => {
+    api
+      .chatHistory()
+      .then((h) => setBubbles(h.map((m) => ({ role: m.role, content: m.content }))))
+      .catch(() => {});
+  }, []);
+
   const setLastPetBubble = (patch: Bubble) => {
     setBubbles((b) => {
       const last = b[b.length - 1];
