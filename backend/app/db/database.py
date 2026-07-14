@@ -256,6 +256,8 @@ _MIGRATIONS = [
     "ALTER TABLE decor_items ADD COLUMN pos_x REAL",
     "ALTER TABLE decor_items ADD COLUMN pos_y REAL",
     "ALTER TABLE users ADD COLUMN home_layout TEXT",  # {key: {x,y}} JSON — null=기본 배치
+    # 숲 테마 (2026-07-14): 플러스 콘텐츠 — default/sakura/beach/snow
+    "ALTER TABLE users ADD COLUMN forest_theme TEXT NOT NULL DEFAULT 'default'",
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_provider"
     " ON users(provider, provider_uid) WHERE provider_uid IS NOT NULL",
 ]

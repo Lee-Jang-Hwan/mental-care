@@ -386,6 +386,11 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     setHome((h) => (h ? { ...h, layout: { ...h.layout, [key]: { x, y } } } : h));
     api.setHomeLayout(key, x, y).catch(() => {});
   };
+  const setTheme = (theme: string) => {
+    setHome((h) => (h ? { ...h, forest_theme: theme } : h));
+    api.setForestTheme(theme).catch(() => {});
+  };
+
   const moveDecor = (id: string, x: number, y: number) => {
     const decorId = Number(id);
     setForest((f) =>
@@ -490,7 +495,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const st = home.pet_state;
   return (
     <View style={{ flex: 1 }}>
-      <ForestScene t={t} mood={st.quadrant} arc={home.forest_arc} birthday={home.is_birthday} />
+      <ForestScene t={t} mood={st.quadrant} arc={home.forest_arc} birthday={home.is_birthday} theme={home.forest_theme} />
       <PolaroidWall
         polaroids={forest?.polaroids ?? []}
         onOpen={setPolaroidView}
@@ -792,6 +797,27 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
               );
             })}
             {shopMsg && <Text style={s.shopMsg}>{shopMsg}</Text>}
+
+            {/* 숲 테마 (플러스 — 베타 전원 사용 가능) */}
+            <Text style={s.decorHeader}>숲 테마 ✨</Text>
+            <View style={s.themeRow}>
+              {[
+                { key: "default", name: "🌳 숲" },
+                { key: "sakura", name: "🌸 벚꽃숲" },
+                { key: "beach", name: "🌊 바닷가" },
+                { key: "snow", name: "❄️ 눈숲" },
+              ].map((th) => (
+                <Pressable
+                  key={th.key}
+                  style={[s.themeChip, home.forest_theme === th.key && s.themeChipOn]}
+                  onPress={() => setTheme(th.key)}
+                >
+                  <Text style={[s.themeText, home.forest_theme === th.key && s.themeTextOn]}>
+                    {th.name}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
 
             {/* 위미 플러스 미리보기 진입 (수익화 1단계 — 소비 맥락에서만 노출) */}
             <Pressable
@@ -1262,6 +1288,16 @@ const s = StyleSheet.create({
     marginBottom: 4,
   },
   treatBtnText: { fontSize: 15, fontWeight: "700", color: "#7A5A2A" },
+  themeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  themeChip: {
+    backgroundColor: colors.chip,
+    borderRadius: radius.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  themeChipOn: { backgroundColor: colors.primary },
+  themeText: { fontSize: 13, fontWeight: "700", color: colors.text },
+  themeTextOn: { color: colors.primaryText },
   decorHeader: { fontSize: 13.5, fontWeight: "700", color: colors.subtext, marginTop: 6 },
   plusEntry: {
     backgroundColor: "#FBF3DA",

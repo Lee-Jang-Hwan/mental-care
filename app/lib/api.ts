@@ -270,6 +270,7 @@ export interface PetHome {
   birthday_gift: { type: string; note: string | null } | null; // 케이크 새 지급 시
   anniversary: { days: number; message: string; gift_acorns: number } | null; // P2 함께한 날
   layout: Record<string, { x: number; y: number }>; // 홈 꾸미기 — 옮긴 오브젝트 위치
+  forest_theme: string; // 숲 테마 — default/sakura/beach/snow (플러스)
 }
 
 export interface Mission {
@@ -413,6 +414,8 @@ export const api = {
     request<{ layout: Record<string, { x: number; y: number }> }>("POST", "/pet/layout", { key, x, y }),
   resetHomeLayout: () =>
     request<{ layout: Record<string, { x: number; y: number }> }>("DELETE", "/pet/layout"),
+  setForestTheme: (theme: string) =>
+    request<{ forest_theme: string }>("POST", "/pet/theme", { theme }),
 
   stageSeen: () => request<{ ok: boolean }>("POST", "/pet/stage-seen"),
   taleToday: () => request<TaleStatus>("GET", "/tale/today"),

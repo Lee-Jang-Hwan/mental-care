@@ -400,7 +400,33 @@ def pet_home(
         "anniversary": anniv,                 # P2 함께한 날 — {days, message, gift_acorns} | None
         # 홈 꾸미기 — 사용자가 옮긴 세계 오브젝트 위치 ({key: {x,y}} %, 없으면 기본 배치)
         "layout": json.loads(user["home_layout"]) if ("home_layout" in user.keys() and user["home_layout"]) else {},
+        "forest_theme": user["forest_theme"] if "forest_theme" in user.keys() else "default",
     }
+
+
+# 숲 테마 (플러스 콘텐츠 — 베타 전원 사용 가능)
+_THEMES = {"default", "sakura", "beach", "snow"}
+
+
+class ThemeSet(BaseModel):
+    theme: str
+
+
+@router.post("/pet/theme")
+def set_theme(
+    body: ThemeSet,
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    if body.theme not in _THEMES:
+        raise HTTPException(400, "없는 테마예요")
+    if body.theme != "default":
+        plan = user["plan"] if "plan" in user.keys() else "beta"
+        if (plan or "beta") not in ("plus", "beta"):
+            raise HTTPException(403, "위미 플러스의 숲 테마예요")
+    db.execute("UPDATE users SET forest_theme = ? WHERE id = ?", (body.theme, user["id"]))
+    db.commit()
+    return {"forest_theme": body.theme}
 
 
 # 이동 가능한 세계 오브젝트 키 (홈 꾸미기)

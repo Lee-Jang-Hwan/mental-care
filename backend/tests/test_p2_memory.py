@@ -293,6 +293,14 @@ def test_decor_move_and_home_layout():
     assert r.json()["layout"] == {}
 
 
+def test_forest_theme_set_and_validate():
+    r = client.post("/pet/theme", json={"theme": "sakura"}, headers=_h())
+    assert r.status_code == 200 and r.json()["forest_theme"] == "sakura"
+    assert client.get("/pet", headers=_h()).json()["forest_theme"] == "sakura"
+    assert client.post("/pet/theme", json={"theme": "lava"}, headers=_h()).status_code == 400
+    client.post("/pet/theme", json={"theme": "default"}, headers=_h())
+
+
 # ── #1 잔여: 함께한 날 기념 ───────────────────────────────────────
 
 

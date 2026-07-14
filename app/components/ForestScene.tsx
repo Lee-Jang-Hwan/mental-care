@@ -10,7 +10,13 @@ import { Image, StyleSheet, View } from "react-native";
 import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
 import { timeTheme } from "../lib/theme";
 
-const BG = require("../assets/forest/bg-day.jpg");
+// 숲 테마 (플러스) — 구도가 같아 버튼·폴라로이드 배치가 그대로 맞는다
+const BG: Record<string, ReturnType<typeof require>> = {
+  default: require("../assets/forest/bg-day.jpg"),
+  sakura: require("../assets/forest/bg-sakura.jpg"),
+  beach: require("../assets/forest/bg-beach.jpg"),
+  snow: require("../assets/forest/bg-snow.jpg"),
+};
 
 type Season = "spring" | "summer" | "autumn" | "winter";
 
@@ -35,11 +41,13 @@ export default function ForestScene({
   mood = "neutral",
   arc = null,
   birthday = false,
+  theme = "default",
 }: {
   t: ReturnType<typeof timeTheme>;
   mood?: string;
   arc?: "recovering" | null;
   birthday?: boolean; // 생일 당일 — 나무 사이 가랜드
+  theme?: string;     // 숲 테마 (플러스)
 }) {
   const season = currentSeason();
   const gloomy = mood === "negative_low";
@@ -50,7 +58,7 @@ export default function ForestScene({
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Image source={BG} style={s.bg} resizeMode="cover" />
+      <Image source={BG[theme] ?? BG.default} style={s.bg} resizeMode="cover" />
       <Svg
         style={StyleSheet.absoluteFill}
         width="100%"
