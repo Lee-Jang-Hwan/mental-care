@@ -10,7 +10,7 @@ import sqlite3
 
 from fastapi import HTTPException
 
-CONSENT_VERSION = "2026-07-12"
+CONSENT_VERSION = "2026-07-14"  # 사진(선택) 수집 항목 신설
 MIN_AGE = 14
 
 UNDER_AGE_MSG = "지금은 만 14세 이상만 가입할 수 있어요. 조금만 기다려줘 — 그때 꼭 다시 만나."

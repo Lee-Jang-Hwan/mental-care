@@ -104,7 +104,7 @@ def pin_polaroid(
     위기 기록은 걸 수 없다 (되읽기 노출 방지 — C 설계의 위기 억제 게이트와 동일 원칙).
     """
     if (body.checkin_id is None) == (body.good_moment_id is None):
-        raise HTTPException(400, "체크인이나 좋은 순간 중 하나를 골라주세요")
+        raise HTTPException(400, "마음 날씨 기록이나 좋은 순간 중 하나를 골라주세요")
 
     if body.checkin_id is not None:
         src = db.execute(
@@ -112,7 +112,7 @@ def pin_polaroid(
             (body.checkin_id, user["id"]),
         ).fetchone()
         if src is None:
-            raise HTTPException(404, "체크인을 찾을 수 없어요")
+            raise HTTPException(404, "기록을 찾을 수 없어요")
         if (src["route"] or "").startswith("crisis"):
             # 백스톱 — 앱은 can_pin으로 버튼 자체를 숨긴다. 이유(위기)는 되읽지 않는다.
             raise HTTPException(400, "이 기록은 여기 말고, 내가 따로 소중히 간직할게")

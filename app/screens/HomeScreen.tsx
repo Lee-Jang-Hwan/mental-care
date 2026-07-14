@@ -32,6 +32,7 @@ import DecorField from "../components/ForestDecor";
 import DraggableSpot from "../components/DraggableSpot";
 import PolaroidWall from "../components/PolaroidWall";
 import RainLayer from "../components/RainLayer";
+import WindLayer from "../components/WindLayer";
 import SparkleLayer from "../components/SparkleLayer";
 import SafetyCard from "../components/SafetyCard";
 import { ErrorView, LoadingView } from "../components/StatusViews";
@@ -70,11 +71,12 @@ let greetAskedThisSession = false;
 
 const TOUR_STEPS = (name: string): string[] => [
   `안녕! 난 ${name}(이)야. 여기가 앞으로 우리가 함께 지낼 숲이야 🌲 (느낌표를 또 눌러봐!)`,
-  "왼쪽 위의 해(밤엔 달)를 누르면 오늘 마음을 기록할 수 있어. 그게 제일 중요해!",
-  "나무 위 둥지의 아기새를 누르면 나랑 수다 떨 수 있어. 텃밭에선 작은 미션도 받을 수 있고!",
+  "왼쪽 위의 해(밤엔 달)를 누르면 오늘 마음 날씨를 들려줄 수 있어. 그게 제일 중요해!",
+  "나무 위 둥지의 아기새를 누르면 나랑 수다 떨 수 있어. 물뿌리개에선 작은 미션도 받을 수 있고!",
   "마음을 돌보면 도토리가 모여 — 오른쪽 나무의 도토리를 눌러봐. 간식도 주고 숲도 꾸밀 수 있어.",
-  "왼쪽 게시판엔 네 마음이 스티커 달력으로 쌓여. 가운데 모닥불은 일주일에 한 번, 같이 한 주를 돌아보는 자리야 🔥",
-  "오른쪽 집은 우리 집이야 — 내 모습이나 이름을 바꿀 수 있어. 그 옆 책장에선 네 하루가 매일 작은 동화가 돼 📖",
+  "왼쪽 게시판엔 네 마음이 스티커 달력으로 쌓여. 좋았던 기억은 사진처럼 하늘에 걸어둘 수도 있어 🖼️",
+  "가운데 모닥불은 일주일에 한 번, 같이 한 주를 돌아보는 자리야 🔥 밤사이엔 네 하루가 동화가 되어 아침에 책장으로 편지가 와 📮",
+  "숲의 물건들은 길게 꾹 누르면 원하는 자리로 옮길 수 있어! 꼬이면 우리 집(오른쪽 집)에서 '홈 배치 초기화'를 누르면 돼.",
   "그리고… 힘든 날엔 그냥 와. 내가 여기 있을게 💛",
 ];
 
@@ -325,12 +327,27 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   };
 
   // P2 폴라로이드 — 좋은 순간을 숲에 걸기 (사용자 직접 행위만, 자동 선정 금지)
+  // 첫 사용 코치 — 기능을 처음 쓴 순간에 딱 한 번 (무디 코치마크 문법)
+  const coachOnce = (key: string, text: string) => {
+    SecureStore.getItemAsync(key)
+      .then((seen) => {
+        if (seen) return;
+        SecureStore.setItemAsync(key, "1").catch(() => {});
+        setPetAlerts((q) => [...q, { text }]);
+      })
+      .catch(() => {});
+  };
+
   const pinGoodMoment = async (idx: number, gmId: number) => {
     try {
       const res = await api.pinPolaroid({ good_moment_id: gmId });
       setForest((f) => (f ? { ...f, polaroids: res.polaroids } : f));
       setFollowupThread((prev) =>
         prev.map((turn, i) => (i === idx ? { ...turn, pinned: true } : turn)),
+      );
+      coachOnce(
+        "wemii_coach_polaroid",
+        "하늘에 폴라로이드가 걸렸어! 길게 꾹 누르면 원하는 자리로 옮길 수 있어 🖼️",
       );
     } catch (e) {
       // 펫 말풍선(announcement)으로 나가므로 펫의 반말 고정문구 (서버 존댓말 금지 — 케어 검수)
@@ -402,6 +419,10 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     try {
       const res = await api.forestDecorate(type);
       setForest((f) => (f ? { ...f, items: res.items, acorns: res.acorns } : f));
+      coachOnce(
+        "wemii_coach_decor",
+        "숲에 장식이 놓였어! 마음에 안 드는 자리면 길게 꾹 눌러서 옮겨봐 🌿",
+      );
     } catch (e) {
       setShopMsg(e instanceof Error ? e.message : "지금은 놓을 수 없어요");
       setTimeout(() => setShopMsg(null), 2500);
@@ -459,6 +480,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       <DecorField items={forest?.items ?? []} night={t.night} onMove={moveDecor} />
       <Butterflies night={t.night} />
       {st.quadrant === "negative_low" && <RainLayer />}
+      {st.quadrant === "negative_high" && <WindLayer />}
       {st.quadrant === "positive_high" && <SparkleLayer />}
 
       {/* 하루 안부 모달 — 그날 첫 진입에 펫이 안부를 묻고 체크인으로 초대 */}
@@ -685,7 +707,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
       {/* 마음 웰빙 체크 초대 — 2주 1회 */}
       {!chatOpen && !retro?.available && wellbeing?.available && (
         <Pressable style={s.retroCard} onPress={() => setWellbeingOpen(true)}>
-          <Text style={s.retroText}>🌤️ 마음 날씨 체크 (1분)</Text>
+          <Text style={s.retroText}>🌱 요즘 마음 돌아보기 (1분)</Text>
           <Text style={s.retroSub}>{home.pet_name}가 요즘 네 마음이 궁금하대요</Text>
         </Pressable>
       )}
@@ -861,7 +883,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
             <Text style={s.growthStage}>{home.growth?.label} 단계</Text>
             {home.growth?.care_stats && (
               <Text style={s.growthStats}>
-                네 체크인 {home.growth.care_stats.checkins}번과
+                네가 남긴 마음 날씨 {home.growth.care_stats.checkins}번과
                 미션 {home.growth.care_stats.missions}개가 키웠어요.{"\n"}네가 너를 돌본 만큼 자랍니다.
               </Text>
             )}
@@ -896,6 +918,14 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           onClose={() => {
             setSettingsOpen(false);
             refresh(); // 배치 초기화 등 설정 변경 반영
+          }}
+          onReplayTour={() => {
+            setSettingsOpen(false);
+            tourIndex = 0;
+            setPetAlerts((q) => [
+              ...q,
+              ...TOUR_STEPS(home.pet_name).map((text) => ({ text })),
+            ]);
           }}
           onLogout={onLogout}
           onPlus={() => {

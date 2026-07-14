@@ -67,7 +67,7 @@ export default function WellbeingOverlay({
           </>
         ) : step === -1 ? (
           <>
-            <Text style={s.title}>🌤️ 마음 날씨 체크</Text>
+            <Text style={s.title}>🌱 요즘 마음 돌아보기</Text>
             <Text style={s.intro}>
               {petName}가 2주에 한 번, 네 마음이 어떻게 지내는지 궁금해해요.{"\n"}
               지난 2주를 떠올리며 가볍게 답해주세요. (1분)

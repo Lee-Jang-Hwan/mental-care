@@ -79,14 +79,8 @@ export default function ForestScene({
         {/* 가라앉은 날 — 화면이 살짝 흐려진다 */}
         {gloomy && <Rect x={0} y={0} width={100} height={100} fill="#7A8699" opacity={0.16} />}
 
-        {/* 긴장한 날 — 바람결 */}
-        {tense && (
-          <G stroke="#ffffff" strokeWidth={0.45} strokeLinecap="round" fill="none" opacity={0.5}>
-            <Path d="M30,20 Q38,17 46,20 Q52,22 58,19" />
-            <Path d="M42,32 Q50,29 58,32 Q64,34 71,31" />
-            <Path d="M34,44 Q42,41 50,44" />
-          </G>
-        )}
+        {/* 긴장한 날 — 공기가 달라진 옅은 틴트 (움직이는 바람은 WindLayer가 담당) */}
+        {tense && <Rect x={0} y={0} width={100} height={100} fill="#C9BFA8" opacity={0.1} />}
 
         {/* 평온한 날 — 하늘을 가로지르는 넓은 무지개 (은은하게 나무를 스친다) */}
         {calm && !t.night && (

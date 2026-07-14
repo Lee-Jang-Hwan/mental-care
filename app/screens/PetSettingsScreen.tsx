@@ -47,12 +47,14 @@ export default function PetSettingsScreen({
   onClose,
   onLogout,
   onPlus,
+  onReplayTour,
   initial,
 }: {
   onDone: (petName: string) => void;
   onClose: () => void;
   onLogout: () => void;
   onPlus?: () => void; // 위미 플러스 미리보기 열기 (수익화 1단계)
+  onReplayTour?: () => void; // 숲 사용법 다시 보기 — 투어를 다시 ❗ 큐로
   initial?: SettingsInitial; // 홈이 이미 가진 데이터 → 즉시 렌더 (로딩 없음)
 }) {
   const [species, setSpecies] = useState<Species>((initial?.species as Species) ?? "hamster");
@@ -326,7 +328,7 @@ export default function PetSettingsScreen({
         ))}
       </View>
 
-      <Text style={s.label}>체크인 알림 — {petName.trim() || "펫"}가 기다리는 시간</Text>
+      <Text style={s.label}>마음 날씨 알림 — {petName.trim() || "펫"}가 기다리는 시간</Text>
       <View style={s.reminderRow}>
         <Pressable
           style={[s.reminderChip, reminderHour === null && s.reminderChipOn]}
@@ -389,6 +391,12 @@ export default function PetSettingsScreen({
       >
         <Text style={s.testBtnText}>🌲 홈 배치 초기화 (길게 눌러 옮긴 물건들)</Text>
       </Pressable>
+
+      {onReplayTour && (
+        <Pressable style={s.testBtn} onPress={onReplayTour}>
+          <Text style={s.testBtnText}>📖 숲 사용법 다시 보기 (펫이 안내해줘요)</Text>
+        </Pressable>
+      )}
 
       <Pressable style={s.primaryBtn} onPress={save} disabled={busy}>
         <Text style={s.primaryBtnText}>{busy ? "저장 중..." : "저장하기"}</Text>

@@ -67,7 +67,7 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
   const pinToForest = async (checkinId: number) => {
     try {
       await api.pinPolaroid({ checkin_id: checkinId });
-      setPinMsg((m) => ({ ...m, [checkinId]: "숲에 걸었어 🌲 홈에서 볼 수 있어" }));
+      setPinMsg((m) => ({ ...m, [checkinId]: "숲에 걸었어 🌲 홈에서 길게 누르면 옮길 수 있어요" }));
     } catch (e) {
       setPinMsg((m) => ({
         ...m,

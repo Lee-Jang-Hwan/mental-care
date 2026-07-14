@@ -128,7 +128,7 @@ async def create_checkin(
         " VALUES (?, 'user', ?, ?, ?)",
         (
             user["id"],
-            vault.encrypt(body.free_text or f"(감정 체크인: {emotion}, 강도 {body.intensity}/5)"),
+            vault.encrypt(body.free_text or f"(마음 날씨: {emotion}, 강도 {body.intensity}/5)"),
             json.dumps({"kind": "checkin", "route": decision}, ensure_ascii=False),
             decision,
         ),
@@ -207,7 +207,7 @@ async def checkin_followup(
         (body.checkin_id, user["id"]),
     ).fetchone()
     if checkin is None:
-        raise HTTPException(404, "체크인을 찾을 수 없어요")
+        raise HTTPException(404, "기록을 찾을 수 없어요")
 
     pet_name = user["pet_name"] or "토리"
     signal = classify(body.text)
@@ -330,7 +330,7 @@ async def attach_photo(
         (checkin_id, user["id"]),
     ).fetchone()
     if checkin is None:
-        raise HTTPException(404, "체크인을 찾을 수 없어요")
+        raise HTTPException(404, "기록을 찾을 수 없어요")
     if checkin["photo_id"] is None and not photos.can_upload(db, user):
         raise HTTPException(
             403, f"이번 달 사진은 {photos.FREE_MONTHLY_PHOTOS}장까지 담을 수 있어요"

@@ -64,7 +64,7 @@ const CHEER_BODIES: string[][] = [
 async function ensureChannels() {
   if (Platform.OS !== "android") return;
   await Notifications.setNotificationChannelAsync("checkin-reminder", {
-    name: "체크인 리마인더",
+    name: "마음 날씨 알림",
     importance: Notifications.AndroidImportance.DEFAULT,
     vibrationPattern: [0, 200],
   });

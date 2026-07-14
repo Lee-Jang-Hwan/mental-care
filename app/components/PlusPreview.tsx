@@ -67,7 +67,7 @@ export default function PlusPreview({
 
           <View style={s.freeNote}>
             <Text style={s.freeNoteText}>
-              🌿 체크인·대화 같은 마음 돌봄 기능은{"\n"}지금처럼 계속 무료예요
+              🌿 마음 날씨·대화 같은 마음 돌봄 기능은{"\n"}지금처럼 계속 무료예요
             </Text>
           </View>
 
