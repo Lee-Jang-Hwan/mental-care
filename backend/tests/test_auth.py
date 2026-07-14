@@ -171,7 +171,7 @@ def test_signup_records_consent_and_me_flag():
     conn.close()
     assert row["birth_date"] == "2000-08-07" and row["birth_year"] == 2000
     from app.account import CONSENT_VERSION
-        assert row["consented_at"] and row["consent_version"] == CONSENT_VERSION
+    assert row["consented_at"] and row["consent_version"] == CONSENT_VERSION
 
 
 def test_self_delete_purges_everything():
