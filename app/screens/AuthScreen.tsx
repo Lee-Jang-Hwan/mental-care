@@ -20,6 +20,7 @@ import * as WebBrowser from "expo-web-browser";
 import PetSprite from "../components/PetSprite";
 import { BASE_URL, api, setToken } from "../lib/api";
 import { colors, cta, radius, shadow, space, type } from "../lib/theme";
+import { FacebookLogo, GoogleLogo, KakaoLogo, NaverLogo } from "../components/SocialLogos";
 
 export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -102,22 +103,34 @@ export default function AuthScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
         <View style={s.btns}>
           {socialAvail.kakao && (
             <Pressable style={s.kakaoBtn} onPress={() => socialLogin("kakao")} disabled={busy}>
-              <Text style={s.kakaoText}>💬 카카오로 시작하기</Text>
+              <View style={s.socialRow}>
+                <KakaoLogo />
+                <Text style={s.kakaoText}>카카오로 시작하기</Text>
+              </View>
             </Pressable>
           )}
           {socialAvail.naver && (
             <Pressable style={s.naverBtn} onPress={() => socialLogin("naver")} disabled={busy}>
-              <Text style={s.naverText}>N  네이버로 시작하기</Text>
+              <View style={s.socialRow}>
+                <NaverLogo />
+                <Text style={s.naverText}>네이버로 시작하기</Text>
+              </View>
             </Pressable>
           )}
           {socialAvail.google && (
             <Pressable style={s.googleBtn} onPress={() => socialLogin("google")} disabled={busy}>
-              <Text style={s.googleText}>G  Google로 시작하기</Text>
+              <View style={s.socialRow}>
+                <GoogleLogo />
+                <Text style={s.googleText}>Google로 시작하기</Text>
+              </View>
             </Pressable>
           )}
           {socialAvail.facebook && (
             <Pressable style={s.facebookBtn} onPress={() => socialLogin("facebook")} disabled={busy}>
-              <Text style={s.facebookText}>f  Facebook으로 시작하기</Text>
+              <View style={s.socialRow}>
+                <FacebookLogo />
+                <Text style={s.facebookText}>Facebook으로 시작하기</Text>
+              </View>
             </Pressable>
           )}
           {error && (
@@ -182,6 +195,7 @@ const s = StyleSheet.create({
   tagline: { ...type.sub, color: colors.subtext },
   sub: { ...type.caption, fontWeight: "400", color: colors.subtext, marginBottom: space.xxl },
   btns: { width: "100%", gap: space.md },
+  socialRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   kakaoBtn: { ...cta, backgroundColor: "#FEE500", ...shadow },
   kakaoText: { ...type.section, fontWeight: "800", color: "#191919" },
   googleBtn: {
