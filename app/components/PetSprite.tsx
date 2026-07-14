@@ -69,12 +69,12 @@ const BODY: Record<string, Record<string, ReturnType<typeof require>>> = {
     sad: require("../assets/pets/snowman-sad.png"),
     neutral: require("../assets/pets/snowman-neutral.png"),
   },
-  worrydoll: {
-    joy: require("../assets/pets/worrydoll-joy.png"),
-    calm: require("../assets/pets/worrydoll-calm.png"),
-    anxious: require("../assets/pets/worrydoll-anxious.png"),
-    sad: require("../assets/pets/worrydoll-sad.png"),
-    neutral: require("../assets/pets/worrydoll-neutral.png"),
+  sunnydoll: {
+    joy: require("../assets/pets/sunnydoll-joy.png"),
+    calm: require("../assets/pets/sunnydoll-calm.png"),
+    anxious: require("../assets/pets/sunnydoll-anxious.png"),
+    sad: require("../assets/pets/sunnydoll-sad.png"),
+    neutral: require("../assets/pets/sunnydoll-neutral.png"),
   },
 };
 
@@ -89,7 +89,7 @@ const EXPR: Record<string, string> = {
 const COSTUME: Record<string, ReturnType<typeof require>> = {
   straw_hat: require("../assets/pets/costume-straw_hat.png"),
   ribbon: require("../assets/pets/costume-ribbon.png"),
-  sunny_doll: require("../assets/pets/costume-sunny_doll.png"),
+  worry_doll: require("../assets/pets/costume-worry_doll.png"),
   crown: require("../assets/pets/costume-crown.png"),
   halo: require("../assets/pets/costume-halo.png"),
   flower_crown: require("../assets/pets/costume-flower_crown.png"),
@@ -102,7 +102,7 @@ const COSTUME: Record<string, ReturnType<typeof require>> = {
 const COSTUME_RATIO: Record<string, number> = {
   straw_hat: 0.64,
   ribbon: 0.78,
-  sunny_doll: 1.31,
+  worry_doll: 1.51,
   crown: 0.76,
   halo: 0.58,
   flower_crown: 0.54,
@@ -117,7 +117,7 @@ const FIT: Record<string, Fit> = {
   straw_hat: { w: 0.56, x: 0.24, y: -0.1 },
   crown: { w: 0.34, x: 0.34, y: -0.06 },
   ribbon: { w: 0.24, x: 0.57, y: 0.05 },
-  sunny_doll: { w: 0.34, x: 0.62, y: 0.4 }, // 몸 옆에 든 맑음인형
+  worry_doll: { w: 0.3, x: 0.63, y: 0.42 }, // 몸 옆에 안은 걱정인형 (걱정을 맡기는 은유)
   halo: { w: 0.44, x: 0.29, y: -0.14, behind: true },
   flower_crown: { w: 0.5, x: 0.26, y: -0.08 },
   sprout_pin: { w: 0.22, x: 0.58, y: 0.02 },
@@ -130,7 +130,7 @@ const FIT_OVERRIDE: Record<string, Partial<Record<string, Fit>>> = {
     straw_hat: { w: 0.72, x: 0.14, y: 0.08, behind: true },
     crown: { w: 0.32, x: 0.35, y: 0.12, behind: true },
     ribbon: { w: 0.24, x: 0.63, y: 0.3 },
-    sunny_doll: { w: 0.34, x: 0.62, y: 0.48 },
+    worry_doll: { w: 0.3, x: 0.63, y: 0.5 },
     halo: { w: 0.44, x: 0.29, y: -0.18, behind: true },
     flower_crown: { w: 0.46, x: 0.28, y: 0.1, behind: true },
     sprout_pin: { w: 0.22, x: 0.63, y: 0.3 },
@@ -146,19 +146,12 @@ const FIT_OVERRIDE: Record<string, Partial<Record<string, Fit>>> = {
   snowman: {
     straw_hat: { w: 0.52, x: 0.26, y: -0.13 },
     crown: { w: 0.32, x: 0.35, y: -0.09 },
-    sunny_doll: { w: 0.34, x: 0.62, y: 0.42 },
+    worry_doll: { w: 0.3, x: 0.63, y: 0.44 },
     flower_crown: { w: 0.46, x: 0.28, y: -0.11 },
     party_hat: { w: 0.32, x: 0.35, y: -0.28 },
   },
-  worrydoll: {
-    straw_hat: { w: 0.62, x: 0.19, y: -0.02, behind: true },
-    crown: { w: 0.3, x: 0.36, y: 0.0, behind: true },
-    ribbon: { w: 0.24, x: 0.58, y: 0.16 },
-    sunny_doll: { w: 0.34, x: 0.62, y: 0.44 },
-    halo: { w: 0.44, x: 0.29, y: -0.2, behind: true },
-    flower_crown: { w: 0.48, x: 0.27, y: -0.02, behind: true },
-    sprout_pin: { w: 0.22, x: 0.58, y: 0.16 },
-    party_hat: { w: 0.32, x: 0.35, y: -0.14, behind: true },
+  sunnydoll: {
+    worry_doll: { w: 0.3, x: 0.63, y: 0.44 },
   },
 };
 

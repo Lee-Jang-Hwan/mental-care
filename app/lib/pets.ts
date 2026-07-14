@@ -1,6 +1,6 @@
 /** 펫 종류 레지스트리 — 종류별 이모지 + 사분면별 표정/행동 정의. */
 
-export type Species = "hamster" | "cat" | "dog" | "rabbit" | "penguin" | "chick" | "redpanda" | "snowman" | "worrydoll";
+export type Species = "hamster" | "cat" | "dog" | "rabbit" | "penguin" | "chick" | "redpanda" | "snowman" | "sunnydoll";
 
 export const SPECIES: { key: Species; emoji: string; name: string }[] = [
   { key: "hamster", emoji: "🐹", name: "햄스터" },
@@ -11,7 +11,7 @@ export const SPECIES: { key: Species; emoji: string; name: string }[] = [
   { key: "chick", emoji: "🐤", name: "병아리" },
   { key: "redpanda", emoji: "🦝", name: "레서판다" },
   { key: "snowman", emoji: "☃️", name: "눈사람" },
-  { key: "worrydoll", emoji: "🪆", name: "걱정인형" },
+  { key: "sunnydoll", emoji: "☀️", name: "맑음인형" },
 ];
 
 export function speciesEmoji(key: string | null | undefined): string {
@@ -19,14 +19,14 @@ export function speciesEmoji(key: string | null | undefined): string {
 }
 
 export type Costume =
-  | "none" | "straw_hat" | "ribbon" | "sunny_doll" | "crown"
+  | "none" | "straw_hat" | "ribbon" | "worry_doll" | "crown"
   | "halo" | "flower_crown" | "sprout_pin" | "party_hat";
 
 export const COSTUMES: { key: Costume; name: string }[] = [
   { key: "none", name: "기본" },
   { key: "straw_hat", name: "밀짚모자" },
   { key: "ribbon", name: "리본" },
-  { key: "sunny_doll", name: "맑음인형" },
+  { key: "worry_doll", name: "걱정인형" },
   { key: "crown", name: "왕관" },
   { key: "halo", name: "천사링" },
   { key: "flower_crown", name: "꽃화관" },
