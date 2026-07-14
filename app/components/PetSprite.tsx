@@ -93,41 +93,78 @@ const COSTUME: Record<string, ReturnType<typeof require>> = {
   crown: require("../assets/pets/costume-crown.png"),
 };
 
-// 코스튬 배치 (size 대비 비율) — 정면 블롭 공통 좌표
-const FIT: Record<string, { w: number; x: number; y: number }> = {
-  straw_hat: { w: 0.6, x: 0.2, y: -0.12 },
-  crown: { w: 0.4, x: 0.3, y: -0.1 },
-  ribbon: { w: 0.3, x: 0.56, y: 0.0 },
-  scarf: { w: 0.6, x: 0.2, y: 0.42 },
+// 코스튬 이미지의 실제 세로/가로 비 — 정사각 박스에 넣으면 세로 여백만큼 밀려
+// '들고 있는' 모양이 되므로, 반드시 실비율 높이로 그린다 (tools/costume_preview.py로 튜닝)
+const COSTUME_RATIO: Record<string, number> = {
+  straw_hat: 0.64,
+  ribbon: 0.78,
+  scarf: 0.92,
+  crown: 0.76,
 };
 
-// 종별 머리 높이 보정 — 귀·머리 위치가 다른 종은 머리 장식만 살짝 이동
-const HEAD_Y: Record<string, number> = { rabbit: -0.08, cat: -0.03, redpanda: -0.03, worrydoll: -0.07 };
+type Fit = { w: number; x: number; y: number; behind?: boolean };
+
+// 기본 배치 (size 비율, y = 코스튬 상단) — 동글 블롭 종 공통
+const FIT: Record<string, Fit> = {
+  straw_hat: { w: 0.56, x: 0.24, y: -0.1 },
+  crown: { w: 0.34, x: 0.34, y: -0.06 },
+  ribbon: { w: 0.24, x: 0.57, y: 0.05 },
+  scarf: { w: 0.52, x: 0.25, y: 0.45 },
+};
+
+// 종별 오버라이드 — behind=true면 몸 뒤에 그려 귀·머리카락이 앞으로 나온다
+const FIT_OVERRIDE: Record<string, Partial<Record<string, Fit>>> = {
+  rabbit: {
+    straw_hat: { w: 0.72, x: 0.14, y: 0.08, behind: true },
+    crown: { w: 0.32, x: 0.35, y: 0.12, behind: true },
+    ribbon: { w: 0.24, x: 0.63, y: 0.3 },
+    scarf: { w: 0.52, x: 0.25, y: 0.58 },
+  },
+  penguin: {
+    straw_hat: { w: 0.56, x: 0.24, y: -0.13 },
+    crown: { w: 0.34, x: 0.34, y: -0.08 },
+    scarf: { w: 0.52, x: 0.25, y: 0.44 },
+  },
+  snowman: {
+    straw_hat: { w: 0.52, x: 0.26, y: -0.13 },
+    crown: { w: 0.32, x: 0.35, y: -0.09 },
+    scarf: { w: 0.52, x: 0.25, y: 0.4 },
+  },
+  worrydoll: {
+    straw_hat: { w: 0.62, x: 0.19, y: -0.02, behind: true },
+    crown: { w: 0.3, x: 0.36, y: 0.0, behind: true },
+    ribbon: { w: 0.24, x: 0.58, y: 0.16 },
+    scarf: { w: 0.52, x: 0.25, y: 0.48 },
+  },
+};
 
 export default function PetSprite({ species, quadrant, costume = "none", size = 96 }: Props) {
   const body = BODY[species] ?? BODY.hamster;
   const img = body[EXPR[quadrant] ?? "neutral"] ?? body.neutral;
-  const cImg = costume !== "none" ? COSTUME[costume] : null;
-  const fit = cImg ? FIT[costume] : null;
-  const headAdj =
-    costume === "straw_hat" || costume === "crown" ? HEAD_Y[species] ?? 0 : 0;
+  const fit =
+    costume !== "none" ? FIT_OVERRIDE[species]?.[costume] ?? FIT[costume] : undefined;
+  const cImg = fit ? COSTUME[costume] : null;
+
+  const costumeEl =
+    cImg && fit ? (
+      <Image
+        source={cImg}
+        style={{
+          position: "absolute",
+          width: size * fit.w,
+          height: size * fit.w * (COSTUME_RATIO[costume] ?? 1),
+          left: size * fit.x,
+          top: size * fit.y,
+        }}
+        resizeMode="contain"
+      />
+    ) : null;
 
   return (
     <View style={{ width: size, height: size }}>
+      {fit?.behind && costumeEl}
       <Image source={img} style={{ width: size, height: size }} resizeMode="contain" />
-      {cImg && fit && (
-        <Image
-          source={cImg}
-          style={{
-            position: "absolute",
-            width: size * fit.w,
-            height: size * fit.w,
-            left: size * fit.x,
-            top: size * (fit.y + headAdj),
-          }}
-          resizeMode="contain"
-        />
-      )}
+      {!fit?.behind && costumeEl}
     </View>
   );
 }
