@@ -214,13 +214,14 @@ export default function PetSettingsScreen({
             {error ? <Text style={s.error}>{error}</Text> : <ActivityIndicator />}
           </View>
         ) : (
-    <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
-
-      {/* 미리보기 */}
+    <>
+      {/* 미리보기 — 스크롤 밖 고정 (코스튬 고를 때 항상 보이게) + 모자류 머리 위 여백 */}
       <View style={s.preview}>
         <PetAvatar species={species} quadrant="positive_low" size={72} costume={costume} />
         <Text style={s.previewName}>{petName.trim() || "이름을 지어줘"}</Text>
       </View>
+
+    <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
 
       <Text style={s.label}>펫 종류</Text>
       <View style={s.speciesRow}>
@@ -418,6 +419,7 @@ export default function PetSettingsScreen({
         <Text style={s.deleteText}>회원 탈퇴 — 계정과 모든 기록을 완전히 삭제</Text>
       </Pressable>
     </ScrollView>
+    </>
         )}
       </View>
     </View>
@@ -456,8 +458,10 @@ const s = StyleSheet.create({
     alignItems: "center",
     backgroundColor: colors.card,
     borderRadius: radius.card,
-    paddingVertical: 18,
+    paddingTop: 34, // 고깔·천사링이 머리 위로 뻗을 여백
+    paddingBottom: 16,
     gap: 8,
+    marginBottom: 10,
     ...shadow,
   },
   previewName: { fontSize: 16, fontWeight: "700", color: colors.text },

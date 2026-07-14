@@ -118,7 +118,7 @@ const FIT: Record<string, Fit> = {
   crown: { w: 0.34, x: 0.34, y: -0.06 },
   ribbon: { w: 0.24, x: 0.57, y: 0.05 },
   worry_doll: { w: 0.3, x: 0.63, y: 0.42 }, // 몸 옆에 안은 걱정인형 (걱정을 맡기는 은유)
-  halo: { w: 0.44, x: 0.29, y: -0.14, behind: true },
+  halo: { w: 0.44, x: 0.29, y: -0.22, behind: true },
   flower_crown: { w: 0.5, x: 0.26, y: -0.08 },
   sprout_pin: { w: 0.22, x: 0.58, y: 0.02 },
   party_hat: { w: 0.34, x: 0.34, y: -0.26 },
@@ -127,21 +127,28 @@ const FIT: Record<string, Fit> = {
 // 종별 오버라이드 — behind=true면 몸 뒤에 그려 귀·머리카락이 앞으로 나온다
 const FIT_OVERRIDE: Record<string, Partial<Record<string, Fit>>> = {
   rabbit: {
-    straw_hat: { w: 0.72, x: 0.14, y: 0.08, behind: true },
-    crown: { w: 0.32, x: 0.35, y: 0.12, behind: true },
-    ribbon: { w: 0.24, x: 0.63, y: 0.3 },
-    worry_doll: { w: 0.3, x: 0.63, y: 0.5 },
-    halo: { w: 0.44, x: 0.29, y: -0.18, behind: true },
-    flower_crown: { w: 0.46, x: 0.28, y: 0.1, behind: true },
-    sprout_pin: { w: 0.22, x: 0.63, y: 0.3 },
-    party_hat: { w: 0.32, x: 0.35, y: -0.1, behind: true },
+    straw_hat: { w: 0.4, x: 0.3, y: 0.1 },      // 귀 사이 작은 모자 — 귀가 양옆으로
+    crown: { w: 0.28, x: 0.36, y: 0.14 },
+    ribbon: { w: 0.22, x: 0.61, y: 0.24 },       // 귀·머리 경계
+    sprout_pin: { w: 0.2, x: 0.61, y: 0.24 },
+    worry_doll: { w: 0.3, x: 0.56, y: 0.5 },
+    halo: { w: 0.44, x: 0.29, y: -0.28, behind: true },
+    flower_crown: { w: 0.46, x: 0.27, y: 0.1 },  // 귀 앞, 귀는 화관 뒤에서 위로
+    party_hat: { w: 0.28, x: 0.36, y: -0.06 },
   },
   penguin: {
     straw_hat: { w: 0.56, x: 0.24, y: -0.13 },
     crown: { w: 0.34, x: 0.34, y: -0.08 },
 
-    flower_crown: { w: 0.5, x: 0.26, y: -0.1 },
+    flower_crown: { w: 0.5, x: 0.26, y: -0.04 },
     party_hat: { w: 0.34, x: 0.34, y: -0.28 },
+  },
+  chick: {
+    flower_crown: { w: 0.5, x: 0.26, y: -0.02 },
+  },
+  redpanda: {
+    flower_crown: { w: 0.5, x: 0.26, y: -0.03 },
+    worry_doll: { w: 0.3, x: 0.56, y: 0.42 },
   },
   snowman: {
     straw_hat: { w: 0.52, x: 0.26, y: -0.13 },

@@ -17,7 +17,7 @@ FIT = {
     "crown": {"w": 0.34, "x": 0.34, "y": -0.06},
     "ribbon": {"w": 0.24, "x": 0.57, "y": 0.05},
     "worry_doll": {"w": 0.30, "x": 0.63, "y": 0.42},
-    "halo": {"w": 0.44, "x": 0.29, "y": -0.14, "behind": True},
+    "halo": {"w": 0.44, "x": 0.29, "y": -0.22, "behind": True},
     "flower_crown": {"w": 0.50, "x": 0.26, "y": -0.08},
     "sprout_pin": {"w": 0.22, "x": 0.58, "y": 0.02},
     "party_hat": {"w": 0.34, "x": 0.34, "y": -0.26},
@@ -38,8 +38,15 @@ OVERRIDE = {
         "straw_hat": {"y": -0.13},
         "crown": {"y": -0.08},
 
-        "flower_crown": {"y": -0.10},
+        "flower_crown": {"y": -0.04},
         "party_hat": {"y": -0.28},
+    },
+    "chick": {
+        "flower_crown": {"w": 0.50, "x": 0.26, "y": -0.02},
+    },
+    "redpanda": {
+        "flower_crown": {"w": 0.50, "x": 0.26, "y": -0.03},
+        "worry_doll": {"w": 0.30, "x": 0.56, "y": 0.42},
     },
     "snowman": {
         "straw_hat": {"w": 0.52, "x": 0.26, "y": -0.13},
