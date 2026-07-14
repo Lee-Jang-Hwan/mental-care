@@ -486,7 +486,6 @@ const s = StyleSheet.create({
     shadowColor: "#8a7a5c",
     shadowOpacity: 0.12,
     shadowRadius: 6,
-    elevation: 2,
   },
   murmurText: { fontSize: 12, color: "#6b6259" },
   announceWrap: {
@@ -508,7 +507,6 @@ const s = StyleSheet.create({
     shadowColor: "#C9822F",
     shadowOpacity: 0.25,
     shadowRadius: 8,
-    elevation: 4,
   },
   announceText: { fontSize: 12.5, color: "#5A4A32", fontWeight: "700", lineHeight: 18 },
   alertWrap: { position: "absolute", top: -34, alignSelf: "center", zIndex: 3 },

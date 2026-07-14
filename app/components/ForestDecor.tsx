@@ -141,6 +141,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     ...shadow,
+    elevation: 0, // 팝업(zIndex 60) 아래 유지 — Android elevation이 zIndex를 이기지 않게
   },
   memoryText: { fontSize: 12, lineHeight: 17, color: colors.text, textAlign: "center" },
 });

@@ -432,7 +432,6 @@ const s = StyleSheet.create({
     backgroundColor: "#00000055",
     justifyContent: "flex-end",
     zIndex: 60,
-    elevation: 30,
   },
   sheet: {
     backgroundColor: colors.bg,

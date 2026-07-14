@@ -178,13 +178,11 @@ const s = StyleSheet.create({
     shadowOpacity: 0.18,
     shadowRadius: 3,
     shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
   },
   lifting: {
     zIndex: 12, // 드는 동안은 다른 오브젝트 위로
     shadowOpacity: 0.32,
     shadowRadius: 6,
-    elevation: 8,
   },
   pin: {
     position: "absolute",
