@@ -19,14 +19,14 @@ export function speciesEmoji(key: string | null | undefined): string {
 }
 
 export type Costume =
-  | "none" | "straw_hat" | "ribbon" | "scarf" | "crown"
+  | "none" | "straw_hat" | "ribbon" | "sunny_doll" | "crown"
   | "halo" | "flower_crown" | "sprout_pin" | "party_hat";
 
 export const COSTUMES: { key: Costume; name: string }[] = [
   { key: "none", name: "기본" },
   { key: "straw_hat", name: "밀짚모자" },
   { key: "ribbon", name: "리본" },
-  { key: "scarf", name: "목도리" },
+  { key: "sunny_doll", name: "맑음인형" },
   { key: "crown", name: "왕관" },
   { key: "halo", name: "천사링" },
   { key: "flower_crown", name: "꽃화관" },

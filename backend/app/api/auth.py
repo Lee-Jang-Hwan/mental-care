@@ -56,7 +56,7 @@ class ProfileUpdate(BaseModel):
     nickname: str | None = Field(default=None, max_length=20)
     pet_name: str | None = Field(default=None, max_length=20)
     pet_species: str | None = Field(default=None, pattern=r"^(hamster|cat|dog|rabbit|penguin|chick|redpanda|snowman|worrydoll)$")
-    pet_costume: str | None = Field(default=None, pattern=r"^(none|straw_hat|ribbon|scarf|crown|halo|flower_crown|sprout_pin|party_hat)$")
+    pet_costume: str | None = Field(default=None, pattern=r"^(none|straw_hat|ribbon|sunny_doll|crown|halo|flower_crown|sprout_pin|party_hat)$")
     speech_style: str | None = Field(default=None, pattern=r"^(반말|존댓말)$")
     gender: str | None = Field(default=None, pattern=r"^(male|female|none)$")
 

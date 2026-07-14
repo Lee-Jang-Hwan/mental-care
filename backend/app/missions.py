@@ -65,7 +65,7 @@ COSTUME_UNLOCKS: dict[str, int] = {
     "none": 0,
     "straw_hat": 3,
     "ribbon": 7,
-    "scarf": 15,
+    "sunny_doll": 15,
     "crown": 30,
 }
 

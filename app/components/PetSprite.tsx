@@ -89,7 +89,7 @@ const EXPR: Record<string, string> = {
 const COSTUME: Record<string, ReturnType<typeof require>> = {
   straw_hat: require("../assets/pets/costume-straw_hat.png"),
   ribbon: require("../assets/pets/costume-ribbon.png"),
-  scarf: require("../assets/pets/costume-scarf.png"),
+  sunny_doll: require("../assets/pets/costume-sunny_doll.png"),
   crown: require("../assets/pets/costume-crown.png"),
   halo: require("../assets/pets/costume-halo.png"),
   flower_crown: require("../assets/pets/costume-flower_crown.png"),
@@ -97,12 +97,12 @@ const COSTUME: Record<string, ReturnType<typeof require>> = {
   party_hat: require("../assets/pets/costume-party_hat.png"),
 };
 
-// 코스튬 이미지의 실제 세로/가로 비 — 정사각 박스에 넣으면 세로 여백만큼 밀려
+// 코스튬 이미지의 실제 세로/가로 비 (sunny_doll=맑음인형, 들기 소품) — 정사각 박스에 넣으면 세로 여백만큼 밀려
 // '들고 있는' 모양이 되므로, 반드시 실비율 높이로 그린다 (tools/costume_preview.py로 튜닝)
 const COSTUME_RATIO: Record<string, number> = {
   straw_hat: 0.64,
   ribbon: 0.78,
-  scarf: 0.92,
+  sunny_doll: 1.31,
   crown: 0.76,
   halo: 0.58,
   flower_crown: 0.54,
@@ -117,7 +117,7 @@ const FIT: Record<string, Fit> = {
   straw_hat: { w: 0.56, x: 0.24, y: -0.1 },
   crown: { w: 0.34, x: 0.34, y: -0.06 },
   ribbon: { w: 0.24, x: 0.57, y: 0.05 },
-  scarf: { w: 0.52, x: 0.25, y: 0.45 },
+  sunny_doll: { w: 0.34, x: 0.62, y: 0.4 }, // 몸 옆에 든 맑음인형
   halo: { w: 0.44, x: 0.29, y: -0.14, behind: true },
   flower_crown: { w: 0.5, x: 0.26, y: -0.08 },
   sprout_pin: { w: 0.22, x: 0.58, y: 0.02 },
@@ -130,7 +130,7 @@ const FIT_OVERRIDE: Record<string, Partial<Record<string, Fit>>> = {
     straw_hat: { w: 0.72, x: 0.14, y: 0.08, behind: true },
     crown: { w: 0.32, x: 0.35, y: 0.12, behind: true },
     ribbon: { w: 0.24, x: 0.63, y: 0.3 },
-    scarf: { w: 0.52, x: 0.25, y: 0.58 },
+    sunny_doll: { w: 0.34, x: 0.62, y: 0.48 },
     halo: { w: 0.44, x: 0.29, y: -0.18, behind: true },
     flower_crown: { w: 0.46, x: 0.28, y: 0.1, behind: true },
     sprout_pin: { w: 0.22, x: 0.63, y: 0.3 },
@@ -139,14 +139,14 @@ const FIT_OVERRIDE: Record<string, Partial<Record<string, Fit>>> = {
   penguin: {
     straw_hat: { w: 0.56, x: 0.24, y: -0.13 },
     crown: { w: 0.34, x: 0.34, y: -0.08 },
-    scarf: { w: 0.52, x: 0.25, y: 0.44 },
+
     flower_crown: { w: 0.5, x: 0.26, y: -0.1 },
     party_hat: { w: 0.34, x: 0.34, y: -0.28 },
   },
   snowman: {
     straw_hat: { w: 0.52, x: 0.26, y: -0.13 },
     crown: { w: 0.32, x: 0.35, y: -0.09 },
-    scarf: { w: 0.52, x: 0.25, y: 0.4 },
+    sunny_doll: { w: 0.34, x: 0.62, y: 0.42 },
     flower_crown: { w: 0.46, x: 0.28, y: -0.11 },
     party_hat: { w: 0.32, x: 0.35, y: -0.28 },
   },
@@ -154,7 +154,7 @@ const FIT_OVERRIDE: Record<string, Partial<Record<string, Fit>>> = {
     straw_hat: { w: 0.62, x: 0.19, y: -0.02, behind: true },
     crown: { w: 0.3, x: 0.36, y: 0.0, behind: true },
     ribbon: { w: 0.24, x: 0.58, y: 0.16 },
-    scarf: { w: 0.52, x: 0.25, y: 0.48 },
+    sunny_doll: { w: 0.34, x: 0.62, y: 0.44 },
     halo: { w: 0.44, x: 0.29, y: -0.2, behind: true },
     flower_crown: { w: 0.48, x: 0.27, y: -0.02, behind: true },
     sprout_pin: { w: 0.22, x: 0.58, y: 0.16 },
