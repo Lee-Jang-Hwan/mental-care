@@ -71,7 +71,7 @@ export default function RetroOverlay({
             <View style={s.summaryRow}>
               <View style={s.summaryChip}>
                 <Text style={s.summaryNum}>{w.checkin_days}</Text>
-                <Text style={s.summaryLabel}>체크인한 날</Text>
+                <Text style={s.summaryLabel}>마음 날씨를 남긴 날</Text>
               </View>
               <View style={s.summaryChip}>
                 <Text style={s.summaryNum}>

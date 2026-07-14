@@ -72,7 +72,7 @@ def _week_summary(db: sqlite3.Connection, user_id: int) -> dict:
 
 def _summary_text(s: dict) -> str:
     emo = "·".join(f"{e['emotion']}({e['count']}회)" for e in s["top_emotions"]) or "기록 없음"
-    return f"체크인 {s['checkin_days']}일, 주요 감정 {emo}, 미션 {s['missions_done']}개 완료"
+    return f"마음 날씨 {s['checkin_days']}일, 주요 감정 {emo}, 미션 {s['missions_done']}개 완료"
 
 
 class RetroSubmit(BaseModel):

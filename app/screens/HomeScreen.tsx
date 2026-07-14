@@ -760,7 +760,7 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           <Pressable style={s.forestCard} onPress={() => {}}>
             <Text style={s.forestTitle}>🌰 도토리 {forest?.acorns ?? 0}개</Text>
             <Text style={s.forestSub}>
-              체크인·대화·미션으로 하루 {forest?.daily_cap ?? 5}개까지 모여요
+              마음 날씨·대화·미션으로 하루 {forest?.daily_cap ?? 5}개까지 모여요
             </Text>
 
             <Pressable

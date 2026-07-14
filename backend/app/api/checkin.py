@@ -240,8 +240,8 @@ async def checkin_followup(
             gender=user["gender"] if "gender" in user.keys() else "none",
             long_input=len(body.text.strip()) >= 80,
             extra_context=(
-                "[체크인 후속 대화]\n"
-                f"- 사용자가 '{emotion}' 체크인을 했고, 네가 이렇게 물었어: \"{care['question']}\"\n"
+                "[마음 날씨 후속 대화]\n"
+                f"- 사용자가 오늘 마음 날씨를 '{emotion}'(이)라고 알려줬고, 네가 이렇게 물었어: \"{care['question']}\"\n"
                 "- 그 질문에서 이어지는 대화야. 친구처럼 자연스럽게 받아줘.\n"
                 "- 사용자가 '없어', '몰라', '그냥'이라고 하면 그 답을 그대로 존중해 —"
                 " 같은 질문을 다시 묻거나 좋은 점을 찾아보라고 하지 마."
