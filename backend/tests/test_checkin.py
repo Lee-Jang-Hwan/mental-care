@@ -271,7 +271,7 @@ def test_followup_fires_correction_engine(mock_llm):
     assert body["route"] == "correction"
     tail = mock_llm.last_messages[-1]["content"]  # 동적 컨텍스트는 마지막 user 메시지에
     assert "사회비교" in tail            # 새 8번째 유형 감지
-    assert "체크인 후속 대화" in tail     # 후속 컨텍스트 주입
+    assert "마음 날씨 후속 대화" in tail   # 후속 컨텍스트 주입
 
 
 def test_followup_positive_saves_good_moment(mock_llm):

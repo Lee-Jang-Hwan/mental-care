@@ -51,7 +51,7 @@ def test_retro_unavailable_without_checkins():
 
 
 def test_retro_flow_and_weekly_uniqueness(mock_llm):
-    # 체크인이 생기면 회고 열림
+    # 마음 날씨이 생기면 회고 열림
     client.post("/checkin", json={"emotion": "뿌듯", "intensity": 4}, headers=_h())
     s = client.get("/retro/status", headers=_h()).json()
     assert s["available"] is True
@@ -63,7 +63,7 @@ def test_retro_flow_and_weekly_uniqueness(mock_llm):
     assert r.json()["reply"] == "이번 주도 잘 버텼네, 대견해."
     tail = mock_llm.last_messages[-1]["content"]  # 동적 컨텍스트는 마지막 user 메시지에
     assert "주간 회고 시간" in tail
-    assert "체크인" in tail  # 주간 요약 주입
+    assert "마음 날씨" in tail  # 주간 요약 주입
 
     # 같은 주 재제출 → 409, status는 done
     assert client.post("/retro", json={"answer": "또"}, headers=_h()).status_code == 409
