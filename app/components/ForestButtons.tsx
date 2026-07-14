@@ -17,8 +17,7 @@ const IMG = {
   campfireOff: require("../assets/forest/obj/campfire-off.png"), // 271×106 (장작만)
   bookshelf: require("../assets/forest/obj/bookshelf.png"),  // 243×299
   nest: require("../assets/forest/obj/nest.png"),            // 258×209 (병아리 포함)
-  sprout1: require("../assets/forest/obj/sprout1.png"),      // 73×75
-  sprout2: require("../assets/forest/obj/sprout2.png"),      // 82×96
+  wateringcan: require("../assets/forest/obj/wateringcan.png"), // 1053×601 (물방울 포함)
   flower4: require("../assets/forest/obj/flower4.png"),      // 122×187
 };
 
@@ -176,7 +175,7 @@ export function StoryShelf({ ready, onPress }: { ready: boolean; onPress: () => 
   );
 }
 
-// ── 텃밭 (미션) — 대기 미션이 있으면 새싹이 반짝인다 ──
+// ── 물뿌리개 (미션) — "나를 돌보는 작은 행동" = 물 주기. 대기 미션이 있으면 반짝인다 ──
 export function SproutPatch({
   pending,
   bloomed = false,
@@ -216,12 +215,11 @@ export function SproutPatch({
           ],
         }}
       >
-        <Image source={IMG.sprout1} style={{ width: 26, height: 27 }} resizeMode="contain" />
-        {/* 미션 완료 — 가운데에 꽃이 핀다 */}
+        <Image source={IMG.wateringcan} style={{ width: 62, height: 35 }} resizeMode="contain" />
+        {/* 미션 완료 — 물 준 자리에 꽃이 핀다 */}
         {bloomed && (
           <Image source={IMG.flower4} style={{ width: 24, height: 37 }} resizeMode="contain" />
         )}
-        <Image source={IMG.sprout2} style={{ width: 28, height: 33 }} resizeMode="contain" />
         {pending && <Sparkle size={14} style={{ top: -12, right: 2 }} />}
       </Animated.View>
     </Pressable>
