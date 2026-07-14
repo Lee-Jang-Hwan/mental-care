@@ -62,6 +62,20 @@ const BODY: Record<string, Record<string, ReturnType<typeof require>>> = {
     sad: require("../assets/pets/redpanda-sad.png"),
     neutral: require("../assets/pets/redpanda-neutral.png"),
   },
+  snowman: {
+    joy: require("../assets/pets/snowman-joy.png"),
+    calm: require("../assets/pets/snowman-calm.png"),
+    anxious: require("../assets/pets/snowman-anxious.png"),
+    sad: require("../assets/pets/snowman-sad.png"),
+    neutral: require("../assets/pets/snowman-neutral.png"),
+  },
+  worrydoll: {
+    joy: require("../assets/pets/worrydoll-joy.png"),
+    calm: require("../assets/pets/worrydoll-calm.png"),
+    anxious: require("../assets/pets/worrydoll-anxious.png"),
+    sad: require("../assets/pets/worrydoll-sad.png"),
+    neutral: require("../assets/pets/worrydoll-neutral.png"),
+  },
 };
 
 const EXPR: Record<string, string> = {
@@ -88,7 +102,7 @@ const FIT: Record<string, { w: number; x: number; y: number }> = {
 };
 
 // 종별 머리 높이 보정 — 귀·머리 위치가 다른 종은 머리 장식만 살짝 이동
-const HEAD_Y: Record<string, number> = { rabbit: -0.08, cat: -0.03, redpanda: -0.03 };
+const HEAD_Y: Record<string, number> = { rabbit: -0.08, cat: -0.03, redpanda: -0.03, worrydoll: -0.07 };
 
 export default function PetSprite({ species, quadrant, costume = "none", size = 96 }: Props) {
   const body = BODY[species] ?? BODY.hamster;
