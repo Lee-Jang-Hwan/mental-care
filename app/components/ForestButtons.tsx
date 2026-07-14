@@ -17,8 +17,7 @@ const IMG = {
   campfireOff: require("../assets/forest/obj/campfire-off.png"), // 271×106 (장작만)
   bookshelf: require("../assets/forest/obj/bookshelf.png"),  // 243×299
   nest: require("../assets/forest/obj/nest.png"),            // 258×209 (병아리 포함)
-  wateringcan: require("../assets/forest/obj/wateringcan.png"), // 1053×601 (물방울 포함)
-  flower4: require("../assets/forest/obj/flower4.png"),      // 122×187
+  wateringcan: require("../assets/forest/obj/wateringcan.png"), // 420×240 (물방울 포함)
 };
 
 // 세계 오브젝트 공통 문법 — "만질 수 있는 것은 숨 쉬고, 만지면 콩 반응한다"
@@ -215,12 +214,15 @@ export function SproutPatch({
           ],
         }}
       >
+        {/* 물뿌리개 단독 (다른 오브젝트와 안 묶임) — 완료는 반짝임으로만 표시 */}
         <Image source={IMG.wateringcan} style={{ width: 62, height: 35 }} resizeMode="contain" />
-        {/* 미션 완료 — 물 준 자리에 꽃이 핀다 */}
-        {bloomed && (
-          <Image source={IMG.flower4} style={{ width: 24, height: 37 }} resizeMode="contain" />
-        )}
         {pending && <Sparkle size={14} style={{ top: -12, right: 2 }} />}
+        {bloomed && (
+          <>
+            <Sparkle size={11} style={{ top: -8, left: 4 }} />
+            <Sparkle size={9} style={{ top: 2, right: -4 }} />
+          </>
+        )}
       </Animated.View>
     </Pressable>
   );
