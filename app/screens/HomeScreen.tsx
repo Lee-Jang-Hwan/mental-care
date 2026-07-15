@@ -650,6 +650,13 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
               </Pressable>
             )}
 
+            {/* BA 브리지 — 가라앉은 날, 초소형 미션 초대 (프로토콜 ② — 강요 없는 버튼 하나) */}
+            {speech.suggest_mission && followupThread.length === 0 && (
+              <Pressable style={s.missionBridgeBtn} onPress={() => setMissionOpen(true)}>
+                <Text style={s.missionBridgeText}>🌱 아주 작은 것 하나만, 같이 해볼래?</Text>
+              </Pressable>
+            )}
+
             {/* 후속 질문 + 미니 대화 스레드 — 입력창은 닫기 전까지 유지 */}
             {speech.followup_question && (
               <>
@@ -1220,6 +1227,14 @@ const s = StyleSheet.create({
     alignItems: "center",
   },
   breathBtnText: { fontSize: 13.5, fontWeight: "700", color: "#3A5A7A" },
+  missionBridgeBtn: {
+    marginTop: 10,
+    backgroundColor: "#E4EFDC",
+    borderRadius: 12,
+    paddingVertical: 11,
+    alignItems: "center",
+  },
+  missionBridgeText: { fontSize: 13.5, fontWeight: "700", color: "#4E7C3A" },
   acornCount: {
     position: "absolute",
     top: -3,

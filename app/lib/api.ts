@@ -232,6 +232,7 @@ export interface CheckinResponse {
   safety: SafetyPayload | null;
   followup_question: string | null; // A1 — 감정별 후속 질문
   suggest_breathing: boolean;       // A2 — 함께 숨쉬기 제안
+  suggest_mission: boolean;         // BA 브리지 — 가라앉은 날, 초소형 미션 초대
   earned_decor: { type: string; note: string | null } | null; // 해자 A
   photo_warning?: string; // 클라이언트 전용 — 사진 업로드 실패를 무언 유실시키지 않기 위한 안내
 }

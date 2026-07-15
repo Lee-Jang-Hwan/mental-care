@@ -81,6 +81,16 @@ def test_correction_checkin_injects_seed(mock_llm):
     assert "오늘 힘이 많이 빠졌구나" in tail
 
 
+def test_ba_bridge_on_low_days(mock_llm):
+    """BA 브리지 — 가라앉음에만 미션 초대, 긍정·위기엔 없음."""
+    r = _post({"emotion": "무기력", "intensity": 2})
+    assert r.json()["suggest_mission"] is True
+    r = _post({"emotion": "편안", "intensity": 2})
+    assert r.json()["suggest_mission"] is False
+    r = _post({"emotion": "우울", "intensity": 5, "free_text": "죽고 싶어"})
+    assert r.json()["suggest_mission"] is False  # 위기 — 케어 루프 대신 안전 응답
+
+
 def test_crisis_l3_skips_llm(mock_llm):
     r = _post({"emotion": "우울", "intensity": 5, "free_text": "더는 못 버티겠어. 죽고 싶어"})
     assert r.status_code == 200

@@ -47,6 +47,7 @@ class CheckinResponse(BaseModel):
     safety: dict | None = None            # 위기 시 핫라인 등
     followup_question: str | None = None  # A1 — 감정별 근거 기반 후속 질문
     suggest_breathing: bool = False       # A2 — 함께 숨쉬기 제안 (긴장 4+)
+    suggest_mission: bool = False         # BA 브리지 — 가라앉은 날, 초소형 미션 초대
     earned_decor: dict | None = None      # 해자 A — 하루 첫 체크인이 남긴 기억 오브젝트
 
 
@@ -172,7 +173,7 @@ async def create_checkin(
     care = (
         followup_for(checkin_id, emotion, body.intensity)
         if not signal.is_crisis
-        else {"question": None, "suggest_breathing": False}
+        else {"question": None, "suggest_breathing": False, "suggest_mission": False}
     )
     return CheckinResponse(
         checkin_id=checkin_id,
@@ -182,6 +183,7 @@ async def create_checkin(
         safety=safety_payload,
         followup_question=care["question"],
         suggest_breathing=care["suggest_breathing"],
+        suggest_mission=care.get("suggest_mission", False),
         earned_decor=earned_decor,
     )
 

@@ -44,10 +44,19 @@ FOLLOWUP_QUESTIONS: dict[str, list[str]] = {
 
 
 def followup_for(checkin_id: int, emotion: str, intensity: int) -> dict:
-    """체크인 → {question, suggest_breathing}. 결정적(같은 체크인=같은 질문)."""
+    """체크인 → {question, suggest_breathing, suggest_mission}. 결정적(같은 체크인=같은 질문).
+
+    suggest_mission = BA 브리지 (프로토콜 §3 라우팅: 부정·가라앉음 → ②행동활성화 연결).
+    강요가 아니라 초대 — 앱은 버튼 하나만 보여주고, 눌러야만 미션 팝업이 열린다.
+    """
     quadrant = EMOTIONS.get(emotion, EMOTIONS["그냥그럼"])[0]
     key = "loneliness" if emotion == "외로움" else quadrant
     bank = FOLLOWUP_QUESTIONS.get(key, FOLLOWUP_QUESTIONS["neutral"])
     question = bank[checkin_id % len(bank)]
     suggest_breathing = quadrant == "negative_high" and intensity >= 4
-    return {"question": question, "suggest_breathing": suggest_breathing}
+    suggest_mission = quadrant == "negative_low"
+    return {
+        "question": question,
+        "suggest_breathing": suggest_breathing,
+        "suggest_mission": suggest_mission,
+    }
