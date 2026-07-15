@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>AI 펫 멘탈케어 서비스 위미(Wemii) 소개서</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "AppleMyungjo", "Nanum Myeongjo", "Batang", serif;
+    color: #111; background: #fff;
+    width: 210mm; height: 297mm;
+    padding: 13mm 18mm 20mm;
+    font-size: 10pt; line-height: 1.46;
+  }
+  .doc-title {
+    text-align: center; font-size: 16pt; font-weight: 700; letter-spacing: 1px;
+    padding-bottom: 3.5mm; border-bottom: 2.2px solid #111; margin-bottom: 4mm;
+  }
+  .doc-sub { text-align: center; font-size: 9.5pt; color: #333; margin-bottom: 4.5mm; }
+  table.meta { width: 100%; border-collapse: collapse; margin-bottom: 4.5mm; font-size: 9.5pt; }
+  table.meta th, table.meta td { border: 1px solid #555; padding: 1.6mm 2.5mm; }
+  table.meta th { background: #f2f2f2; width: 22mm; font-weight: 700; text-align: center; }
+  h2 { font-size: 10.8pt; font-weight: 700; margin: 3.2mm 0 1.4mm; }
+  ul { list-style: none; }
+  li { padding-left: 4.5mm; text-indent: -4.5mm; margin-bottom: 0.7mm; }
+  li:before { content: "○ "; }
+  li.dash { padding-left: 9mm; text-indent: -4mm; }
+  li.dash:before { content: "- "; }
+  .foot { position: absolute; bottom: 9mm; left: 0; right: 0; text-align: center; font-size: 9pt; color: #444; }
+  b { font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="doc-title">AI 펫 멘탈케어 서비스 「위미(Wemii)」 소개서</div>
+<div class="doc-sub">학생 마음건강의 일상적 돌봄과 위기 신호 조기 발견을 위한 교육 현장 협력 제안</div>
+
+<table class="meta">
+  <tr>
+    <th>서비스명</th><td>위미(Wemii) — "we + me", 나와 함께 자라는 마음 돌봄 친구</td>
+    <th>형태</th><td>모바일 앱 (안드로이드, iOS 준비 중)</td>
+  </tr>
+  <tr>
+    <th>대상</th><td>초등 고학년 ~ 고등학생 및 일반 (만 14세 미만은 법정대리인 동의 체계 적용)</td>
+    <th>현황</th><td>비공개 베타 운영</td>
+  </tr>
+</table>
+
+<h2>1. 위미는 무엇인가</h2>
+<ul>
+  <li>학생이 <b>자신을 닮아가는 AI 펫</b>을 돌보며 마음을 기록하고 대화하는 멘탈케어 앱임.</li>
+  <li>펫은 학생의 투영(投影) — <b>펫을 돌보는 행위가 곧 자기 자신을 돌보는 경험</b>이 되도록 설계함.</li>
+  <li>하루 1분 감정 기록(마음 날씨), 판단하지 않는 대화, 작은 실천 미션, 함께 숨쉬기, 월간 마음 리포트 등
+      근거 기반 심리 기법(감정 명명, 행동 활성화, 인지 재구성, 음미, 자기자비)을 놀이처럼 담음.</li>
+</ul>
+
+<h2>2. 문제 인식과 위미의 해결 방식</h2>
+<ul>
+  <li><b>문제</b>: 청소년 우울·불안의 증가에 비해, 상담실 방문은 낙인 우려로 문턱이 높고,
+      위기 신호는 겉으로 드러난 뒤에야 발견되는 경우가 많음. 특히 초등학생은 감정을 말로 표현하기 어려움.</li>
+  <li><b>해결</b>: 상담이 아닌 <b>"펫 키우기"라는 낙인 없는 형식</b>으로 매일의 감정 표현을 습관화하고,
+      감정 격자·이모지 등 <b>말이 서툰 학생도 쓸 수 있는 표현 도구</b>를 제공함.</li>
+  <li>위기 표현 감지 시 AI 응답을 중단하고 <b>전문기관(자살예방상담전화 109 등) 연결 안내를 즉시 고정 제공</b>함.</li>
+  <li>학교 도입 시, 우려 신호를 담당 상담(전문상담교사) 체계와 연계하는 <b>조기 발견 기능</b>을
+      협의하여 설계할 수 있음(대화 내용은 전달하지 않고 신호만 — 세부 방식은 협의 사항).</li>
+</ul>
+
+<h2>3. 로컬 AI(LLM)의 적용과 작동 규칙</h2>
+<ul>
+  <li>대화 AI는 외부 상용 AI(챗GPT 등)가 아닌, <b>자체 서버에서 직접 구동하는 한국어 특화 오픈소스
+      모델(EXAONE)</b>을 사용함 — <b>학생의 대화가 외부 AI 기업으로 전송되지 않음.</b></li>
+  <li><b>안전 우선 작동 순서</b>: 모든 입력은 AI보다 먼저 <b>규칙 기반 안전 필터(위기 표현 사전)</b>를 통과함.
+    <ul>
+      <li class="dash">위기 표현 감지 시: AI를 거치지 않고 사전에 확정된 안전 안내문만 제공 (오작동 여지 차단)</li>
+      <li class="dash">일반 대화: AI 응답 생성 후에도 길이·금칙어·어투를 후처리로 재검증</li>
+    </ul>
+  </li>
+  <li>의학적 진단·치료를 표방하지 않는 <b>웰니스(비의료) 경계</b>를 준수하며, 위기 대응 문구·감지 사전은
+      임상 전문가 검수 절차를 거쳐 단계적으로 도입할 계획임.</li>
+</ul>
+
+<h2>4. 보안·개인정보 보호</h2>
+<ul>
+  <li>감정 기록·대화 원문은 <b>필드 단위 암호화(AES 기반)</b> 저장 — <b>운영자를 포함해 누구도 원문을 열람할 수 없음.</b></li>
+  <li>사진은 위치정보 등 메타데이터(EXIF) 제거 후 파일 단위 암호화, 전송 구간은 TLS(HTTPS) 암호화.</li>
+  <li>개인정보 최소 수집(소셜 로그인 식별자·생년월일·닉네임 수준), 탈퇴 시 전체 즉시 파기,
+      운영 도구는 원문 없이 건수·라벨만 취급.</li>
+  <li>만 14세 미만 학생은 법정대리인(보호자) 동의를 전제로 하며, 학교 단위 도입 시
+      가정통신문 등 <b>학교 현장에 맞는 동의 절차</b>를 함께 설계하고자 함.</li>
+</ul>
+
+<h2>5. 교육청과 논의하고 싶은 것</h2>
+<ul>
+  <li>1~2개 학교 <b>시범 운영(파일럿)</b> 설계 — 대상 학년, 동의 절차, 상담 체계(Wee클래스) 연계 방식.</li>
+  <li>학생 마음건강 데이터의 안전한 활용 원칙 수립(원문 비공개·신호 중심·최소 제공)에 대한 자문.</li>
+</ul>
+
+<div class="foot">위미(Wemii) · wemii.kr · 문의: 이장환 (dlwkdghks0807@gmail.com)</div>
+
+</body>
+</html>
