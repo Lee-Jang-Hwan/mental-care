@@ -10,18 +10,18 @@
     font-family: "AppleMyungjo", "Nanum Myeongjo", "Batang", serif;
     color: #111; background: #fff;
     width: 210mm; height: 297mm;
-    padding: 13mm 18mm 20mm;
-    font-size: 10pt; line-height: 1.46;
+    padding: 11mm 17mm 18mm;
+    font-size: 9.7pt; line-height: 1.42;
   }
   .doc-title {
     text-align: center; font-size: 16pt; font-weight: 700; letter-spacing: 1px;
-    padding-bottom: 3.5mm; border-bottom: 2.2px solid #111; margin-bottom: 4mm;
+    padding-bottom: 3mm; border-bottom: 2.2px solid #111; margin-bottom: 3mm;
   }
-  .doc-sub { text-align: center; font-size: 9.5pt; color: #333; margin-bottom: 4.5mm; }
-  table.meta { width: 100%; border-collapse: collapse; margin-bottom: 4.5mm; font-size: 9.5pt; }
+  .doc-sub { text-align: center; font-size: 9.3pt; color: #333; margin-bottom: 3.5mm; }
+  table.meta { width: 100%; border-collapse: collapse; margin-bottom: 3.5mm; font-size: 9.3pt; }
   table.meta th, table.meta td { border: 1px solid #555; padding: 1.6mm 2.5mm; }
   table.meta th { background: #f2f2f2; width: 22mm; font-weight: 700; text-align: center; }
-  h2 { font-size: 10.8pt; font-weight: 700; margin: 3.2mm 0 1.4mm; }
+  h2 { font-size: 10.5pt; font-weight: 700; margin: 2.8mm 0 1.2mm; }
   ul { list-style: none; }
   li { padding-left: 4.5mm; text-indent: -4.5mm; margin-bottom: 0.7mm; }
   li:before { content: "○ "; }
@@ -68,8 +68,8 @@
 
 <h2>3. 로컬 AI(LLM)의 적용과 작동 규칙</h2>
 <ul>
-  <li>대화 AI는 외부 상용 AI(챗GPT 등)가 아닌, <b>자체 서버에서 직접 구동하는 한국어 특화 오픈소스
-      모델(EXAONE)</b>을 사용함 — <b>학생의 대화가 외부 AI 기업으로 전송되지 않음.</b></li>
+  <li>대화 AI는 외부 상용 AI(챗GPT 등)가 아닌, <b>자체 서버에서 직접 구동하는 한국어 특화
+      언어모델(LLM)</b>을 사용함 — <b>학생의 대화가 외부 AI 기업으로 전송되지 않음.</b></li>
   <li><b>안전 우선 작동 순서</b>: 모든 입력은 AI보다 먼저 <b>규칙 기반 안전 필터(위기 표현 사전)</b>를 통과함.
     <ul>
       <li class="dash">위기 표현 감지 시: AI를 거치지 않고 사전에 확정된 안전 안내문만 제공 (오작동 여지 차단)</li>
@@ -90,10 +90,14 @@
       가정통신문 등 <b>학교 현장에 맞는 동의 절차</b>를 함께 설계하고자 함.</li>
 </ul>
 
-<h2>5. 교육청과 논의하고 싶은 것</h2>
+<h2>5. 시범 운영(파일럿) 제안</h2>
 <ul>
-  <li>1~2개 학교 <b>시범 운영(파일럿)</b> 설계 — 대상 학년, 동의 절차, 상담 체계(Wee클래스) 연계 방식.</li>
-  <li>학생 마음건강 데이터의 안전한 활용 원칙 수립(원문 비공개·신호 중심·최소 제공)에 대한 자문.</li>
+  <li><b>대상·규모</b>: 관내 1~2개교(전문상담교사 배치교 우선), 동의 학급 단위 — 약 2~6개 학급.</li>
+  <li><b>기간·단계</b>: 1개 학기(약 3~4개월). 1단계(앱 사용 + 위기 시 전문기관 안내) 안착 후,
+      2단계(상담교사 연계 신호 전달)를 학교·보호자 동의 아래 도입.</li>
+  <li><b>제공 사항</b>: 앱 전 기능, 보호자 동의 절차(가정통신문 안) 설계 지원, 운영 결과 통계 보고
+      (사용 지속률·상담 연계 건수 등 — 개인 식별·원문 없음).</li>
+  <li><b>요청 협조</b>: 시범교 섭외, 동의 절차 자문, Wee클래스 연계 방식 협의 (비용·일정은 협의로 정함).</li>
 </ul>
 
 <div class="foot">위미(Wemii) · wemii.kr · 문의: 이장환 (dlwkdghks0807@gmail.com)</div>
