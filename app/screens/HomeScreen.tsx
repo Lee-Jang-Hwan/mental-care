@@ -129,6 +129,10 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [growthOpen, setGrowthOpen] = useState(false);
   const [petAlerts, setPetAlerts] = useState<{ text: string; onSeen?: () => void }[]>([]);
   const [announceMsg, setAnnounceMsg] = useState<string | null>(null);
+  const [gratitudeOpen, setGratitudeOpen] = useState(false);
+  const [gratitudeDone, setGratitudeDone] = useState(false);
+  const [gratitudeText, setGratitudeText] = useState("");
+  const [gratitudeBusy, setGratitudeBusy] = useState(false);
   const needShownRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const t = timeTheme();
@@ -856,6 +860,15 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
         </Pressable>
       )}
 
+      {/* 저녁 감사 한 줄 (③ 음미) — 다른 초대 카드가 없을 때만 (저녁 표면 통합 §5) */}
+      {!chatOpen && !retro?.available && !wellbeing?.available &&
+        home.gratitude_invite && !gratitudeDone && (
+        <Pressable style={s.retroCard} onPress={() => setGratitudeOpen(true)}>
+          <Text style={s.retroText}>🌙 오늘의 좋았던 순간 하나</Text>
+          <Text style={s.retroSub}>{home.pet_name}가 궁금해해요</Text>
+        </Pressable>
+      )}
+
 
 
       {/* 대화 오버레이 — 숲과 펫이 뒤로 비침 */}
@@ -878,6 +891,62 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           onDone={refresh}
         />
       )}
+
+      {/* 저녁 감사 입력 — 원터치 탈출구('오늘은 딱히 없어') 필수, 재시도·설득 없음 */}
+      <Modal statusBarTranslucent visible={gratitudeOpen} transparent animationType="fade" onRequestClose={() => setGratitudeOpen(false)}>
+        <Pressable style={s.modalDim} onPress={() => setGratitudeOpen(false)}>
+          <Pressable style={s.gratitudeCard} onPress={() => {}}>
+            <Text style={s.gratitudeQ}>🌙 {home.gratitude_invite}</Text>
+            <TextInput
+              style={s.gratitudeInput}
+              value={gratitudeText}
+              onChangeText={setGratitudeText}
+              placeholder="작은 것일수록 좋아요"
+              placeholderTextColor={colors.subtext}
+              multiline
+              maxLength={300}
+            />
+            <Pressable
+              style={[s.gratitudeSave, (gratitudeBusy || !gratitudeText.trim()) && { opacity: 0.5 }]}
+              disabled={gratitudeBusy || !gratitudeText.trim()}
+              onPress={async () => {
+                setGratitudeBusy(true);
+                try {
+                  const res = await api.gratitudeSave(gratitudeText.trim());
+                  setGratitudeOpen(false);
+                  setGratitudeDone(true);
+                  setGratitudeText("");
+                  setAnnounceMsg(res.reply);
+                  setTimeout(() => setAnnounceMsg(null), 6500);
+                } catch {
+                  setGratitudeOpen(false);
+                } finally {
+                  setGratitudeBusy(false);
+                }
+              }}
+            >
+              <Text style={s.gratitudeSaveText}>들려주기</Text>
+            </Pressable>
+            <Pressable
+              style={s.gratitudeSkip}
+              disabled={gratitudeBusy}
+              onPress={async () => {
+                setGratitudeBusy(true);
+                try {
+                  const res = await api.gratitudeSkip();
+                  setAnnounceMsg(res.reply);
+                  setTimeout(() => setAnnounceMsg(null), 6500);
+                } catch {}
+                setGratitudeOpen(false);
+                setGratitudeDone(true);
+                setGratitudeBusy(false);
+              }}
+            >
+              <Text style={s.gratitudeSkipText}>오늘은 딱히 없어</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* 숲 상점 — 도토리로 간식·장식 */}
       <Modal statusBarTranslucent visible={forestOpen} transparent animationType="fade" onRequestClose={() => setForestOpen(false)}>
@@ -1518,6 +1587,34 @@ const s = StyleSheet.create({
     textShadowColor: "#00000044",
     textShadowRadius: 3,
   },
+  gratitudeCard: {
+    width: "88%",
+    backgroundColor: "#FFFDF6",
+    borderRadius: 18,
+    padding: 20,
+    gap: 12,
+  },
+  gratitudeQ: { fontSize: 15, fontWeight: "700", color: colors.text, lineHeight: 22 },
+  gratitudeInput: {
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#EFE6D2",
+    padding: 12,
+    minHeight: 72,
+    textAlignVertical: "top",
+    fontSize: 14,
+    color: colors.text,
+  },
+  gratitudeSave: {
+    backgroundColor: "#5F9268",
+    borderRadius: 999,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  gratitudeSaveText: { color: "#fff", fontWeight: "700", fontSize: 15 },
+  gratitudeSkip: { alignItems: "center", paddingVertical: 6 },
+  gratitudeSkipText: { color: colors.subtext, fontSize: 13.5 },
   retroCard: {
     position: "absolute",
     bottom: 190,

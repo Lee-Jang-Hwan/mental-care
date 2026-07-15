@@ -269,6 +269,8 @@ export interface PetHome {
   need: { kind: string; text: string } | null;
   murmurs: string[];
   treat_basket: number;
+  // 저녁 감사 초대 — 자격 충족 시 초대 문구 (같은 날 재발동 없음, 서버가 소진 관리)
+  gratitude_invite: string | null;
   forest_arc: "recovering" | null; // 해자 A — 회복 궤적
   is_birthday: boolean; // P1 생일 스페셜
   birthday_gift: { type: string; note: string | null } | null; // 케이크 새 지급 시
@@ -462,6 +464,9 @@ export const api = {
       "/wellbeing",
       { answers },
     ),
+  gratitudeSave: (text: string) =>
+    request<{ reply: string }>("POST", "/gratitude", { text }),
+  gratitudeSkip: () => request<{ reply: string }>("POST", "/gratitude/skip"),
   sendFeedback: (text: string) =>
     request<{ ok: boolean }>("POST", "/feedback", { text }),
   forestTreatBuy: () =>

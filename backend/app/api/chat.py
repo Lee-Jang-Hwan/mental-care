@@ -5,6 +5,7 @@
 - 최근 대화 N턴 + 사용자 맥락(말투·요약·오늘감정)을 주입
 - 모든 대화 내용은 암호화 저장
 """
+import datetime as _dt
 import json
 import sqlite3
 
@@ -284,6 +285,109 @@ def chat_history(
     ]
 
 
+# ── 저녁 감사 한 줄 (웰니스보강 ③, 케어 검수 2026-07-15 반영) ─────────────
+# 근거: 프로토콜 ④ 음미 (g=0.19 — 긍정정서 증진·참여 기능으로만, 효과 주장 금지).
+# 규칙: 저녁(18~23시)·오늘 체크인 있음·오늘 좋은 순간 없음·최근 14일 위기 없음(G4)·
+# 오늘 부정 강도 4+ 없음·주 3회 상한·'없어' 다음날 쿨다운·같은 날 재발동 금지.
+# '없어' 횟수·연속 기록은 어떤 표면에도 노출 금지 (리포트 포함).
+GRATITUDE_INVITE = "오늘 하루 중에, 작게라도 좋았던 순간 하나만 나한테 들려줄래?"
+GRATITUDE_SAVED = "오 좋다, 그 순간. 내가 잘 보관해 둘게."
+GRATITUDE_SKIPPED = "응, 그런 날도 있지. 솔직하게 말해줘서 좋아."
+
+
+def _is_evening() -> bool:
+    return 18 <= _dt.datetime.now().hour <= 23
+
+
+def _gratitude_eligible(db: sqlite3.Connection, uid: int) -> bool:
+    if not _is_evening():
+        return False
+    # 오늘 체크인 있음 (재료 있는 날만) + 부정 강도 4+ 억제 (그날은 A1이 케어 담당)
+    today_rows = db.execute(
+        "SELECT valence, intensity FROM checkins WHERE user_id = ?"
+        " AND date(created_at) = date('now', 'localtime')",
+        (uid,),
+    ).fetchall()
+    if not today_rows:
+        return False
+    if any(r["valence"] is not None and r["valence"] < 0 and (r["intensity"] or 3) >= 4
+           for r in today_rows):
+        return False
+    # 오늘 이미 저장된 좋은 순간이 있으면 중복 초대 안 함
+    if db.execute(
+        "SELECT 1 FROM good_moments WHERE user_id = ?"
+        " AND date(created_at) = date('now', 'localtime') LIMIT 1", (uid,)
+    ).fetchone():
+        return False
+    # 최근 14일 위기 억제 — G4 (창 길이는 전문가 검수 패키지에 상정)
+    for table in ("checkins", "messages"):
+        if db.execute(
+            f"SELECT 1 FROM {table} WHERE user_id = ? AND route LIKE 'crisis%'"
+            " AND created_at >= datetime('now', 'localtime', '-14 days') LIMIT 1", (uid,)
+        ).fetchone():
+            return False
+    # 같은 날 재발동 금지 (오늘 이미 초대함 — '없어'도 소진)
+    if db.execute(
+        "SELECT 1 FROM gratitude_log WHERE user_id = ? AND action = 'shown'"
+        " AND date(created_at) = date('now', 'localtime') LIMIT 1", (uid,)
+    ).fetchone():
+        return False
+    # '없어' 다음날 쿨다운 — 바로 다음날 다시 물으면 존중이 무효가 된다
+    if db.execute(
+        "SELECT 1 FROM gratitude_log WHERE user_id = ? AND action = 'skipped'"
+        " AND date(created_at) >= date('now', 'localtime', '-1 day') LIMIT 1", (uid,)
+    ).fetchone():
+        return False
+    # 주간 상한 3회 (매일은 '저녁 숙제'가 된다)
+    weekly = db.execute(
+        "SELECT COUNT(*) AS c FROM gratitude_log WHERE user_id = ? AND action = 'shown'"
+        " AND created_at >= datetime('now', 'localtime', '-7 days')", (uid,)
+    ).fetchone()["c"]
+    return weekly < 3
+
+
+def _gratitude_invite_and_mark(db: sqlite3.Connection, uid: int) -> str | None:
+    """오늘의 초대 — 자격이 되면 초대 문구를 주고 'shown'으로 소진 처리."""
+    if not _gratitude_eligible(db, uid):
+        return None
+    db.execute("INSERT INTO gratitude_log (user_id, action) VALUES (?, 'shown')", (uid,))
+    db.commit()
+    return GRATITUDE_INVITE
+
+
+class GratitudeRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=300)
+
+
+@router.post("/gratitude")
+def gratitude_save(
+    body: GratitudeRequest,
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    db.execute(
+        "INSERT INTO good_moments (user_id, text_enc) VALUES (?, ?)",
+        (user["id"], vault.encrypt(body.text.strip())),
+    )
+    db.execute(
+        "INSERT INTO gratitude_log (user_id, action) VALUES (?, 'saved')", (user["id"],)
+    )
+    db.commit()
+    return {"reply": GRATITUDE_SAVED}
+
+
+@router.post("/gratitude/skip")
+def gratitude_skip(
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    db.execute(
+        "INSERT INTO gratitude_log (user_id, action) VALUES (?, 'skipped')", (user["id"],)
+    )
+    db.commit()
+    return {"reply": GRATITUDE_SKIPPED}
+
+
 @router.get("/pet")
 def pet_home(
     background_tasks: BackgroundTasks,
@@ -403,6 +507,7 @@ def pet_home(
         "new_learning": {"id": learning["id"], "item": learning["item"]} if learning else None,
         "need": need,
         "murmurs": day_murmurs,
+        "gratitude_invite": _gratitude_invite_and_mark(db, user["id"]),
         "treat_basket": db.execute(
             "SELECT treat_basket FROM users WHERE id = ?", (user["id"],)
         ).fetchone()["treat_basket"],

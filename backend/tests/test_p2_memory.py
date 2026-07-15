@@ -439,6 +439,47 @@ def test_feedback_send_and_admin_read():
     assert any("바구니" in f["text"] for f in res.json())
 
 
+def test_evening_gratitude_rules():
+    """저녁 감사 — 저녁+체크인 있는 날만, 같은 날 재발동 금지, '없어' 쿨다운, 저장 경로."""
+    from app.api import chat as chat_mod
+    r = client.post(
+        "/auth/signup",
+        json={"birth_date": "2000-01-01", "agree_terms": True, "agree_privacy": True,
+              "agree_sensitive": True, "username": "grat@test.com",
+              "password": "supersecret1", "nickname": "저녁", "pet_name": "달"},
+    )
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    orig = chat_mod._is_evening
+    try:
+        chat_mod._is_evening = lambda: True
+        # 체크인 없는 날 → 초대 없음
+        assert client.get("/pet", headers=h).json()["gratitude_invite"] is None
+        client.post("/checkin", json={"emotion": "잔잔", "intensity": 2}, headers=h)
+        # 자격 충족 → 초대 + 같은 날 재발동 금지
+        assert client.get("/pet", headers=h).json()["gratitude_invite"]
+        assert client.get("/pet", headers=h).json()["gratitude_invite"] is None
+        # 저장 → good_moments + 존중 응답 문구
+        res = client.post("/gratitude", json={"text": "저녁 노을이 예뻤다"}, headers=h).json()
+        assert "보관" in res["reply"]
+        db = get_conn()
+        uid = db.execute("SELECT id FROM users WHERE username='grat@test.com'").fetchone()["id"]
+        assert db.execute("SELECT COUNT(*) AS c FROM good_moments WHERE user_id=?", (uid,)).fetchone()["c"] == 1
+        # '없어' 쿨다운: skipped 기록이 있으면 (오늘 포함 어제까지) 초대 억제
+        db.execute("DELETE FROM gratitude_log WHERE user_id=?", (uid,))
+        db.execute("DELETE FROM good_moments WHERE user_id=?", (uid,))
+        db.execute("INSERT INTO gratitude_log (user_id, action, created_at) VALUES (?, 'skipped', datetime('now','localtime','-1 day'))", (uid,))
+        db.commit(); db.close()
+        assert client.get("/pet", headers=h).json()["gratitude_invite"] is None
+        # 부정 강도 4+ 날 억제
+        db = get_conn()
+        db.execute("DELETE FROM gratitude_log WHERE user_id=?", (uid,))
+        db.execute("INSERT INTO checkins (user_id, emotion, valence, intensity, route) VALUES (?, '우울', -0.7, 4, 'normal')", (uid,))
+        db.commit(); db.close()
+        assert client.get("/pet", headers=h).json()["gratitude_invite"] is None
+    finally:
+        chat_mod._is_evening = orig
+
+
 def test_forest_theme_set_and_validate():
     r = client.post("/pet/theme", json={"theme": "sakura"}, headers=_h())
     assert r.status_code == 200 and r.json()["forest_theme"] == "sakura"
