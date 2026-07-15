@@ -333,6 +333,53 @@ def test_report_crisis_gate_covers_chat_only(monkeypatch):
     assert "함께였다는 것" in body["pet_comment"]
 
 
+def test_report_clear_rise_sentence():
+    """마음이 올라온 달(허용 경로) — 맑은 날 전월 대비 상승 시 펫 코멘트에 문장 추가.
+
+    WHO-5 델타 카드는 케어 검수 반려 (§5.1) — 수치·카운트 병렬 없이 경험적 관찰형만.
+    표본 임계: 두 달 모두 기록 5일 이상. 하락·미달 시 문장 없음.
+    """
+    import datetime as dt
+    r = client.post(
+        "/auth/signup",
+        json={"birth_date": "2000-01-01", "agree_terms": True, "agree_privacy": True,
+              "agree_sensitive": True, "username": "uplift@test.com",
+              "password": "supersecret1", "nickname": "상승", "pet_name": "카드"},
+    )
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    db = get_conn()
+    uid = db.execute("SELECT id FROM users WHERE username='uplift@test.com'").fetchone()["id"]
+    today = dt.date.today()
+    month = today.strftime("%Y-%m")
+    prev_last = today.replace(day=1) - dt.timedelta(days=1)
+
+    def put(day, valence):
+        db.execute(
+            "INSERT INTO checkins (user_id, emotion, valence, arousal, route, created_at)"
+            " VALUES (?, '잔잔', ?, -0.5, 'normal', ?)",
+            (uid, valence, f"{day.isoformat()} 12:00:00"),
+        )
+
+    # 전월: 5일 기록, 맑은 날 1 — 이달: 5일 기록, 맑은 날 4 (개수·비율 모두 상승)
+    for i in range(5):
+        put(prev_last - dt.timedelta(days=i), 0.5 if i == 0 else -0.5)
+    for i in range(5):
+        put(today.replace(day=1) + dt.timedelta(days=i), 0.5 if i < 4 else -0.5)
+    db.commit(); db.close()
+    body = client.get(f"/report/monthly?month={month}", headers=h).json()
+    assert "맑은 날이 지난달보다 늘었더라" in body["pet_comment"]
+    # 리포트에 수치 카드가 따로 내려가지 않음 (문장 추가형만)
+    assert "uplift" not in body
+
+    # 전월 표본 미달(기록 4일)이면 침묵
+    db = get_conn()
+    db.execute("DELETE FROM checkins WHERE user_id=? AND date(created_at)=?",
+               (uid, prev_last.isoformat()))
+    db.commit(); db.close()
+    body = client.get(f"/report/monthly?month={month}", headers=h).json()
+    assert "맑은 날이 지난달보다" not in body["pet_comment"]
+
+
 def test_forest_theme_set_and_validate():
     r = client.post("/pet/theme", json={"theme": "sakura"}, headers=_h())
     assert r.status_code == 200 and r.json()["forest_theme"] == "sakura"

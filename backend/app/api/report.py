@@ -35,7 +35,7 @@ def _month_range(month: str) -> tuple[str, str]:
     return start.isoformat(), end.isoformat()
 
 
-def _pet_comment(days: int, recovery: int, had_crisis: bool) -> str:
+def _pet_comment(days: int, recovery: int, had_crisis: bool, clear_rise: bool = False) -> str:
     """고정 템플릿 — 결정론. 위기 달엔 중립 존재확인만 (되읽기 억제).
     감시 어휘('세어봤어/다 봤어') 금지 — 펫의 주관 진술로만 (케어 검수 반영)."""
     if had_crisis:
@@ -45,6 +45,9 @@ def _pet_comment(days: int, recovery: int, had_crisis: bool) -> str:
     base = f"이번 달 우리, {days}일이나 마음을 나눴어. 나는 그 시간들이 참 좋았어."
     if recovery > 0:
         base += f" 무거운 날 뒤에 다시 맑아진 날도 {recovery}번 있었어. 나는 그런 날이 참 반가웠어."
+    if clear_rise:
+        # 경험적 관찰형 (§5.5 허용) — 수치·비율·개선 어휘 없이 펫의 주관 진술로만
+        base += " 맑은 날이 지난달보다 늘었더라. 나는 그런 달이 참 좋아."
     return base
 
 
@@ -133,6 +136,35 @@ def monthly_report(
         (uid, start, end),
     ).fetchall()
 
+    # ── 마음이 올라온 달 — WHO-5 델타 카드는 케어 검수 반려 (§5.1 검증척도 정량
+    # 되읽기 유보, 행동 카운트 병렬 배치 = 암묵적 인과 암시, 상승 전용 고정 슬롯은
+    # 부재가 부정 신호로 읽힘). 허용 경로로 대체: 체크인 '맑은 날'(하루 평균 정서가
+    # > 0)이 전월보다 늘었을 때만 펫 코멘트에 문장 추가 (고정 슬롯 아님 → 부재가
+    # 덜 읽힘). 표본 임계(G3): 두 달 모두 기록 5일 이상. 수치·비율·WHO-5 언급 금지.
+    prev_start = (dt.date.fromisoformat(start) - dt.timedelta(days=1)).replace(day=1).isoformat()
+    prev_rows = db.execute(
+        "SELECT date(created_at) AS d, valence FROM checkins"
+        " WHERE user_id=? AND created_at >= ? AND created_at < ?",
+        (uid, prev_start, start),
+    ).fetchall()
+
+    def _clear_days(rows) -> tuple[int, int]:
+        acc: dict[str, list[float]] = {}
+        for r in rows:
+            if r["valence"] is not None:
+                acc.setdefault(r["d"], []).append(r["valence"])
+        return len(acc), sum(1 for v in acc.values() if sum(v) / len(v) > 0)
+
+    cur_n, cur_clear = _clear_days(checkins)
+    prev_n, prev_clear = _clear_days(prev_rows)
+    # 개수와 비율 둘 다 올라야 발화 — "늘었더라"가 문자 그대로 참이도록 (정직성)
+    clear_rise = (
+        not had_crisis
+        and cur_n >= 5 and prev_n >= 5
+        and cur_clear > prev_clear
+        and cur_clear / cur_n > prev_clear / prev_n
+    )
+
     # ── 마음 온도 (K-WHO-5) — 수치 나열까지만 (상관 해석은 전문가 검수 전 금지)
     wellbeing = db.execute(
         "SELECT score, date(created_at) AS d FROM wellbeing"
@@ -157,5 +189,5 @@ def monthly_report(
         # 위기 달엔 회복 되읽기도 억제 (0으로 — 앱이 섹션을 숨김)
         "recovery_count": 0 if had_crisis else recovery,
         "wellbeing": [{"score": w["score"], "date": w["d"]} for w in wellbeing],
-        "pet_comment": _pet_comment(days_together, recovery, had_crisis),
+        "pet_comment": _pet_comment(days_together, recovery, had_crisis, clear_rise),
     }
