@@ -480,6 +480,51 @@ def test_evening_gratitude_rules():
         chat_mod._is_evening = orig
 
 
+def test_delete_covers_all_user_tables():
+    """탈퇴 캐스케이드 — user_id FK 테이블 전수가 삭제 목록에 있는지 스키마와 자동 대조."""
+    from app import account
+    db = get_conn()
+    tables = [r["name"] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+    fk_tables = set()
+    for tb in tables:
+        cols = [r[1] for r in db.execute(f"PRAGMA table_info({tb})")]
+        if "user_id" in cols:
+            fk_tables.add(tb)
+    db.close()
+    missing = fk_tables - set(account.USER_DATA_TABLES)
+    assert not missing, f"삭제 목록 누락: {missing} — account.USER_DATA_TABLES에 추가하세요"
+
+
+def test_delete_full_featured_user():
+    """사진·폴라로이드·피드백·감사 다 가진 유저도 탈퇴가 한 번에 성공 (FK 순서)."""
+    import io
+    from PIL import Image as PILImage
+    r = client.post(
+        "/auth/signup",
+        json={"birth_date": "2000-01-01", "agree_terms": True, "agree_privacy": True,
+              "agree_sensitive": True, "username": "full@test.com",
+              "password": "supersecret1", "nickname": "풀", "pet_name": "전부"},
+    )
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    ck = client.post("/checkin", json={"emotion": "잔잔", "intensity": 2}, headers=h).json()
+    buf = io.BytesIO()
+    PILImage.new("RGB", (50, 50), (100, 150, 100)).save(buf, "JPEG")
+    up = client.post(f"/checkin/{ck['checkin_id']}/photo",
+                     files={"file": ("t.jpg", buf.getvalue(), "image/jpeg")}, headers=h)
+    assert up.status_code == 200
+    assert client.post("/forest/polaroid", json={"checkin_id": ck["checkin_id"]}, headers=h).status_code == 200
+    client.post("/feedback", json={"text": "잘 쓰고 있어요"}, headers=h)
+    client.post("/gratitude", json={"text": "노을"}, headers=h)
+    from app import account
+    from app.config import settings
+    db = get_conn()
+    uid = db.execute("SELECT id FROM users WHERE username='full@test.com'").fetchone()["id"]
+    assert account.delete_user_completely(db, uid) is True
+    assert db.execute("SELECT 1 FROM users WHERE id=?", (uid,)).fetchone() is None
+    db.close()
+    assert not (settings.DB_PATH.parent / "photos" / str(uid)).exists()
+
+
 def test_forest_theme_set_and_validate():
     r = client.post("/pet/theme", json={"theme": "sakura"}, headers=_h())
     assert r.status_code == 200 and r.json()["forest_theme"] == "sakura"

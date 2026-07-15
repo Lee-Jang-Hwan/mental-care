@@ -32,11 +32,14 @@ def exact_age(birth: dt.date, today: dt.date | None = None) -> int:
     return today.year - birth.year - ((today.month, today.day) < (birth.month, birth.day))
 
 # 탈퇴 시 삭제할 사용자 데이터 테이블 (users 제외 — 마지막에 본체 삭제)
+# 참조하는 쪽(자식)이 먼저 — polaroids는 checkins/good_moments를 참조한다.
+# ⚠️ user_id FK 테이블을 새로 만들면 반드시 여기에도 추가할 것 (누락 시 탈퇴가 500).
+#    회귀 테스트 test_delete_covers_all_user_tables가 스키마와 자동 대조한다.
 USER_DATA_TABLES = [
-    "checkins", "messages", "missions", "acorn_log", "learnings",
+    "polaroids", "checkins", "messages", "missions", "acorn_log", "learnings",
     "wellbeing", "tales", "good_moments", "retros", "pet_needs",
     "murmurs", "user_context", "detection_review", "decor_items",
-    "plus_waitlist", "polaroids", "anniversaries",
+    "plus_waitlist", "anniversaries", "feedbacks", "gratitude_log",
 ]
 
 
@@ -76,11 +79,15 @@ def is_birthday_today(user: sqlite3.Row) -> bool:
 
 
 def delete_user_completely(db: sqlite3.Connection, user_id: int) -> bool:
-    """모든 데이터 완전 삭제 (개인정보 파기). 커밋 포함. 없는 유저면 False."""
+    """모든 데이터 완전 삭제 (개인정보 파기). 커밋 포함. 없는 유저면 False.
+
+    파일(사진)은 롤백이 안 되므로 반드시 DB 커밋이 성공한 뒤에 지운다 —
+    2026-07-15 사고: 파일 먼저 지운 뒤 FK 실패로 DB만 롤백되어 사진만 유실됨.
+    """
     from app import photos
-    photos.delete_all_for_user(user_id)  # 암호화 사진 파일까지 파기
     for t in USER_DATA_TABLES:
         db.execute(f"DELETE FROM {t} WHERE user_id=?", (user_id,))
     cur = db.execute("DELETE FROM users WHERE id=?", (user_id,))
     db.commit()
+    photos.delete_all_for_user(user_id)  # 커밋 성공 후에만 — 비가역 작업은 마지막
     return cur.rowcount > 0
