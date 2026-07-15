@@ -29,6 +29,8 @@ def download_apk():
         apk,
         media_type="application/vnd.android.package-archive",
         filename="wemii.apk",
+        # CF 엣지 캐시 금지 — 대용량 캐시필 중 Range 꼬임 + 파일 교체 시 구버전 서빙 방지
+        headers={"Cache-Control": "no-store"},
     )
 
 
