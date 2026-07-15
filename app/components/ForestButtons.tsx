@@ -18,7 +18,7 @@ const IMG = {
   bookshelf: require("../assets/forest/obj/bookshelf.png"),  // 243×299
   nest: require("../assets/forest/obj/nest.png"),            // 258×209 (병아리 포함)
   wateringcan: require("../assets/forest/obj/wateringcan.png"), // 420×240 (물방울 포함)
-  basket: require("../assets/forest/obj/basket.png"),        // 260×220 (간식 바구니)
+  basket: require("../assets/forest/obj/basket.png"),        // 946×1068 (간식 바구니, 수채)
 };
 
 // 세계 오브젝트 공통 문법 — "만질 수 있는 것은 숨 쉬고, 만지면 콩 반응한다"
@@ -98,7 +98,7 @@ export function TreatBasket({ count, onPress }: { count: number; onPress: () => 
   return (
     <Pressable onPress={onPress} onPressIn={t.onPressIn} onPressOut={t.onPressOut} hitSlop={10}>
       <Animated.View style={{ transform: [{ scale: t.scale }], alignItems: "center" }}>
-        <Image source={IMG.basket} style={{ width: 62, height: 52 }} resizeMode="contain" />
+        <Image source={IMG.basket} style={{ width: 54, height: 61 }} resizeMode="contain" />
         {count > 0 && (
           <View style={s.acornBadge}>
             <Text style={s.acornBadgeText}>{count}</Text>
