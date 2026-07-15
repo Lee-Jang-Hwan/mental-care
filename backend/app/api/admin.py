@@ -130,6 +130,29 @@ def set_verdict(review_id: int, body: dict, db: sqlite3.Connection = Depends(get
     return {"ok": True}
 
 
+@router.get("/api/feedback", dependencies=[Depends(require_admin)])
+def feedback_list(db: sqlite3.Connection = Depends(get_db)):
+    """인앱 피드백 — 사용자가 운영자에게 보낸 의견이라 원문 열람이 목적 (예외 채널)."""
+    from app.crypto import vault
+
+    rows = db.execute(
+        "SELECT f.id, f.user_id, u.username, f.text_enc, f.app_version, f.created_at"
+        " FROM feedbacks f JOIN users u ON u.id = f.user_id"
+        " ORDER BY f.id DESC LIMIT 200"
+    ).fetchall()
+    return [
+        {
+            "id": r["id"],
+            "user_id": r["user_id"],
+            "username": r["username"],
+            "text": vault.decrypt(r["text_enc"]),
+            "app_version": r["app_version"],
+            "created_at": r["created_at"],
+        }
+        for r in rows
+    ]
+
+
 _PAGE = """<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>위미 운영</title><style>
@@ -152,6 +175,11 @@ button{border:0;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12px
 <p class="note">규칙이 놓쳤을 수 있는 미탐 후보 (LLM 재판정). 원문은 안 보이고 라벨만 — 검토해 태깅하면 사전 개선에 쓰입니다.</p>
 <table id="reviews"><thead><tr>
 <th>ID</th><th>대상</th><th>규칙</th><th>LLM 판정</th><th>시각</th><th>판정</th>
+</tr></thead><tbody></tbody></table>
+<h2>인앱 피드백 <span id="fcount" class="note"></span></h2>
+<p class="note">사용자가 '의견 보내기'로 직접 보낸 내용 — 이 채널만 원문이 보입니다.</p>
+<table id="feedback"><thead><tr>
+<th>ID</th><th>보낸 사람</th><th>내용</th><th>버전</th><th>시각</th>
 </tr></thead><tbody></tbody></table>
 <h2>회원 (<span id="ucount">-</span>)</h2>
 <table id="users"><thead><tr>
@@ -180,6 +208,13 @@ async function load() {
     <td><button class="plan" onclick="setPlan(${u.id})">플랜</button>
         <button class="del" onclick="del(${u.id}, '${u.username}')">삭제</button></td>
   </tr>`).join("");
+  const fb = await (await fetch("/admin/api/feedback", {headers: H})).json();
+  document.getElementById("fcount").textContent = `(${fb.length}건)`;
+  const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (ch) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+  document.querySelector("#feedback tbody").innerHTML = fb.map(f => `<tr>
+    <td>${f.id}</td><td>${esc(f.username)} (u${f.user_id})</td>
+    <td style="white-space:pre-wrap">${esc(f.text)}</td><td>${esc(f.app_version) || "-"}</td><td>${fmt(f.created_at)}</td>
+  </tr>`).join("") || `<tr><td colspan="5" class="note">아직 받은 의견이 없어요</td></tr>`;
   const rv = await (await fetch("/admin/api/reviews", {headers: H})).json();
   const c = rv.counts || {};
   document.getElementById("rcount").textContent =

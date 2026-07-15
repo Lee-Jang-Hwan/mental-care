@@ -68,6 +68,9 @@ export default function PetSettingsScreen({
   const [reminderHour, setReminderHour] = useState<number | null>(null);
   const [costumeStat, setCostumeStat] = useState<CostumeStatus | null>(null);
   const [reminderMsg, setReminderMsg] = useState<string | null>(null);
+  const [fbText, setFbText] = useState("");
+  const [fbMsg, setFbMsg] = useState<string | null>(null);
+  const [fbBusy, setFbBusy] = useState(false);
   const [cheerCount, setCheerCount] = useState<number>(0); // 마음 응원 0(끔)/1/2회
   const [cheerMsg, setCheerMsg] = useState<string | null>(null);
   const [gender, setGender] = useState<"male" | "female" | "none">("none");
@@ -403,6 +406,41 @@ export default function PetSettingsScreen({
       </Pressable>
       {error && <Text style={s.error}>{error}</Text>}
 
+      {/* 의견 보내기 — 베타 피드백 채널 (원문은 운영자만 열람) */}
+      <Text style={s.label}>💌 의견 보내기</Text>
+      <Text style={s.fbNote}>
+        불편한 점, 바라는 점 무엇이든 좋아요. 보낸 내용은 위미를 만드는 사람에게만 전달돼요.
+      </Text>
+      <TextInput
+        style={s.fbInput}
+        value={fbText}
+        onChangeText={setFbText}
+        placeholder="이런 점이 좋았어요 / 이건 불편했어요"
+        placeholderTextColor={colors.subtext}
+        multiline
+        maxLength={2000}
+      />
+      <Pressable
+        style={[s.testBtn, (fbBusy || !fbText.trim()) && { opacity: 0.5 }]}
+        disabled={fbBusy || !fbText.trim()}
+        onPress={async () => {
+          setFbBusy(true);
+          try {
+            await api.sendFeedback(fbText.trim());
+            setFbText("");
+            setFbMsg("전해졌어요! 소중히 읽을게요 💛");
+          } catch (e) {
+            setFbMsg(e instanceof Error ? e.message : "지금은 보낼 수 없어요 — 잠시 후 다시 시도해 주세요");
+          } finally {
+            setFbBusy(false);
+            setTimeout(() => setFbMsg(null), 3000);
+          }
+        }}
+      >
+        <Text style={s.testBtnText}>보내기</Text>
+      </Pressable>
+      {fbMsg && <Text style={s.fbMsg}>{fbMsg}</Text>}
+
       {/* 위미 플러스 — 베타 기간 전면 무료 개방 */}
       <View style={s.plusCard}>
         <Text style={s.plusTitle}>🌟 위미 플러스</Text>
@@ -554,6 +592,20 @@ const s = StyleSheet.create({
   },
   primaryBtnText: { color: colors.primaryText, fontWeight: "800", fontSize: 16 },
   error: { color: colors.danger, textAlign: "center" },
+  fbNote: { fontSize: 12, color: colors.subtext, lineHeight: 17, marginTop: -6, marginBottom: 6 },
+  fbInput: {
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#EFE6D2",
+    padding: 12,
+    minHeight: 84,
+    textAlignVertical: "top",
+    fontSize: 14,
+    color: colors.text,
+    marginBottom: 8,
+  },
+  fbMsg: { fontSize: 12.5, color: "#5F9268", textAlign: "center", marginTop: 6 },
   plusCard: {
     backgroundColor: "#FFF7E2",
     borderRadius: 14,

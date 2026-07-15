@@ -415,6 +415,30 @@ def test_treat_basket_buy_and_feed():
     assert client.post("/forest/treat/buy", headers=h).status_code == 400
 
 
+def test_feedback_send_and_admin_read():
+    """인앱 피드백 — 암호화 저장, admin에서만 원문 열람."""
+    import os
+    r = client.post(
+        "/auth/signup",
+        json={"birth_date": "2000-01-01", "agree_terms": True, "agree_privacy": True,
+              "agree_sensitive": True, "username": "fb@test.com",
+              "password": "supersecret1", "nickname": "의견", "pet_name": "우체통"},
+    )
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    assert client.post("/feedback", json={"text": "  "}, headers=h).status_code == 400
+    assert client.post("/feedback", json={"text": "바구니 너무 귀여워요"}, headers=h).json()["ok"]
+    # 저장은 암호문
+    db = get_conn()
+    raw = db.execute("SELECT text_enc FROM feedbacks ORDER BY id DESC LIMIT 1").fetchone()["text_enc"]
+    db.close()
+    assert b"\uadc0\uc5ec" not in raw and "바구니".encode() not in raw
+    # admin 열람 (키 필요)
+    os.environ.setdefault("WEMII_ADMIN_KEY", "test-admin-key")
+    res = client.get("/admin/api/feedback", headers={"X-Admin-Key": os.environ["WEMII_ADMIN_KEY"]})
+    assert res.status_code == 200
+    assert any("바구니" in f["text"] for f in res.json())
+
+
 def test_forest_theme_set_and_validate():
     r = client.post("/pet/theme", json={"theme": "sakura"}, headers=_h())
     assert r.status_code == 200 and r.json()["forest_theme"] == "sakura"

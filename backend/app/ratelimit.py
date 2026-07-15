@@ -20,6 +20,7 @@ RULES: list[tuple[str, str, int, int]] = [
     ("/auth/signup", "POST", 10, 600),     # 가입 남용·열거 차단 (10분 10회)
     ("/chat", "POST", 20, 60),             # /chat·/chat/stream — LLM 보호
     ("/checkin", "POST", 20, 60),          # 체크인·후속대화 — LLM 보호
+    ("/feedback", "POST", 5, 600),         # 의견 보내기 — 스팸 방지 (10분 5회)
 ]
 
 _MSG = "요청이 너무 잦아요. 잠시 후 다시 시도해주세요."

@@ -462,6 +462,8 @@ export const api = {
       "/wellbeing",
       { answers },
     ),
+  sendFeedback: (text: string) =>
+    request<{ ok: boolean }>("POST", "/feedback", { text }),
   forestTreatBuy: () =>
     request<{ basket: number; acorns: number }>("POST", "/forest/treat/buy"),
   forestTreat: () =>

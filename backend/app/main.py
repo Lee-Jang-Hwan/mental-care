@@ -21,6 +21,7 @@ from app.api.tale import router as tale_router
 from app.api.wellbeing import router as wellbeing_router
 from app.api.mission import router as mission_router
 from app.api.plus import router as plus_router
+from app.api.feedback import router as feedback_router
 from app.api.report import router as report_router
 from app.api.retro import router as retro_router
 from app.api.social import router as social_router
@@ -64,6 +65,7 @@ app.include_router(social_router)
 app.include_router(retro_router)
 app.include_router(plus_router)
 app.include_router(report_router)
+app.include_router(feedback_router)
 app.include_router(web_router)  # wemii.kr 랜딩 (루트)
 
 
