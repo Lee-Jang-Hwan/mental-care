@@ -248,6 +248,8 @@ _MIGRATIONS = [
     "ALTER TABLE checkins ADD COLUMN photo_id TEXT",
     # P2 (2026-07-13): 폴라로이드 길게 눌러 이동 — 위치 저장
     "ALTER TABLE polaroids ADD COLUMN pos_x REAL",
+    # 간식 바구니 (2026-07-15): 상점에서 담아 두고 홈에서 꺼내 먹인다
+    "ALTER TABLE users ADD COLUMN treat_basket INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE polaroids ADD COLUMN pos_y REAL",
     # 동화 아침 도착 (2026-07-14): 백그라운드 생성 레이스 대비 — 하루 1편 강제
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_tales_user_date_uniq"

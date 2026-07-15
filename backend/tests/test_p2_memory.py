@@ -380,6 +380,41 @@ def test_report_clear_rise_sentence():
     assert "맑은 날이 지난달보다" not in body["pet_comment"]
 
 
+def test_treat_basket_buy_and_feed():
+    """간식 바구니 — 담기(도토리 차감)→먹이기(바구니 차감), 첫 간식 답례, 상한 5."""
+    r = client.post(
+        "/auth/signup",
+        json={"birth_date": "2000-01-01", "agree_terms": True, "agree_privacy": True,
+              "agree_sensitive": True, "username": "basket@test.com",
+              "password": "supersecret1", "nickname": "바구니", "pet_name": "냠냠"},
+    )
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    db = get_conn()
+    uid = db.execute("SELECT id FROM users WHERE username='basket@test.com'").fetchone()["id"]
+    db.execute("INSERT INTO acorn_log (user_id, amount, reason) VALUES (?, 10, 'seed')", (uid,))
+    db.commit(); db.close()
+
+    # 담기 → 바구니 +1, 도토리 -1
+    res = client.post("/forest/treat/buy", headers=h).json()
+    assert res["basket"] == 1 and res["acorns"] == 9
+    # 먹이기 → 바구니 차감, 도토리 그대로, 오늘 첫 간식 답례
+    res = client.post("/forest/treat", headers=h).json()
+    assert res["basket"] == 0 and res["acorns"] == 9
+    assert res["first_today"] is True and res["gift"]
+    # 홈에 바구니 수 + 간식 기억 혼잣말 (먹은 날만, 고정 문자열)
+    home = client.get("/pet", headers=h).json()
+    assert home["treat_basket"] == 0
+    from app import acorns as ac
+    assert any(m in ac.TREAT_MURMURS for m in home["murmurs"])
+    # 구버전 호환: 바구니 비어도 도토리에서 직접 차감 (두 번째라 답례 없음)
+    res = client.post("/forest/treat", headers=h).json()
+    assert res["acorns"] == 8 and res["first_today"] is False and res["gift"] is None
+    # 상한: 5개 담으면 6번째 거절
+    for _ in range(5):
+        client.post("/forest/treat/buy", headers=h)
+    assert client.post("/forest/treat/buy", headers=h).status_code == 400
+
+
 def test_forest_theme_set_and_validate():
     r = client.post("/pet/theme", json={"theme": "sakura"}, headers=_h())
     assert r.status_code == 200 and r.json()["forest_theme"] == "sakura"

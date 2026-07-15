@@ -18,6 +18,7 @@ const IMG = {
   bookshelf: require("../assets/forest/obj/bookshelf.png"),  // 243×299
   nest: require("../assets/forest/obj/nest.png"),            // 258×209 (병아리 포함)
   wateringcan: require("../assets/forest/obj/wateringcan.png"), // 420×240 (물방울 포함)
+  basket: require("../assets/forest/obj/basket.png"),        // 260×220 (간식 바구니)
 };
 
 // 세계 오브젝트 공통 문법 — "만질 수 있는 것은 숨 쉬고, 만지면 콩 반응한다"
@@ -81,6 +82,23 @@ export function AcornButton({ count, onPress }: { count: number; onPress: () => 
     <Pressable onPress={onPress} onPressIn={t.onPressIn} onPressOut={t.onPressOut} hitSlop={12}>
       <Animated.View style={{ transform: [{ rotate: rot }, { scale: t.scale }], alignItems: "center" }}>
         <Image source={IMG.acorns} style={{ width: 56, height: 53 }} resizeMode="contain" />
+        {count > 0 && (
+          <View style={s.acornBadge}>
+            <Text style={s.acornBadgeText}>{count}</Text>
+          </View>
+        )}
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+// ── 간식 바구니 — 담긴 개수 뱃지, 탭하면 먹이기 (홈이 연출을 진행) ──
+export function TreatBasket({ count, onPress }: { count: number; onPress: () => void }) {
+  const t = useWorldTouch(true, 700);
+  return (
+    <Pressable onPress={onPress} onPressIn={t.onPressIn} onPressOut={t.onPressOut} hitSlop={10}>
+      <Animated.View style={{ transform: [{ scale: t.scale }], alignItems: "center" }}>
+        <Image source={IMG.basket} style={{ width: 62, height: 52 }} resizeMode="contain" />
         {count > 0 && (
           <View style={s.acornBadge}>
             <Text style={s.acornBadgeText}>{count}</Text>

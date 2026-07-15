@@ -220,6 +220,8 @@ export interface ForestStatus {
   items: DecorItem[];
   catalog: Record<string, { cost: number; max: number }>;
   treat_cost: number;
+  treat_basket: number;
+  treat_basket_max: number;
   polaroids: Polaroid[];
   polaroid_slots: number;
 }
@@ -266,6 +268,7 @@ export interface PetHome {
   new_learning: { id: number; item: string } | null;
   need: { kind: string; text: string } | null;
   murmurs: string[];
+  treat_basket: number;
   forest_arc: "recovering" | null; // 해자 A — 회복 궤적
   is_birthday: boolean; // P1 생일 스페셜
   birthday_gift: { type: string; note: string | null } | null; // 케이크 새 지급 시
@@ -459,8 +462,16 @@ export const api = {
       "/wellbeing",
       { answers },
     ),
+  forestTreatBuy: () =>
+    request<{ basket: number; acorns: number }>("POST", "/forest/treat/buy"),
   forestTreat: () =>
-    request<{ reaction: string; acorns: number }>("POST", "/forest/treat"),
+    request<{
+      reaction: string;
+      acorns: number;
+      basket: number;
+      first_today: boolean;
+      gift: string | null;
+    }>("POST", "/forest/treat"),
   forestDecorate: (type: string) =>
     request<{ items: DecorItem[]; acorns: number }>("POST", "/forest/decorate", { type }),
   checkinFollowup: (checkin_id: number, text: string) =>

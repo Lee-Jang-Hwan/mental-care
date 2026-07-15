@@ -64,8 +64,36 @@ def forest_status(
             k: {"cost": c, "max": m} for k, (c, m) in acorns.DECOR_CATALOG.items()
         },
         "treat_cost": acorns.TREAT_COST,
+        "treat_basket": _basket(db, user["id"]),
+        "treat_basket_max": acorns.TREAT_BASKET_MAX,
         "polaroids": _polaroid_list(db, user["id"]),
         "polaroid_slots": POLAROID_SLOTS,
+    }
+
+
+def _basket(db: sqlite3.Connection, user_id: int) -> int:
+    return db.execute(
+        "SELECT treat_basket FROM users WHERE id = ?", (user_id,)
+    ).fetchone()["treat_basket"]
+
+
+@router.post("/treat/buy")
+def buy_treat(
+    user: sqlite3.Row = Depends(get_current_user),
+    db: sqlite3.Connection = Depends(get_db),
+):
+    """간식 담기 — 도토리 1개로 바구니에 쌓아 둔다 (먹이기는 홈의 바구니에서)."""
+    if _basket(db, user["id"]) >= acorns.TREAT_BASKET_MAX:
+        raise HTTPException(400, f"바구니가 가득해요 (최대 {acorns.TREAT_BASKET_MAX}개)")
+    if not acorns.spend(db, user["id"], acorns.TREAT_COST, "treat"):
+        raise HTTPException(400, "도토리가 부족해요")
+    db.execute(
+        "UPDATE users SET treat_basket = treat_basket + 1 WHERE id = ?", (user["id"],)
+    )
+    db.commit()
+    return {
+        "basket": _basket(db, user["id"]),
+        "acorns": acorns.balance(db, user["id"]),
     }
 
 
@@ -74,17 +102,37 @@ def give_treat(
     user: sqlite3.Row = Depends(get_current_user),
     db: sqlite3.Connection = Depends(get_db),
 ):
-    """간식 주기 — 도토리 1개, 펫이 기뻐한다."""
-    if not acorns.spend(db, user["id"], acorns.TREAT_COST, "treat"):
-        raise HTTPException(400, "도토리가 부족해요")
+    """간식 먹이기 — 바구니에서 하나 꺼내 펫에게. 오늘 첫 간식엔 답례 (벌 없이 보상만).
+
+    구버전(v10 이하) 호환: 바구니가 비어 있으면 예전처럼 도토리에서 바로 차감.
+    reason='feed'(amount 0)로 먹인 기록을 남긴다 — 잔액에 영향 없음, 첫 간식 판정용.
+    """
+    if _basket(db, user["id"]) > 0:
+        db.execute(
+            "UPDATE users SET treat_basket = treat_basket - 1 WHERE id = ?", (user["id"],)
+        )
+    elif not acorns.spend(db, user["id"], acorns.TREAT_COST, "treat"):
+        raise HTTPException(400, "바구니가 비어 있어요")
+    first_today = db.execute(
+        "SELECT COUNT(*) AS c FROM acorn_log WHERE user_id = ? AND reason = 'feed'"
+        " AND date(created_at) = date('now', 'localtime')",
+        (user["id"],),
+    ).fetchone()["c"] == 0
+    db.execute(
+        "INSERT INTO acorn_log (user_id, amount, reason) VALUES (?, 0, 'feed')",
+        (user["id"],),
+    )
     nth = db.execute(
-        "SELECT COUNT(*) AS c FROM acorn_log WHERE user_id = ? AND reason = 'treat'",
+        "SELECT COUNT(*) AS c FROM acorn_log WHERE user_id = ? AND reason IN ('treat', 'feed')",
         (user["id"],),
     ).fetchone()["c"]
     db.commit()
     return {
         "reaction": acorns.treat_reaction(user["id"], nth),
         "acorns": acorns.balance(db, user["id"]),
+        "basket": _basket(db, user["id"]),
+        "first_today": first_today,
+        "gift": acorns.TREAT_GIFT_LINE if first_today else None,
     }
 
 

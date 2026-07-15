@@ -6,6 +6,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Animated,
+  Dimensions,
+  Easing,
   Modal,
   Pressable,
   ScrollView,
@@ -18,7 +21,7 @@ import * as SecureStore from "expo-secure-store";
 import AuthImage from "../components/AuthImage";
 import BreathingOverlay from "../components/BreathingOverlay";
 import CelestialButton from "../components/CelestialButton";
-import { AcornButton, BirdNest, Campfire, NoticeBoard, SproutPatch, StoryShelf } from "../components/ForestButtons";
+import { AcornButton, BirdNest, Campfire, NoticeBoard, SproutPatch, StoryShelf, TreatBasket } from "../components/ForestButtons";
 import TaleOverlay from "../components/TaleOverlay";
 import WellbeingOverlay from "../components/WellbeingOverlay";
 import ChatOverlay from "../components/ChatOverlay";
@@ -62,6 +65,7 @@ const DEFAULT_LAYOUT: Record<string, { x: number; y: number }> = {
   campfire: { x: 42, y: 83.5 },
   patch: { x: 5, y: 83 },
   bench: { x: 79, y: 83.5 },
+  basket: { x: 26, y: 86 },
 };
 
 // 온보딩 투어 진행 위치 — 리마운트엔 모듈 변수로, 앱 재시작엔 기기 저장으로 이어간다
@@ -110,6 +114,10 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [forestOpen, setForestOpen] = useState(false);
   const [plusSource, setPlusSource] = useState<string | null>(null); // 플러스 미리보기 (진입 맥락)
   const [treatMsg, setTreatMsg] = useState<string | null>(null);
+  const [basket, setBasket] = useState(0);
+  const [basketHint, setBasketHint] = useState<string | null>(null);
+  const [flight, setFlight] = useState<{ x0: number; y0: number; dx: number; dy: number } | null>(null);
+  const flightProg = useRef(new Animated.Value(0)).current;
   const [shopMsg, setShopMsg] = useState<string | null>(null);
   const [forestBusy, setForestBusy] = useState(false);
   const [wellbeing, setWellbeing] = useState<WellbeingStatus | null>(null);
@@ -129,7 +137,12 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     api.petHome().then(setHome).catch((e: Error) => setError(e.message));
     api.missionToday().then(setMission).catch(() => {});
     api.retroStatus().then(setRetro).catch(() => {});
-    api.forestStatus().then(setForest).catch(() => {});
+    api.forestStatus()
+      .then((f) => {
+        setForest(f);
+        setBasket(f.treat_basket ?? 0);
+      })
+      .catch(() => {});
     api.wellbeingStatus().then(setWellbeing).catch(() => {});
     api.taleToday().then(setTaleStatus).catch(() => {});
   }, []);
@@ -382,6 +395,9 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
 
   // 홈 꾸미기 — 세계 오브젝트 위치 (서버 저장분 ?? 기본 배치)
   const spotPos = (key: string) => home?.layout?.[key] ?? DEFAULT_LAYOUT[key];
+  useEffect(() => {
+    if (home) setBasket(home.treat_basket ?? 0);
+  }, [home?.treat_basket]);
   const moveSpot = (key: string, x: number, y: number) => {
     setHome((h) => (h ? { ...h, layout: { ...h.layout, [key]: { x, y } } } : h));
     api.setHomeLayout(key, x, y).catch(() => {});
@@ -420,18 +436,67 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
     setPolaroidView(null);
   };
 
-  const giveTreat = async () => {
+  const buyTreat = async () => {
     if (forestBusy) return;
     setForestBusy(true);
     try {
-      const res = await api.forestTreat();
+      const res = await api.forestTreatBuy();
       setForest((f) => (f ? { ...f, acorns: res.acorns } : f));
-      setForestOpen(false); // 상점 닫고 — 펫이 직접 반응하는 걸 보여준다
-      setTreatMsg(res.reaction);
-      setTimeout(() => setTreatMsg(null), 3500);
+      setBasket(res.basket);
+      haptic.tick();
     } catch (e) {
       setShopMsg(e instanceof Error ? e.message : "도토리가 부족해요");
       setTimeout(() => setShopMsg(null), 2500);
+    } finally {
+      setForestBusy(false);
+    }
+  };
+
+  // 간식 먹이기 — 쿠키가 바구니에서 펫에게 날아간 뒤 반응·답례가 이어진다
+  const feedTreat = async () => {
+    if (forestBusy || flight) return;
+    if (basket <= 0) {
+      // 케어 검수: 탭 반응에서만 노출 (푸시·배지·혼잣말로 이동 금지 — 재촉이 됨)
+      setBasketHint("바구니가 비어 있어요. 도토리 상점에서 간식을 담아올 수 있어요");
+      setTimeout(() => setBasketHint(null), 2800);
+      return;
+    }
+    setForestBusy(true);
+    try {
+      const res = await api.forestTreat();
+      setBasket(res.basket);
+      const { width, height } = Dimensions.get("window");
+      const bp = spotPos("basket");
+      const x0 = (bp.x / 100) * width + 31;
+      const y0 = (bp.y / 100) * height + 6;
+      const dx = width / 2 - 12 - x0;
+      const dy = height * 0.83 - 46 - y0;
+      setFlight({ x0, y0, dx, dy });
+      flightProg.setValue(0);
+      Animated.timing(flightProg, {
+        toValue: 1,
+        duration: 700,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: true,
+      }).start(() => {
+        setFlight(null);
+        haptic.success();
+        setTreatMsg(res.reaction);
+        if (res.gift) {
+          // 오늘 첫 간식 답례 — 반응 다음에 한 박자 늦게
+          const gift = res.gift;
+          setTimeout(() => {
+            setTreatMsg(gift);
+            haptic.light();
+            setTimeout(() => setTreatMsg(null), 4200);
+          }, 3400);
+        } else {
+          setTimeout(() => setTreatMsg(null), 3200);
+        }
+      });
+    } catch (e) {
+      setBasketHint(e instanceof Error ? e.message : "잠시 뒤에 다시 시도해 주세요");
+      setTimeout(() => setBasketHint(null), 2500);
     } finally {
       setForestBusy(false);
     }
@@ -605,6 +670,11 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
             />
           </DraggableSpot>
 
+          {/* 간식 바구니 — 상점에서 담아 온 간식을 꺼내 먹인다 */}
+          <DraggableSpot id="basket" {...spotPos("basket")} onMove={moveSpot}>
+            <TreatBasket count={basket} onPress={feedTreat} />
+          </DraggableSpot>
+
           {/* 펫의 집 — 터치하면 설정 */}
           {!settingsOpen && (
             <DraggableSpot id="house" {...spotPos("house")} onMove={moveSpot}>
@@ -716,6 +786,49 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
         </View>
       )}
 
+      {/* 간식 쿠키 비행 — 바구니에서 펫에게 포물선 */}
+      {flight && (
+        <Animated.Text
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: flight.x0,
+            top: flight.y0,
+            fontSize: 26,
+            zIndex: 6,
+            transform: [
+              {
+                translateX: flightProg.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, flight.dx],
+                }),
+              },
+              {
+                translateY: flightProg.interpolate({
+                  inputRange: [0, 0.5, 1],
+                  outputRange: [0, Math.min(flight.dy, 0) / 2 - 90, flight.dy],
+                }),
+              },
+              {
+                scale: flightProg.interpolate({
+                  inputRange: [0, 0.85, 1],
+                  outputRange: [1, 1, 0.35],
+                }),
+              },
+            ],
+          }}
+        >
+          🍪
+        </Animated.Text>
+      )}
+
+      {/* 빈 바구니 안내 — 시스템 캡션 (펫 발화 아님), 탭했을 때만 */}
+      {basketHint && (
+        <View style={s.treatToast} pointerEvents="none">
+          <Text style={s.treatToastText}>{basketHint}</Text>
+        </View>
+      )}
+
       {/* 펫 — 잔디 위에서 산책 */}
       <View style={s.petArea} pointerEvents="box-none">
         <PetAvatar
@@ -776,12 +889,15 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
             </Text>
 
             <Pressable
-              style={[s.treatBtn, forestBusy && { opacity: 0.5 }]}
-              onPress={giveTreat}
-              disabled={forestBusy}
+              style={[s.treatBtn, (forestBusy || basket >= (forest?.treat_basket_max ?? 5)) && { opacity: 0.5 }]}
+              onPress={buyTreat}
+              disabled={forestBusy || basket >= (forest?.treat_basket_max ?? 5)}
             >
-              <Text style={s.treatBtnText}>🍪 {home.pet_name}에게 간식 주기 (🌰1)</Text>
+              <Text style={s.treatBtnText}>
+                🍪 간식 담기 (🌰1) · 바구니 {basket}/{forest?.treat_basket_max ?? 5}
+              </Text>
             </Pressable>
+            <Text style={s.basketGuide}>담아 둔 간식은 숲의 바구니에서 꺼내 줄 수 있어요</Text>
 
             <Text style={s.decorHeader}>숲 꾸미기</Text>
             {Object.entries(forest?.catalog ?? {}).map(([type, info]) => {
@@ -1267,6 +1383,7 @@ const s = StyleSheet.create({
     fontWeight: "600",
     overflow: "hidden",
   },
+  basketGuide: { fontSize: 11.5, color: colors.subtext, textAlign: "center", marginTop: -4 },
   treatToast: {
     position: "absolute",
     top: "34%",

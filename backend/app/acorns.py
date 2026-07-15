@@ -28,6 +28,18 @@ DECOR_CATALOG: dict[str, tuple[int, int]] = {
 }
 
 TREAT_COST = 1
+TREAT_BASKET_MAX = 5  # 바구니 최대 — 쟁여두기 과몰입 방지
+
+# 오늘 첫 간식 답례 — 벌 없이 보상만 (다마고치식 압박 금지 원칙)
+TREAT_GIFT_LINE = "헤헤, 잘 먹었습니다! …이 잎사귀, 오늘 숲에서 제일 반짝이던 건데 — 너 가져!"
+
+# 간식 먹은 날 혼잣말 — 기억으로 남는 간식 (하루 1개, 날짜 로테이션)
+TREAT_MURMURS = [
+    "아까 그 간식, 아직 입안이 달콤해",
+    "오늘 받은 간식 생각하면 자꾸 웃음이 나",
+    "간식 먹었더니 괜히 콧노래가 나와~",
+]
+
 TREAT_REACTIONS = [
     "와아, 이거 내가 제일 좋아하는 건데! 냠냠",
     "헤헤 잘 먹겠습니다~ 오물오물",
@@ -114,3 +126,9 @@ def treat_reaction(user_id: int, nth: int) -> str:
     """간식 반응 — 결정적 로테이션 (같은 순서엔 같은 반응)."""
     idx = zlib.crc32(f"{user_id}:{nth}".encode()) % len(TREAT_REACTIONS)
     return TREAT_REACTIONS[idx]
+
+
+def treat_murmur(user_id: int, day: str) -> str:
+    """간식 먹은 날의 혼잣말 — 날짜별 결정적 로테이션."""
+    idx = zlib.crc32(f"{user_id}:{day}".encode()) % len(TREAT_MURMURS)
+    return TREAT_MURMURS[idx]

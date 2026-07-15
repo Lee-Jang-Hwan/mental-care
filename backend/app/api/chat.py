@@ -367,6 +367,15 @@ def pet_home(
         (user["id"],),
     ).fetchone()
     day_murmurs = json.loads(murmur_row["items"]) if murmur_row else []
+    # 간식 먹은 날의 기억 혼잣말 — 고정 문자열(LLM 미경유), 안 먹은 날엔 침묵 (G3)
+    fed_today = db.execute(
+        "SELECT 1 FROM acorn_log WHERE user_id = ? AND reason = 'feed'"
+        " AND date(created_at) = date('now', 'localtime') LIMIT 1",
+        (user["id"],),
+    ).fetchone()
+    if fed_today:
+        today_str = db.execute("SELECT date('now', 'localtime') AS d").fetchone()["d"]
+        day_murmurs = day_murmurs + [acorns.treat_murmur(user["id"], today_str)]
     if not murmur_row and (context["checkin_count"] if context else 0) > 0:
         background_tasks.add_task(
             _generate_murmurs, user["id"], user["pet_name"] or "토리"
@@ -394,6 +403,9 @@ def pet_home(
         "new_learning": {"id": learning["id"], "item": learning["item"]} if learning else None,
         "need": need,
         "murmurs": day_murmurs,
+        "treat_basket": db.execute(
+            "SELECT treat_basket FROM users WHERE id = ?", (user["id"],)
+        ).fetchone()["treat_basket"],
         "forest_arc": forest_arc,  # 해자 A — "recovering" | None
         "is_birthday": is_birthday,           # P1 생일 스페셜
         "birthday_gift": birthday_gift,       # 케이크 새 지급 시에만 값 존재
@@ -430,7 +442,7 @@ def set_theme(
 
 
 # 이동 가능한 세계 오브젝트 키 (홈 꾸미기)
-_LAYOUT_KEYS = {"celestial", "nest", "acorn", "board", "house", "campfire", "patch", "bench"}
+_LAYOUT_KEYS = {"celestial", "nest", "acorn", "board", "house", "campfire", "patch", "bench", "basket"}
 
 
 class LayoutMove(BaseModel):
