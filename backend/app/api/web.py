@@ -18,6 +18,20 @@ def landing():
     return FileResponse(_WEB_DIR / "landing.html", media_type="text/html")
 
 
+@router.get("/download/wemii.apk", include_in_schema=False)
+def download_apk():
+    """베타 APK 직접 배포 — EAS 무료 빌드 소진 시 로컬 빌드를 여기서 서빙한다.
+    releases/wemii.apk 심볼릭/복사본이 항상 '최신 배포 판'."""
+    apk = _WEB_DIR / "releases" / "wemii.apk"
+    if not apk.exists():
+        return FileResponse(_WEB_DIR / "landing.html", media_type="text/html")
+    return FileResponse(
+        apk,
+        media_type="application/vnd.android.package-archive",
+        filename="wemii.apk",
+    )
+
+
 @router.get("/privacy", include_in_schema=False)
 def privacy():
     return FileResponse(_WEB_DIR / "privacy.html", media_type="text/html")
