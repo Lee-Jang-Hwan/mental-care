@@ -293,6 +293,46 @@ def test_decor_move_and_home_layout():
     assert r.json()["layout"] == {}
 
 
+def test_monthly_report_structure_and_crisis_gate():
+    import datetime as dt
+    month = dt.date.today().strftime("%Y-%m")
+    r = client.get(f"/report/monthly?month={month}", headers=_h())
+    assert r.status_code == 200
+    body = r.json()
+    assert set(body["counts"]) == {"checkins", "chats", "missions", "tales"}
+    assert body["days_together"] >= 1 and body["pet_comment"]
+    # 이 파일엔 위기 기록이 있음(폴라로이드 테스트) → 되읽기 억제: 회복 0 + 중립 존재확인
+    assert body["recovery_count"] == 0
+    assert "함께였다는 것" in body["pet_comment"]
+    # 형식 오류 400 / 무료 플랜 403
+    assert client.get("/report/monthly?month=2026-13", headers=_h()).status_code == 400
+    db = get_conn()
+    db.execute("UPDATE users SET plan='free' WHERE id=?", (USER_ID,))
+    db.commit(); db.close()
+    assert client.get(f"/report/monthly?month={month}", headers=_h()).status_code == 403
+    db = get_conn()
+    db.execute("UPDATE users SET plan='beta' WHERE id=?", (USER_ID,))
+    db.commit(); db.close()
+
+
+def test_report_crisis_gate_covers_chat_only(monkeypatch):
+    """채팅에서만 위기를 겪은 달도 되읽기 억제 (케어 검수 A — 재발 방지)."""
+    import datetime as dt
+    r = client.post(
+        "/auth/signup",
+        json={"birth_date": "2000-01-01", "agree_terms": True, "agree_privacy": True,
+              "agree_sensitive": True, "username": "chatcrisis@test.com",
+              "password": "supersecret1", "nickname": "위기", "pet_name": "게이트"},
+    )
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    client.post("/checkin", json={"emotion": "편안", "intensity": 2}, headers=h)  # 평시 기록
+    client.post("/chat", json={"text": "죽고 싶다는 생각뿐이야"}, headers=h)       # 채팅 위기
+    month = dt.date.today().strftime("%Y-%m")
+    body = client.get(f"/report/monthly?month={month}", headers=h).json()
+    assert body["recovery_count"] == 0
+    assert "함께였다는 것" in body["pet_comment"]
+
+
 def test_forest_theme_set_and_validate():
     r = client.post("/pet/theme", json={"theme": "sakura"}, headers=_h())
     assert r.status_code == 200 and r.json()["forest_theme"] == "sakura"

@@ -308,6 +308,18 @@ export interface RetroResult {
   question: string;
 }
 
+// 월간 마음 리포트 (플러스) — 중립 데이터 + 서버 고정 펫 코멘트
+export interface MonthlyReport {
+  month: string;
+  days_together: number;
+  counts: { checkins: number; chats: number; missions: number; tales: number };
+  emotions: { emotion: string; count: number }[];
+  good_moments: { text: string; emotion: string | null; date: string }[];
+  recovery_count: number; // 위기 달엔 서버가 0으로 억제
+  wellbeing: { score: number; date: string }[];
+  pet_comment: string;
+}
+
 export interface RetroHistoryItem {
   week_key: string;
   question: string;
@@ -416,6 +428,8 @@ export const api = {
     request<{ layout: Record<string, { x: number; y: number }> }>("DELETE", "/pet/layout"),
   setForestTheme: (theme: string) =>
     request<{ forest_theme: string }>("POST", "/pet/theme", { theme }),
+  monthlyReport: (month: string) =>
+    request<MonthlyReport>("GET", `/report/monthly?month=${month}`),
 
   stageSeen: () => request<{ ok: boolean }>("POST", "/pet/stage-seen"),
   taleToday: () => request<TaleStatus>("GET", "/tale/today"),

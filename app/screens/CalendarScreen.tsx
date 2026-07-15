@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import AuthImage from "../components/AuthImage";
+import ReportOverlay from "../components/ReportOverlay";
 
 // 공유 캡처 — 네이티브 모듈이라 새 개발 빌드에만 존재.
 // 구 빌드에서는 require가 던지므로 가드: 없으면 공유 버튼을 숨기고 앱은 정상 동작.
@@ -61,6 +62,7 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
   const [insights, setInsights] = useState<{ icon: string; text: string }[]>([]);
   const [wellbeing, setWellbeing] = useState<{ score: number; created_at: string }[]>([]);
   const [openRetro, setOpenRetro] = useState<string | null>(null); // week_key
+  const [reportOpen, setReportOpen] = useState(false); // 월간 마음 리포트 (플러스)
   // P2 폴라로이드 — 사진 체크인을 숲에 걸기 (엔트리별 결과 문구)
   const [pinMsg, setPinMsg] = useState<Record<number, string>>({});
 
@@ -237,6 +239,12 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
             </Pressable>
           )}
 
+          {/* 월간 마음 리포트 (플러스) — 보고 있는 달 기준 */}
+          <Pressable style={s.reportCard} onPress={() => setReportOpen(true)}>
+            <Text style={s.reportTitle}>📊 {month + 1}월의 마음 리포트 ✨</Text>
+            <Text style={s.reportSub}>한 달의 돌봄을 돌아봐요 (위미 플러스)</Text>
+          </Pressable>
+
           {/* 펫이 알아챈 것 — 패턴 노티싱 (케어의 가시화) */}
           {insights.length > 0 && (
             <View style={s.insightCard}>
@@ -333,6 +341,14 @@ export default function CalendarScreen({ onBack }: { onBack: () => void }) {
         </>
       )}
 
+      {reportOpen && (
+        <ReportOverlay
+          petName="펫"
+          month={`${year}-${String(month + 1).padStart(2, "0")}`}
+          onClose={() => setReportOpen(false)}
+        />
+      )}
+
       {/* 날짜 상세 팝업 */}
       <Modal statusBarTranslucent visible={!!selected} transparent animationType="fade" onRequestClose={() => setSelected(null)}>
         <View style={s.modalDim}>
@@ -398,6 +414,17 @@ const s = StyleSheet.create({
     marginBottom: 6,
   },
   watermark: { fontSize: 11, color: colors.subtext, textAlign: "center", marginTop: 4 },
+  reportCard: {
+    backgroundColor: "#F2E8F7",
+    borderRadius: 14,
+    padding: 16,
+    marginTop: 12,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: "#E2D3EC",
+  },
+  reportTitle: { fontSize: 14, fontWeight: "800", color: "#5A4670" },
+  reportSub: { fontSize: 12, color: "#8A7A9A" },
   insightCard: {
     backgroundColor: "#FFFDF6",
     borderRadius: 14,
