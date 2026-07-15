@@ -130,6 +130,12 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
   const [petAlerts, setPetAlerts] = useState<{ text: string; onSeen?: () => void }[]>([]);
   const [announceMsg, setAnnounceMsg] = useState<string | null>(null);
   const [gratitudeOpen, setGratitudeOpen] = useState(false);
+  const [followupDone, setFollowupDone] = useState(false);
+  const [followupSafety, setFollowupSafety] = useState<import("../lib/api").SafetyPayload | null>(null);
+  const [worryOpen, setWorryOpen] = useState(false);
+  const [worryText, setWorryText] = useState<string | null>(null);
+  const [worryDone, setWorryDone] = useState(false);
+  const [worryBusy, setWorryBusy] = useState(false);
   const [gratitudeDone, setGratitudeDone] = useState(false);
   const [gratitudeText, setGratitudeText] = useState("");
   const [gratitudeBusy, setGratitudeBusy] = useState(false);
@@ -731,6 +737,23 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
               </Pressable>
             )}
 
+            {/* ② 걱정 주머니 제안 — 반추 감지 + 비위기 (플래그 뒤, 옵트인) */}
+            {speech.suggest_worry && speech.user_text && followupThread.length === 0 && (
+              <Pressable
+                style={s.missionBridgeBtn}
+                onPress={async () => {
+                  try {
+                    const res = await api.worryHold(speech.user_text!);
+                    setAnnounceMsg(res.reply);
+                    setTimeout(() => setAnnounceMsg(null), 6500);
+                    setSpeechVisible(false);
+                  } catch {}
+                }}
+              >
+                <Text style={s.missionBridgeText}>🍂 이 걱정, 나한테 맡겨둘래?</Text>
+              </Pressable>
+            )}
+
             {/* 후속 질문 + 미니 대화 스레드 — 입력창은 닫기 전까지 유지 */}
             {speech.followup_question && (
               <>
@@ -860,6 +883,51 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
         </Pressable>
       )}
 
+      {/* ① 위기 후 팔로업 — 무참조 안부, 응답 강요 없음 (플래그 뒤: 서버가 null이면 없음) */}
+      {!chatOpen && home.crisis_followup && !followupDone && (
+        <View style={s.followupCard}>
+          <Text style={s.followupText}>{home.crisis_followup}</Text>
+          <View style={s.followupBtns}>
+            {([["ok", "괜찮아지고 있어"], ["hard", "아직 힘들어"]] as const).map(([key, label]) => (
+              <Pressable
+                key={key}
+                style={s.followupBtn}
+                onPress={async () => {
+                  setFollowupDone(true);
+                  try {
+                    const res = await api.followupRespond(key);
+                    setAnnounceMsg(res.reply);
+                    setTimeout(() => setAnnounceMsg(null), 6500);
+                    if (res.safety) setFollowupSafety(res.safety);
+                  } catch {}
+                }}
+              >
+                <Text style={s.followupBtnText}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {/* ② 걱정 꺼내기 초대 (저녁, 플래그 뒤) */}
+      {!chatOpen && home.worry?.invite && !worryDone && !home.crisis_followup && (
+        <Pressable
+          style={s.retroCard}
+          onPress={async () => {
+            try {
+              const res = await api.worryGet();
+              setWorryText(res.text);
+              setWorryOpen(true);
+            } catch {
+              setWorryDone(true);
+            }
+          }}
+        >
+          <Text style={s.retroText}>🍂 {home.worry.invite}</Text>
+          <Text style={s.retroSub}>네가 맡긴 걱정, {home.pet_name}가 잘 갖고 있어요</Text>
+        </Pressable>
+      )}
+
       {/* 저녁 감사 한 줄 (③ 음미) — 다른 초대 카드가 없을 때만 (저녁 표면 통합 §5) */}
       {!chatOpen && !retro?.available && !wellbeing?.available &&
         home.gratitude_invite && !gratitudeDone && (
@@ -891,6 +959,54 @@ export default function HomeScreen({ onCheckin, onTrend, onLogout, onPetName, sp
           onDone={refresh}
         />
       )}
+
+      {/* ② 걱정 꺼내기 — 원문은 본인 열람, 펫은 내용을 해석·언급하지 않는다 */}
+      <Modal statusBarTranslucent visible={worryOpen} transparent animationType="fade" onRequestClose={() => setWorryOpen(false)}>
+        <Pressable style={s.modalDim} onPress={() => setWorryOpen(false)}>
+          <Pressable style={s.gratitudeCard} onPress={() => {}}>
+            <Text style={s.gratitudeQ}>🍂 네가 맡긴 거, 여기 있어.</Text>
+            <Text style={s.worryNote}>{worryText}</Text>
+            <View style={s.followupBtns}>
+              {([["lighter", "좀 가벼워졌어"], ["still", "아직 걱정돼"]] as const).map(([key, label]) => (
+                <Pressable
+                  key={key}
+                  style={[s.followupBtn, worryBusy && { opacity: 0.5 }]}
+                  disabled={worryBusy}
+                  onPress={async () => {
+                    setWorryBusy(true);
+                    try {
+                      const res = await api.worryResolve(key);
+                      setWorryOpen(false);
+                      setWorryDone(true);
+                      setAnnounceMsg(res.reply);
+                      setTimeout(() => setAnnounceMsg(null), 6500);
+                      if (res.offer_chat) setChatOpen(true); // 강요 없는 수다 연결 — 원문은 전달하지 않는다
+                    } catch {
+                      setWorryOpen(false);
+                    } finally {
+                      setWorryBusy(false);
+                    }
+                  }}
+                >
+                  <Text style={s.followupBtnText}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* ① '아직 힘들어' → 핫라인 카드 (비강제) */}
+      <Modal statusBarTranslucent visible={!!followupSafety} transparent animationType="fade" onRequestClose={() => setFollowupSafety(null)}>
+        <View style={s.modalDim}>
+          <View style={[s.modalCard, { gap: 10 }]}>
+            {followupSafety && <SafetyCard safety={followupSafety} />}
+            <Pressable style={s.missionBtn} onPress={() => setFollowupSafety(null)}>
+              <Text style={s.missionBtnText}>닫기</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
 
       {/* 저녁 감사 입력 — 원터치 탈출구('오늘은 딱히 없어') 필수, 재시도·설득 없음 */}
       <Modal statusBarTranslucent visible={gratitudeOpen} transparent animationType="fade" onRequestClose={() => setGratitudeOpen(false)}>
@@ -1587,6 +1703,29 @@ const s = StyleSheet.create({
     textShadowColor: "#00000044",
     textShadowRadius: 3,
   },
+  followupCard: {
+    position: "absolute",
+    top: "30%",
+    left: 30,
+    right: 30,
+    backgroundColor: "#FFFDF6",
+    borderRadius: 16,
+    padding: 16,
+    gap: 12,
+    zIndex: 6,
+    ...shadow,
+  },
+  followupText: { fontSize: 14.5, color: colors.text, lineHeight: 21, fontWeight: "600" },
+  followupBtns: { flexDirection: "row", gap: 8 },
+  followupBtn: {
+    flex: 1,
+    backgroundColor: "#EAF3E6",
+    borderRadius: 999,
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  followupBtnText: { fontSize: 13.5, fontWeight: "700", color: "#4E7C3A" },
+  worryNote: { fontSize: 14, color: colors.subtext, lineHeight: 21, fontStyle: "italic" },
   gratitudeCard: {
     width: "88%",
     backgroundColor: "#FFFDF6",

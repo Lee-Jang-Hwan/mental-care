@@ -154,9 +154,9 @@ export interface Hotline {
 }
 
 export interface SafetyPayload {
-  type: "crisis_l2" | "crisis_l3";
+  type: "crisis_l2" | "crisis_l3" | "followup_hard";
   show_safety_screen: boolean;
-  message: string;
+  message?: string;
   hotlines: Hotline[];
   primary_hotline?: Hotline;
 }
@@ -234,7 +234,9 @@ export interface CheckinResponse {
   safety: SafetyPayload | null;
   followup_question: string | null; // A1 — 감정별 후속 질문
   suggest_breathing: boolean;       // A2 — 함께 숨쉬기 제안
-  suggest_mission: boolean;         // BA 브리지 — 가라앉은 날, 초소형 미션 초대
+  suggest_mission: boolean;
+  suggest_worry: boolean; // ② 걱정 주머니 제안 (플래그 뒤)
+  user_text?: string; // 클라이언트가 붙임 — 걱정 보관용 원문 (서버 응답엔 없음)         // BA 브리지 — 가라앉은 날, 초소형 미션 초대
   earned_decor: { type: string; note: string | null } | null; // 해자 A
   photo_warning?: string; // 클라이언트 전용 — 사진 업로드 실패를 무언 유실시키지 않기 위한 안내
 }
@@ -271,6 +273,9 @@ export interface PetHome {
   treat_basket: number;
   // 저녁 감사 초대 — 자격 충족 시 초대 문구 (같은 날 재발동 없음, 서버가 소진 관리)
   gratitude_invite: string | null;
+  // ①② 플래그 뒤 (전문가 검수 후 활성화) — 꺼져 있으면 항상 null
+  crisis_followup: string | null;
+  worry: { held: boolean; invite: string | null } | null;
   forest_arc: "recovering" | null; // 해자 A — 회복 궤적
   is_birthday: boolean; // P1 생일 스페셜
   birthday_gift: { type: string; note: string | null } | null; // 케이크 새 지급 시
@@ -464,6 +469,12 @@ export const api = {
       "/wellbeing",
       { answers },
     ),
+  followupRespond: (response: "ok" | "hard") =>
+    request<{ reply: string; safety: SafetyPayload | null }>("POST", "/followup/respond", { response }),
+  worryHold: (text: string) => request<{ reply: string }>("POST", "/worry", { text }),
+  worryGet: () => request<{ text: string; invite: string }>("GET", "/worry"),
+  worryResolve: (response: "lighter" | "still") =>
+    request<{ reply: string; offer_chat: boolean }>("POST", "/worry/resolve", { response }),
   gratitudeSave: (text: string) =>
     request<{ reply: string }>("POST", "/gratitude", { text }),
   gratitudeSkip: () => request<{ reply: string }>("POST", "/gratitude/skip"),

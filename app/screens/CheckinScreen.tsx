@@ -68,7 +68,7 @@ export default function CheckinScreen({
         });
       }
       haptic.light();
-      onDone(res);
+      onDone({ ...res, user_text: freeText.trim() || undefined });
     } catch (e) {
       setError(e instanceof Error ? e.message : "오류가 발생했어요");
       busyRef.current = false;

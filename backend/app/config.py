@@ -47,6 +47,10 @@ class Settings:
     # JWT 서명 비밀키
     JWT_SECRET: str = _ensure_secret("WEMII_JWT_SECRET", lambda: secrets.token_hex(32))
     JWT_ALGORITHM = "HS256"
+
+    # 전문가 검수 대기 기능 (구현 완료·기본 비활성 — 검수 통과 후 .env에서 1로)
+    FEATURE_CRISIS_FOLLOWUP = os.environ.get("WEMII_CRISIS_FOLLOWUP", "0") == "1"
+    FEATURE_WORRY_POCKET = os.environ.get("WEMII_WORRY_POCKET", "0") == "1"
     JWT_EXPIRES_DAYS = 30  # MVP: 도그푸딩 편의 우선
 
     # 로컬 LLM (Phase 3에서 사용)

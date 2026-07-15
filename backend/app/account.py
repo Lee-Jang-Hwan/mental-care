@@ -40,6 +40,7 @@ USER_DATA_TABLES = [
     "wellbeing", "tales", "good_moments", "retros", "pet_needs",
     "murmurs", "user_context", "detection_review", "decor_items",
     "plus_waitlist", "anniversaries", "feedbacks", "gratitude_log",
+    "followup_log", "worries",
 ]
 
 

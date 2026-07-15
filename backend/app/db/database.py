@@ -129,6 +129,21 @@ CREATE TABLE IF NOT EXISTS good_moments (
     created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
+CREATE TABLE IF NOT EXISTS followup_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    action      TEXT NOT NULL,                 -- shown | ok | hard (라벨만 — 되읽기 금지)
+    created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE IF NOT EXISTS worries (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    text_enc    BLOB NOT NULL,                 -- 🔒 걱정 원문 (본인 열람 전용, 펫 무해석)
+    status      TEXT NOT NULL DEFAULT 'held',  -- held | resolved (미회수는 행 삭제로 소멸)
+    created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
 CREATE TABLE IF NOT EXISTS gratitude_log (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id     INTEGER NOT NULL REFERENCES users(id),

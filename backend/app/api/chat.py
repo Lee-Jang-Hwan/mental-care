@@ -13,11 +13,12 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from app import account, acorns, anniversary, decor, needs
+from app import account, acorns, aftercare, anniversary, decor, needs
 from app.auth.deps import get_current_user, get_db
 from app.db.database import get_conn
 from app.context import persona as persona_mod
 from app.context import state as ctx
+from app.config import settings
 from app.crypto import vault
 from app.emotions import pet_state_for
 import asyncio
@@ -485,6 +486,17 @@ def pet_home(
             _generate_murmurs, user["id"], user["pet_name"] or "토리"
         )
 
+    # 위기 후 팔로업(①)·걱정 주머니(②) — 플래그 뒤 (전문가 검수 후 활성화).
+    # 발화 우선순위: 팔로업 > 걱정 꺼내기 > 감사 (세션당 펫 주도 표면 1개)
+    crisis_followup = (
+        aftercare.followup_invite_and_mark(db, user["id"])
+        if settings.FEATURE_CRISIS_FOLLOWUP else None
+    )
+    worry = (
+        aftercare.worry_state(db, user["id"])
+        if settings.FEATURE_WORRY_POCKET and not crisis_followup else None
+    )
+
     # 배움의 순간 — 아직 안 보여준 것 하나
     learning = db.execute(
         "SELECT id, item FROM learnings WHERE user_id = ? AND seen = 0"
@@ -507,7 +519,12 @@ def pet_home(
         "new_learning": {"id": learning["id"], "item": learning["item"]} if learning else None,
         "need": need,
         "murmurs": day_murmurs,
-        "gratitude_invite": _gratitude_invite_and_mark(db, user["id"]),
+        "crisis_followup": crisis_followup,
+        "worry": worry,
+        "gratitude_invite": (
+            None if crisis_followup or worry
+            else _gratitude_invite_and_mark(db, user["id"])
+        ),
         "treat_basket": db.execute(
             "SELECT treat_basket FROM users WHERE id = ?", (user["id"],)
         ).fetchone()["treat_basket"],

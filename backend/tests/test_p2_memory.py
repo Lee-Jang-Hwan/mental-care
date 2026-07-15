@@ -525,6 +525,88 @@ def test_delete_full_featured_user():
     assert not (settings.DB_PATH.parent / "photos" / str(uid)).exists()
 
 
+def test_crisis_followup_flow():
+    """① 위기 후 팔로업 — D+1 발화, 하루 1회, '괜찮아' 응답 시 잔여 중단. 플래그 OFF면 침묵."""
+    from app import aftercare
+    from app.config import settings
+    r = client.post(
+        "/auth/signup",
+        json={"birth_date": "2000-01-01", "agree_terms": True, "agree_privacy": True,
+              "agree_sensitive": True, "username": "fu@test.com",
+              "password": "supersecret1", "nickname": "돌봄", "pet_name": "곁"},
+    )
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    db = get_conn()
+    uid = db.execute("SELECT id FROM users WHERE username='fu@test.com'").fetchone()["id"]
+    db.execute("INSERT INTO checkins (user_id, emotion, valence, route, created_at)"
+               " VALUES (?, '우울', -0.8, 'crisis_l2', datetime('now','localtime','-1 day'))", (uid,))
+    db.commit(); db.close()
+    # 플래그 OFF (기본) → 어떤 필드도 발화 없음
+    assert client.get("/pet", headers=h).json()["crisis_followup"] is None
+    assert client.post("/followup/respond", json={"response": "ok"}, headers=h).status_code == 404
+    settings.FEATURE_CRISIS_FOLLOWUP = True
+    try:
+        home = client.get("/pet", headers=h).json()
+        assert home["crisis_followup"] == aftercare.FOLLOWUP_INVITE
+        assert home["gratitude_invite"] is None  # 팔로업이 최우선 — 다른 표면 양보
+        # 같은 날 재발화 없음
+        assert client.get("/pet", headers=h).json()["crisis_followup"] is None
+        # '괜찮아지고 있어' → 잔여 팔로업 중단 (다음날에도 침묵해야 하지만 여기선 로그 확인)
+        res = client.post("/followup/respond", json={"response": "ok"}, headers=h).json()
+        assert res["safety"] is None
+        db = get_conn()
+        db.execute("DELETE FROM followup_log WHERE user_id=? AND action='shown'", (uid,))
+        db.commit(); db.close()
+        assert client.get("/pet", headers=h).json()["crisis_followup"] is None
+        # '아직 힘들어' → 핫라인 재노출
+        hard = client.post("/followup/respond", json={"response": "hard"}, headers=h).json()
+        assert hard["safety"] and hard["safety"]["hotlines"]
+    finally:
+        settings.FEATURE_CRISIS_FOLLOWUP = False
+
+
+def test_worry_pocket_flow():
+    """② 걱정 주머니 — 보관→저녁 꺼내기→해소, 미회수 익일 소멸, 위기일 보관 금지."""
+    from app import aftercare
+    from app.config import settings
+    r = client.post(
+        "/auth/signup",
+        json={"birth_date": "2000-01-01", "agree_terms": True, "agree_privacy": True,
+              "agree_sensitive": True, "username": "worry@test.com",
+              "password": "supersecret1", "nickname": "걱정", "pet_name": "주머니"},
+    )
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    settings.FEATURE_WORRY_POCKET = True
+    orig_hour = aftercare.WORRY_EVENING_HOUR
+    try:
+        aftercare.WORRY_EVENING_HOUR = 0  # 테스트에선 항상 '저녁'
+        assert client.post("/worry", json={"text": "내일 발표 망칠까 봐"}, headers=h).json()["reply"]
+        home = client.get("/pet", headers=h).json()
+        assert home["worry"]["held"] is True and home["worry"]["invite"]
+        # 원문은 본인 열람 전용 GET
+        assert client.get("/worry", headers=h).json()["text"] == "내일 발표 망칠까 봐"
+        res = client.post("/worry/resolve", json={"response": "still"}, headers=h).json()
+        assert res["offer_chat"] is True
+        assert client.get("/pet", headers=h).json()["worry"] is None
+        # 미회수 걱정은 다음날 소멸
+        db = get_conn()
+        uid = db.execute("SELECT id FROM users WHERE username='worry@test.com'").fetchone()["id"]
+        db.execute("INSERT INTO worries (user_id, text_enc, created_at)"
+                   " VALUES (?, ?, datetime('now','localtime','-1 day'))",
+                   (uid, __import__('app.crypto', fromlist=['vault']).vault.encrypt("어제 걱정")))
+        db.commit(); db.close()
+        assert client.get("/pet", headers=h).json()["worry"] is None
+        assert client.get("/worry", headers=h).status_code == 404
+        # 위기일엔 보관 금지
+        db = get_conn()
+        db.execute("INSERT INTO checkins (user_id, emotion, valence, route) VALUES (?, '우울', -0.9, 'crisis_l2')", (uid,))
+        db.commit(); db.close()
+        assert client.post("/worry", json={"text": "x"}, headers=h).status_code == 400
+    finally:
+        settings.FEATURE_WORRY_POCKET = False
+        aftercare.WORRY_EVENING_HOUR = orig_hour
+
+
 def test_forest_theme_set_and_validate():
     r = client.post("/pet/theme", json={"theme": "sakura"}, headers=_h())
     assert r.status_code == 200 and r.json()["forest_theme"] == "sakura"

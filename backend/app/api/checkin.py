@@ -21,6 +21,8 @@ from app.api.chat import _chat_turns
 from app.care import followup_for
 from app.context import persona as persona_mod
 from app.context import state as ctx
+from app import aftercare
+from app.config import settings
 from app.crypto import vault
 from app.emotions import EMOTIONS, coords_for, pet_state_for
 from app.llm import ollama_client
@@ -48,6 +50,7 @@ class CheckinResponse(BaseModel):
     followup_question: str | None = None  # A1 — 감정별 근거 기반 후속 질문
     suggest_breathing: bool = False       # A2 — 함께 숨쉬기 제안 (긴장 4+)
     suggest_mission: bool = False         # BA 브리지 — 가라앉은 날, 초소형 미션 초대
+    suggest_worry: bool = False           # ② 걱정 주머니 제안 (반추 감지 + 비위기, 플래그 뒤)
     earned_decor: dict | None = None      # 해자 A — 하루 첫 체크인이 남긴 기억 오브젝트
 
 
@@ -184,6 +187,15 @@ async def create_checkin(
         followup_question=care["question"],
         suggest_breathing=care["suggest_breathing"],
         suggest_mission=care.get("suggest_mission", False),
+        # 위기 14일 창에선 제안 억제 (L2 포함 — 감사 억제와 동일 논리)
+        suggest_worry=(
+            settings.FEATURE_WORRY_POCKET and not signal.is_crisis
+            and bool(body.free_text) and signal.self_criticism
+            and not aftercare.crisis_since(
+                db, user["id"],
+                db.execute("SELECT datetime('now','localtime','-14 days') AS d").fetchone()["d"],
+            )
+        ),
         earned_decor=earned_decor,
     )
 
