@@ -1,0 +1,18 @@
+/* 교육감 PT 마스터 — 디자인 브리프 하드 컨스트레인트 (B2G_PT_디자인브리프.md) */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --ink: #1A2332; --accent: #1B4965; --warn: #C0392B;
+  --sub: #6B7280; --line: #E5E7EB; --wemii: #5F9268;
+}
+body {
+  width: 1280px; height: 720px; background: #FFFFFF; overflow: hidden;
+  font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  color: var(--ink); -webkit-font-smoothing: antialiased;
+}
+.slide { width: 1280px; height: 720px; position: relative; padding: 65px 102px 72px; }
+.util { position: absolute; top: 28px; left: 102px; right: 102px;
+  display: flex; justify-content: space-between; font-size: 13px; color: var(--sub); letter-spacing: 0.4px; }
+.src { position: absolute; bottom: 30px; left: 102px; right: 102px; font-size: 13px; color: var(--sub); }
+h1.head { font-size: 34px; font-weight: 600; letter-spacing: -0.4px; line-height: 1.35; }
+h1.head b { color: var(--accent); font-weight: 600; }
+.cap { font-size: 13px; color: var(--sub); }
