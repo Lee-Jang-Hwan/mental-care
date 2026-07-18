@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="_base.css">
+<style>
+  text { font-family: Pretendard, sans-serif; }
+
+  .cols { display: flex; gap: 56px; margin-top: 46px; }
+  .role { flex: 1; }
+  .role h4 { font-size: 16px; font-weight: 700; color: var(--accent); margin-bottom: 12px; }
+  .role table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .role th { text-align: left; font-weight: 700; padding: 9px 12px; background: #F5F8FA; width: 120px;
+    border-bottom: 1px solid var(--line); }
+  .role td { padding: 9px 12px; border-bottom: 1px solid var(--line); color: var(--ink); }
+  .tl { flex: 1.2; }
+  .tl h4 { font-size: 16px; font-weight: 700; color: var(--accent); margin-bottom: 18px; }
+  .tsteps { display: flex; }
+  .ts { flex: 1; position: relative; padding-top: 20px; }
+  .ts:before { content: ""; position: absolute; top: 5px; left: 0; right: 4px; height: 4px; background: #E5E7EB; }
+  .ts.on:before { background: var(--accent); }
+  .ts h5 { font-size: 14.5px; font-weight: 700; }
+  .ts p { font-size: 12.5px; color: var(--sub); margin-top: 4px; line-height: 1.45; }
+  .fin { position: absolute; left: 102px; right: 102px; bottom: 88px; border-top: 1px solid var(--line); padding-top: 26px; }
+  .fin .q { font-size: 15px; color: var(--sub); }
+  .fin .msg { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; margin-top: 12px; }
+  .fin .msg b { color: var(--accent); }
+</style></head><body>
+<div class="slide">
+  <div class="util"><span>04 · 실행</span><span>10 / 10</span></div>
+  <h1 class="head">추진 체계와 일정</h1>
+  <div class="cols">
+    <div class="role">
+      <h4>역할 분담</h4>
+      <table>
+        <tr><th>교육청</th><td>발주 · 개인정보처리자 · 서버 소유</td></tr>
+        <tr><th>수급사</th><td>개발 · 수탁 운영 · 유지보수(SLA) · 상시 모니터링 · 분기 보고</td></tr>
+        <tr><th>학교</th><td>대상 학생·보호자 동의 · 상담교사 연계</td></tr>
+      </table>
+    </div>
+    <div class="tl">
+      <h4>추진 일정</h4>
+      <div class="tsteps">
+        <div class="ts on"><h5>계약</h5><p>용역 범위·보안 협의</p></div>
+        <div class="ts on"><h5>개발·검수</h5><p>학교 에디션 구축<br>임상 전문가 검수</p></div>
+        <div class="ts"><h5>시범 운영</h5><p>1~2개교 · 1학기</p></div>
+        <div class="ts"><h5>결과 보고</h5><p>검증 보고서 제출</p></div>
+        <div class="ts"><h5>확대</h5><p>도내 단계적 확대</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="fin">
+    <div class="q">"학교 현장에서 체감할 수 있는 실질적 예방 시스템" (도교육청, 2025 실태조사 발표) — 그 시스템의 눈과 손이 되겠습니다.</div>
+    <div class="msg">한 명의 위기라도, <b>하루라도 먼저</b> 알아차리겠습니다.</div>
+  </div>
+  <div class="src">위미(Wemii) · 제안자 이장환</div>
+</div></body></html>

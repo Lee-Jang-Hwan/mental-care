@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="_base.css">
+<style>
+  text { font-family: Pretendard, sans-serif; }
+
+  .flow { display: flex; align-items: stretch; gap: 0; margin-top: 54px; }
+  .fbox { flex: 1; border: 1.5px solid var(--line); border-radius: 12px; padding: 20px 18px; }
+  .fbox.hot { border-color: var(--accent); background: #F5F8FA; }
+  .fbox h4 { font-size: 17.5px; font-weight: 700; letter-spacing: -0.3px; }
+  .fbox p { font-size: 14px; color: var(--sub); line-height: 1.55; margin-top: 8px; }
+  .fbox p b { color: var(--warn); font-weight: 600; }
+  .arr { display: flex; align-items: center; padding: 0 10px; color: #9CA3AF; font-size: 22px; }
+  .org { margin-top: 44px; display: flex; gap: 40px; align-items: flex-start; }
+  .tree { display: flex; align-items: center; gap: 14px; font-size: 15.5px; font-weight: 600; }
+  .tnode { border: 1.5px solid var(--line); border-radius: 999px; padding: 8px 20px; }
+  .tnode.top { background: #1B4965; color: #fff; border-color: #1B4965; }
+  .tsep { color: #9CA3AF; }
+  .orgnotes { flex: 1; display: flex; gap: 26px; }
+  .on { font-size: 13.5px; color: var(--sub); line-height: 1.55; border-left: 3px solid var(--line); padding-left: 12px; }
+  .on b { color: var(--ink); font-weight: 600; }
+</style></head><body>
+<div class="slide">
+  <div class="util"><span>02 · 제안</span><span>6 / 10</span></div>
+  <h1 class="head">감지된 신호는 <b>사람에게 연결됩니다</b> — 내용이 아니라, 신호만</h1>
+  <div class="flow">
+    <div class="fbox"><h4>학생의 일상 기록</h4><p>마음 날씨 · 펫과의 대화<br>(원문은 암호화, 본인만 열람)</p></div>
+    <div class="arr">→</div>
+    <div class="fbox"><h4>위기 신호 감지</h4><p>규칙 기반 등급 분류<br>명백 신호 / 모호 신호</p></div>
+    <div class="arr">→</div>
+    <div class="fbox hot"><h4>담당 상담교사 알림</h4><p><b>대화 내용은 전달되지 않습니다</b><br>신호 등급·시각·빈도만</p></div>
+    <div class="arr">→</div>
+    <div class="fbox"><h4>상담 개입 · 위기 관리</h4><p>학교 상담 체계(Wee클래스)와<br>전문기관 연계</p></div>
+  </div>
+  <div class="org">
+    <div>
+      <div style="font-size:14px;font-weight:700;margin-bottom:12px">운영 구조</div>
+      <div class="tree">
+        <div class="tnode top">교육청</div><span class="tsep">—</span>
+        <div class="tnode">학교</div><span class="tsep">—</span>
+        <div class="tnode">학급</div><span class="tsep">—</span>
+        <div class="tnode">학생</div>
+      </div>
+    </div>
+    <div class="orgnotes">
+      <div class="on"><b>최소 수집 연결</b><br>학생은 학교가 발급한 가입코드로만 연결 — 실명·명부를 수집하지 않습니다</div>
+      <div class="on"><b>권한 격리</b><br>상담교사는 자기 학교만, 교육청은 통계만 · 모든 열람은 감사 기록</div>
+      <div class="on"><b>알림 절제</b><br>즉시 알림은 명백 신호만 — 모호 신호는 집계로 (오탐 피로 방지)</div>
+    </div>
+  </div>
+  <div class="src">신호 데이터는 기록 원문과 물리적으로 분리 저장됩니다</div>
+</div></body></html>

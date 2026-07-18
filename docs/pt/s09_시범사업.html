@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="_base.css">
+<style>
+  text { font-family: Pretendard, sans-serif; }
+
+  .steps { display: flex; align-items: center; margin-top: 46px; }
+  .st { flex: 1; border-top: 3px solid var(--accent); padding-top: 14px; margin-right: 26px; }
+  .st:last-child { margin-right: 0; }
+  .st .no { font-size: 13px; font-weight: 700; color: var(--accent); }
+  .st h4 { font-size: 17px; font-weight: 700; margin-top: 4px; }
+  .st p { font-size: 13.5px; color: var(--sub); line-height: 1.5; margin-top: 6px; }
+  .dash { margin-top: 40px; display: flex; gap: 28px; align-items: flex-start; }
+  .dcard { border: 1.5px solid var(--line); border-radius: 14px; padding: 18px; width: 620px; flex: none; }
+  .dcard .dt { font-size: 13.5px; font-weight: 700; color: var(--sub); margin-bottom: 14px; }
+  .widgets { display: flex; gap: 16px; }
+  .wg { flex: 1; background: #FAFBFC; border-radius: 10px; padding: 12px; }
+  .wg h6 { font-size: 12px; font-weight: 600; color: var(--sub); margin-bottom: 8px; }
+  .dnotes { flex: 1; display: flex; flex-direction: column; gap: 18px; padding-top: 8px; }
+  .dn { font-size: 15.5px; line-height: 1.55; border-left: 3px solid var(--line); padding-left: 16px; }
+  .dn b { font-weight: 700; color: var(--accent); }
+</style></head><body>
+<div class="slide">
+  <div class="util"><span>04 · 실행</span><span>9 / 10</span></div>
+  <h1 class="head">시범사업 — <b>결과 보고서로 검증합니다</b></h1>
+  <div class="steps">
+    <div class="st"><div class="no">STEP 1</div><h4>기준선 측정</h4><p>시범 1~2개교 · 동의 학급<br>시작 시 마음 상태 측정</p></div>
+    <div class="st"><div class="no">STEP 2</div><h4>앱 사용 안착</h4><p>상시 마음 케어 가동<br>위기 시 전문기관 안내</p></div>
+    <div class="st"><div class="no">STEP 3</div><h4>상담 연계 가동</h4><p>학교·보호자 동의 아래<br>신호 → 상담교사 연결</p></div>
+    <div class="st"><div class="no">STEP 4</div><h4>학기말 결과 보고</h4><p>기준선 대비 변화와<br>연계 성과 보고서 제출</p></div>
+  </div>
+  <div class="dash">
+    <div class="dcard">
+      <div class="dt">결과 검증 대시보드 (설계 시안 — 수치는 예시)</div>
+      <div class="widgets">
+        <div class="wg"><h6>참여 · 기록 지속률</h6>
+          <svg width="160" height="70" viewBox="0 0 160 70">
+            <polyline points="8,52 46,44 84,40 122,34 152,30" fill="none" stroke="#1B4965" stroke-width="2.5"/>
+            <circle cx="152" cy="30" r="3.5" fill="#1B4965"/>
+            <line x1="4" y1="62" x2="156" y2="62" stroke="#E5E7EB"/>
+          </svg></div>
+        <div class="wg"><h6>신호 → 연계 → 조치</h6>
+          <svg width="160" height="70" viewBox="0 0 160 70">
+            <rect x="10" y="10" width="120" height="13" fill="#CBD2D9"/>
+            <rect x="10" y="30" width="96"  height="13" fill="#7E9AAD"/>
+            <rect x="10" y="50" width="88"  height="13" fill="#1B4965"/>
+            <text x="136" y="21" font-size="10" fill="#6B7280">신호</text>
+            <text x="112" y="41" font-size="10" fill="#6B7280">연계</text>
+            <text x="104" y="61" font-size="10" fill="#6B7280">조치</text>
+          </svg></div>
+        <div class="wg"><h6>심리 지표 추이 (집단 평균)</h6>
+          <svg width="160" height="70" viewBox="0 0 160 70">
+            <polyline points="8,42 46,46 84,38 122,32 152,26" fill="none" stroke="#5F9268" stroke-width="2.5"/>
+            <circle cx="152" cy="26" r="3.5" fill="#5F9268"/>
+            <line x1="4" y1="62" x2="156" y2="62" stroke="#E5E7EB"/>
+          </svg></div>
+      </div>
+    </div>
+    <div class="dnotes">
+      <div class="dn"><b>개인 식별·원문 없는</b> 집단 통계만 — 표본 하한을 지켜 산출합니다</div>
+      <div class="dn">주기적 마음 상태 측정으로 <b>기준선 대비 추이</b>를 관찰합니다</div>
+      <div class="dn">분기·학기말 <b>보고서(PDF)</b>로 제출 — 대시보드에서 즉시 발급</div>
+    </div>
+  </div>
+</div></body></html>
