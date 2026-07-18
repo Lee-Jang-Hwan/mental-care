@@ -5,33 +5,58 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="_base.css">
 <style>
-  /* 표지 — 유일하게 가운데 정렬이 허용되는 장 */
-  .slide { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  /* 표지 — 비대칭 좌측 정렬 (컨설팅 제안서 문법). 배경의 옅은 막대 = 데이터 기반 제안의 암시 */
+  .slide { padding: 0; }
   .kicker {
-    font-size: 15px; color: var(--sub); letter-spacing: 3px; font-weight: 500;
-    margin-bottom: 34px;
+    position: absolute; top: 64px; left: 102px;
+    font-size: 14px; color: var(--sub); letter-spacing: 2.5px; font-weight: 600;
   }
-  .title {
-    font-size: 47px; font-weight: 700; letter-spacing: -0.8px; line-height: 1.42;
+  .titleblock {
+    position: absolute; left: 102px; top: 218px;
+    border-left: 5px solid var(--accent); padding-left: 34px;
   }
+  .title { font-size: 50px; font-weight: 700; letter-spacing: -1px; line-height: 1.34; }
   .title b { color: var(--accent); font-weight: 700; }
-  .subtitle { font-size: 20px; color: var(--sub); margin-top: 26px; line-height: 1.6; }
-  .subtitle .wm { color: var(--wemii); font-weight: 600; }
-  .rule { width: 64px; height: 3px; background: var(--accent); margin: 44px auto 0; }
-  .meta { position: absolute; bottom: 58px; left: 0; right: 0; text-align: center;
-    font-size: 15px; color: var(--sub); line-height: 1.7; }
+  .title .wm { color: var(--wemii); }
+  .subtitle { font-size: 20px; color: var(--sub); margin-top: 22px; letter-spacing: -0.2px; }
+  .bottombar {
+    position: absolute; left: 102px; right: 102px; bottom: 58px;
+    border-top: 1px solid var(--line); padding-top: 18px;
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 15px; color: var(--sub);
+  }
+  .bottombar .to { font-weight: 600; color: var(--ink); }
+  /* 배경 막대 실루엣 — 학년별 피해응답률의 그림자 (우하단, 아주 옅게) */
+  .bars { position: absolute; right: 0; bottom: 97px; }
 </style>
 </head>
 <body>
 <div class="slide">
-  <div class="kicker">강원특별자치도교육청 사업 제안</div>
-  <div class="title">위기학생 마음 돌봄 ·<br><b>위기 조기 발견</b> 지원 플랫폼 구축</div>
-  <div class="subtitle">
-    학교폭력 피해 · 위기청소년을 위한 상시 멘탈케어 체계
-    <span class="wm">「위미(Wemii)」</span>
+  <div class="bars">
+    <svg width="470" height="300" viewBox="0 0 470 300">
+      <rect x="0"   y="4"   width="34" height="296" fill="#EEF1F4"/>
+      <rect x="52"  y="51"  width="34" height="249" fill="#EEF1F4"/>
+      <rect x="104" y="128" width="34" height="172" fill="#F2F4F7"/>
+      <rect x="156" y="163" width="34" height="137" fill="#F2F4F7"/>
+      <rect x="208" y="197" width="34" height="103" fill="#F5F7F9"/>
+      <rect x="260" y="201" width="34" height="99"  fill="#F5F7F9"/>
+      <rect x="312" y="231" width="34" height="69"  fill="#F7F9FA"/>
+      <rect x="364" y="261" width="34" height="39"  fill="#F7F9FA"/>
+      <rect x="416" y="270" width="34" height="30"  fill="#F7F9FA"/>
+    </svg>
   </div>
-  <div class="rule"></div>
-  <div class="meta">2026. 7.&ensp;·&ensp;제안자 이장환</div>
+
+  <div class="kicker">사&nbsp;업&nbsp;제&nbsp;안&nbsp;서</div>
+
+  <div class="titleblock">
+    <div class="title">위기학생 <b>마음 돌봄 플랫폼</b><br><span class="wm">「위미」</span> 구축 제안</div>
+    <div class="subtitle">학교폭력 피해·위기청소년의 조기 발견과 상시 마음 케어</div>
+  </div>
+
+  <div class="bottombar">
+    <span>2026. 7. &ensp;·&ensp; 제안자 이장환</span>
+    <span class="to">강원특별자치도교육청 귀중</span>
+  </div>
 </div>
 </body>
 </html>
