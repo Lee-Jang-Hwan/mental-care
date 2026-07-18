@@ -12,11 +12,11 @@
   .kpi .num { font-size: 84px; font-weight: 700; color: var(--warn); letter-spacing: -2px; line-height: 1; }
   .kpi .desc { font-size: 18px; line-height: 1.55; margin-top: 14px; }
   .kpi .desc b { font-weight: 600; }
-  .facts { flex: 1; display: flex; flex-direction: column; gap: 26px; padding-top: 6px; }
-  .fact { display: flex; gap: 18px; align-items: baseline; border-left: 3px solid var(--line); padding-left: 20px; }
-  .fact .fn { font-size: 30px; font-weight: 700; color: var(--accent); min-width: 118px; letter-spacing: -0.5px; }
-  .fact .ft { font-size: 17px; line-height: 1.5; }
-  .fact .ft span { color: var(--sub); font-size: 14px; }
+  .facts { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .fact { background: #F8FAFB; border: 1px solid #E9EDF1; border-radius: 14px; padding: 18px 20px; }
+  .fact .fn { font-size: 32px; font-weight: 700; color: var(--accent); letter-spacing: -0.5px; }
+  .fact .ft { font-size: 14.5px; line-height: 1.5; margin-top: 8px; }
+  .fact .ft span { color: var(--sub); font-size: 12.5px; }
   .band { position: absolute; left: 102px; right: 102px; bottom: 76px;
     border-top: 1px solid var(--line); padding-top: 16px; font-size: 18px; }
   .band b { font-weight: 700; color: var(--accent); }

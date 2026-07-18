@@ -5,67 +5,42 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="_base.css">
 <style>
-  text { font-family: Pretendard, sans-serif; }
-
   .note { position: absolute; top: 65px; right: 102px; font-size: 13px; color: var(--sub); }
-  .phones { display: flex; gap: 64px; margin-top: 44px; justify-content: flex-start; }
-  .ph { width: 300px; }
-  .frame { width: 232px; height: 400px; border: 2.5px solid #D1D5DB; border-radius: 28px; padding: 18px 16px; position: relative; margin-bottom: 18px; }
-  .cap { font-size: 16.5px; font-weight: 600; color: var(--ink); }
+  .phones { display: flex; gap: 56px; margin-top: 38px; justify-content: center; }
+  .ph { width: 320px; display: flex; flex-direction: column; align-items: center; }
+  .frame {
+    width: 224px; height: 484px; border-radius: 30px; overflow: hidden;
+    border: 7px solid #2A3240; background: #2A3240;
+  }
+  .frame img { width: 210px; height: 470px; object-fit: cover; object-position: top; border-radius: 23px; display: block; }
+  .cap { font-size: 17px; font-weight: 700; color: var(--ink); margin-top: 18px; text-align: center; }
   .cap b { color: var(--wemii); }
-  .cap2 { font-size: 14px; color: var(--sub); margin-top: 5px; line-height: 1.5; }
-  .apptitle { font-size: 13px; font-weight: 600; color: #6B7280; text-align: center; margin-bottom: 12px; }
-  .gridw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
-  .gw { width: 100%; aspect-ratio: 1; border-radius: 10px; background: #F3F4F6; }
-  .gw.on { background: #5F9268; }
-  .bub { border-radius: 14px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; margin-bottom: 10px; max-width: 88%; }
-  .bub.pet { background: #EDF3EC; color: #1A2332; }
-  .bub.me { background: #F3F4F6; margin-left: auto; }
-  .pet-face { width: 54px; height: 54px; border-radius: 50%; background: #5F9268; margin: 6px auto 12px; position: relative; }
-  .pet-face:after { content: ""; position: absolute; top: 21px; left: 14px; width: 7px; height: 7px; border-radius: 50%; background: #fff; box-shadow: 19px 0 0 #fff; }
-  .safe { border: 1.5px solid #E5B4AE; background: #FDF6F5; border-radius: 12px; padding: 12px; font-size: 12.5px; line-height: 1.55; }
-  .safebtn { margin-top: 10px; background: #1B4965; color: #fff; border-radius: 999px; padding: 9px 0; text-align: center; font-size: 12.5px; font-weight: 700; }
-  .safenote { font-size: 11px; color: #6B7280; margin-top: 8px; text-align: center; }
-</style></head><body>
+  .cap.crisis b { color: var(--warn); }
+  .cap2 { font-size: 13.5px; color: var(--sub); margin-top: 6px; line-height: 1.55; text-align: center; }
+</style>
+</head>
+<body>
 <div class="slide">
   <div class="util"><span>02 · 제안</span><span>5 / 10</span></div>
-  <div class="note">※ 화면은 설계 시안입니다</div>
+  <div class="note">※ 개발 중 설계 화면</div>
   <h1 class="head">학생은 이렇게 만납니다 — <b>상담이 아니라, 일상으로</b></h1>
   <div class="phones">
     <div class="ph">
-      <div class="frame">
-        <div class="apptitle">오늘의 마음 날씨</div>
-        <div class="gridw">
-          <div class="gw"></div><div class="gw"></div><div class="gw"></div><div class="gw"></div>
-          <div class="gw"></div><div class="gw"></div><div class="gw on"></div><div class="gw"></div>
-          <div class="gw"></div><div class="gw"></div><div class="gw"></div><div class="gw"></div>
-          <div class="gw"></div><div class="gw"></div><div class="gw"></div><div class="gw"></div>
-        </div>
-        <div style="font-size:12px;color:#6B7280;text-align:center;margin-top:14px">감정을 고르면, 펫이 반응해요</div>
-      </div>
+      <div class="frame"><img src="img/01-checkin.png" alt=""></div>
       <div class="cap">① 하루 1분, <b>마음 날씨</b></div>
-      <div class="cap2">말이 서툰 초등학생도 격자에서 감정을 고르는 것으로 충분합니다</div>
+      <div class="cap2">말이 서툰 초등학생도 감정 격자에서<br>고르는 것으로 충분합니다</div>
     </div>
     <div class="ph">
-      <div class="frame">
-        <div class="pet-face"></div>
-        <div class="bub me">오늘 급식시간에 혼자 앉았어</div>
-        <div class="bub pet">그랬구나. 혼자였던 시간, 나한테 얘기해줘서 고마워.</div>
-        <div class="bub pet">지금 기분을 조금만 더 들려줄래?</div>
-      </div>
+      <div class="frame"><img src="img/02-reply.png" alt=""></div>
       <div class="cap">② 펫과의 <b>판단 없는 대화</b></div>
-      <div class="cap2">근거 기반 심리 기법(감정 명명·행동 활성화 등)이 대화에 내장됩니다</div>
+      <div class="cap2">나를 닮은 펫이 반응하고 되묻습니다 —<br>근거 기반 심리 기법이 대화에 내장</div>
     </div>
     <div class="ph">
-      <div class="frame">
-        <div class="pet-face" style="background:#8FA99B"></div>
-        <div class="safe">마음이 많이 무거워 보여요.<br>혼자 견디지 않아도 돼요.
-          <div class="safebtn">109 자살예방상담전화 · 24시간</div>
-        </div>
-        <div class="safenote">위기 감지 시 AI를 거치지 않는<br>고정 안전 안내</div>
-      </div>
-      <div class="cap">③ 위기 신호엔 <b>즉시 안전 안내</b></div>
-      <div class="cap2">동시에 담당 상담 체계로 신호가 연결됩니다 (다음 장)</div>
+      <div class="frame"><img src="img/03-safety.png" alt=""></div>
+      <div class="cap crisis">③ 위기 신호엔 <b>즉시 안전 안내</b></div>
+      <div class="cap2">AI를 거치지 않는 고정 안내(109 등 24시간 창구)<br>+ 담당 상담 체계로 신호 연결</div>
     </div>
   </div>
-</div></body></html>
+</div>
+</body>
+</html>

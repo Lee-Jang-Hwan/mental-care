@@ -16,3 +16,9 @@ body {
 h1.head { font-size: 34px; font-weight: 600; letter-spacing: -0.4px; line-height: 1.35; }
 h1.head b { color: var(--accent); font-weight: 600; }
 .cap { font-size: 13px; color: var(--sub); }
+
+/* 카드 시스템 — 리서치 반영: 맨 텍스트·얇은 테두리 나열 대신 카드 위계 */
+.card { background: #F8FAFB; border: 1px solid #E9EDF1; border-radius: 14px; }
+.chip { display: inline-block; background: var(--accent); color: #fff; font-size: 12px;
+  font-weight: 700; border-radius: 999px; padding: 3px 12px; letter-spacing: 0.5px; }
+.chip.g { background: var(--wemii); }

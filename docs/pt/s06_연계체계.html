@@ -7,14 +7,16 @@
 <style>
   text { font-family: Pretendard, sans-serif; }
 
-  .flow { display: flex; align-items: stretch; gap: 0; margin-top: 54px; }
-  .fbox { flex: 1; border: 1.5px solid var(--line); border-radius: 12px; padding: 20px 18px; }
-  .fbox.hot { border-color: var(--accent); background: #F5F8FA; }
-  .fbox h4 { font-size: 17.5px; font-weight: 700; letter-spacing: -0.3px; }
-  .fbox p { font-size: 14px; color: var(--sub); line-height: 1.55; margin-top: 8px; }
+  .flow { display: flex; align-items: stretch; gap: 0; margin-top: 76px; }
+  .fbox { flex: 1; background: #F8FAFB; border: 1px solid #E9EDF1; border-radius: 14px; padding: 18px; }
+  .fbox.hot { border: 2px solid var(--accent); background: #F0F5F8; }
+  .fbox .step { font-size: 11.5px; font-weight: 700; color: var(--sub); letter-spacing: 1px; }
+  .fbox.hot .step { color: var(--accent); }
+  .fbox h4 { font-size: 17.5px; font-weight: 700; letter-spacing: -0.3px; margin-top: 6px; }
+  .fbox p { font-size: 13.5px; color: var(--sub); line-height: 1.55; margin-top: 8px; }
   .fbox p b { color: var(--warn); font-weight: 600; }
   .arr { display: flex; align-items: center; padding: 0 10px; color: #9CA3AF; font-size: 22px; }
-  .org { margin-top: 44px; display: flex; gap: 40px; align-items: flex-start; }
+  .org { margin-top: 92px; display: flex; gap: 40px; align-items: flex-start; }
   .tree { display: flex; align-items: center; gap: 14px; font-size: 15.5px; font-weight: 600; }
   .tnode { border: 1.5px solid var(--line); border-radius: 999px; padding: 8px 20px; }
   .tnode.top { background: #1B4965; color: #fff; border-color: #1B4965; }
@@ -27,13 +29,13 @@
   <div class="util"><span>02 · 제안</span><span>6 / 10</span></div>
   <h1 class="head">감지된 신호는 <b>사람에게 연결됩니다</b> — 내용이 아니라, 신호만</h1>
   <div class="flow">
-    <div class="fbox"><h4>학생의 일상 기록</h4><p>마음 날씨 · 펫과의 대화<br>(원문은 암호화, 본인만 열람)</p></div>
+    <div class="fbox"><div class="step">STEP 1</div><h4>학생의 일상 기록</h4><p>마음 날씨 · 펫과의 대화<br>(원문은 암호화, 본인만 열람)</p></div>
     <div class="arr">→</div>
-    <div class="fbox"><h4>위기 신호 감지</h4><p>규칙 기반 등급 분류<br>명백 신호 / 모호 신호</p></div>
+    <div class="fbox"><div class="step">STEP 2</div><h4>위기 신호 감지</h4><p>규칙 기반 등급 분류<br>명백 신호 / 모호 신호</p></div>
     <div class="arr">→</div>
-    <div class="fbox hot"><h4>담당 상담교사 알림</h4><p><b>대화 내용은 전달되지 않습니다</b><br>신호 등급·시각·빈도만</p></div>
+    <div class="fbox hot"><div class="step">STEP 3</div><h4>담당 상담교사 알림</h4><p><b>대화 내용은 전달되지 않습니다</b><br>신호 등급·시각·빈도만</p></div>
     <div class="arr">→</div>
-    <div class="fbox"><h4>상담 개입 · 위기 관리</h4><p>학교 상담 체계(Wee클래스)와<br>전문기관 연계</p></div>
+    <div class="fbox"><div class="step">STEP 4</div><h4>상담 개입 · 위기 관리</h4><p>학교 상담 체계(Wee클래스)와<br>전문기관 연계</p></div>
   </div>
   <div class="org">
     <div>
