@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="_base.css">
+<style>
+  .layers { display: flex; align-items: stretch; gap: 0; margin-top: 100px; }
+  .layer { flex: 1; background: #F8FAFB; border: 1px solid #E9EDF1; border-radius: 16px;
+    border-top: 4px solid var(--accent); padding: 22px 24px 24px; }
+  .layer .no { display: inline-block; background: var(--accent); color: #fff; font-size: 12px;
+    font-weight: 700; border-radius: 999px; padding: 3px 12px; letter-spacing: 0.5px; }
+  .layer h3 { font-size: 20px; font-weight: 700; margin-top: 13px; letter-spacing: -0.3px; }
+  .layer h3 span { font-size: 13.5px; font-weight: 600; color: var(--sub); margin-left: 6px; }
+  .layer p { font-size: 14.5px; line-height: 1.6; margin-top: 10px; }
+  .layer p span { color: var(--sub); }
+  .plus { display: flex; align-items: center; padding: 0 14px; color: #9CA3AF; font-size: 26px; font-weight: 300; }
+  .result { margin-top: 52px; display: flex; align-items: center; justify-content: center; gap: 16px;
+    font-size: 16px; color: var(--ink); }
+  .result .arr { color: #9CA3AF; font-size: 20px; }
+  .result .box { border: 1.5px solid var(--accent); background: #F0F5F8; border-radius: 999px;
+    padding: 8px 24px; font-weight: 700; color: var(--accent); }
+  .band { position: absolute; left: 102px; right: 102px; bottom: 76px;
+    border-top: 1px solid var(--line); padding-top: 16px; font-size: 16.5px; }
+  .band b { font-weight: 700; color: var(--accent); }
+</style></head><body>
+<div class="slide">
+  <div class="util"><span>02 · 제안</span><span>6 / 12</span></div>
+  <h1 class="head">어떻게 알아차리는가 — <b>세 겹의 신호</b>를 봅니다</h1>
+  <div class="layers">
+    <div class="layer"><div class="no">신호 1</div>
+      <h3>순간의 표현<span>위기 표현 사전</span></h3>
+      <p>마음 기록·대화 속 위기 표현을 <b>규칙</b>으로 판정합니다.
+      AI가 아니라 사람이 만든 사전이 먼저 —
+      <span>판정 기준을 설명하고 감사(監査)할 수 있습니다. 명백 신호는 즉시, 모호 신호는 집계로.</span></p></div>
+    <div class="plus">+</div>
+    <div class="layer"><div class="no">신호 2</div>
+      <h3>반복의 패턴<span>빈도·추세</span></h3>
+      <p>한 번의 표현이 아니라 <b>반복과 흐름</b>을 봅니다.
+      <span>단발성 오탐은 거르고, 며칠째 이어지는 가라앉음 — 사람 눈에 잘 안 보이는 변화를 붙잡습니다.</span></p></div>
+    <div class="plus">+</div>
+    <div class="layer"><div class="no">신호 3</div>
+      <h3>주기적 측정<span>검증된 척도</span></h3>
+      <p><b>WHO-5 웰빙 척도</b> — 세계보건기구가 개발하고 국제적으로 타당성이 검증된 도구*를 앱 안에서 주기적으로.
+      <span>연 1회 검사 사이의 공백을 메웁니다.</span></p></div>
+  </div>
+  <div class="result">
+    세 신호를 겹쳐 <span class="arr">→</span> <span class="box">위기 신호 등급 판정</span>
+    <span class="arr">→</span> 담당 상담 체계로 연결 <span style="color:var(--sub);font-size:14px">(8장)</span>
+  </div>
+  <div class="band">위기 표현 사전과 판정 기준은 <b>임상 전문가 검수</b>를 거쳐 확정하고,
+    감지 성능은 <b>시범사업 결과 보고서</b>로 검증해 제출합니다.</div>
+  <div class="src">* Topp CW et al. (2015). The WHO-5 Well-Being Index: A Systematic Review of the Literature. <i>Psychotherapy and Psychosomatics</i>, 84(3).</div>
+</div></body></html>
