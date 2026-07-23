@@ -5,42 +5,94 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="_base.css">
 <style>
-  text { font-family: Pretendard, sans-serif; }
-
-  .flow { margin-top: 148px; display: flex; align-items: center; gap: 0; }
-  .fb { border: 1.5px solid var(--line); border-radius: 12px; padding: 18px 20px; text-align: center; }
-  .fb h4 { font-size: 17px; font-weight: 700; }
-  .fb p { font-size: 13.5px; color: var(--sub); margin-top: 6px; line-height: 1.5; }
-  .arr { padding: 0 12px; color: #9CA3AF; font-size: 22px; }
-  .branch { flex: 1; display: flex; flex-direction: column; gap: 16px; }
-  .lane { display: flex; align-items: center; }
-  .fb.crisis { border-color: var(--warn); background: #FDF6F5; }
-  .fb.crisis h4 { color: var(--warn); }
-  .lanetag { font-size: 13.5px; font-weight: 700; min-width: 86px; text-align: right; padding-right: 14px; }
-  .lanetag.c { color: var(--warn); }
-  .lanetag.n { color: var(--sub); }
-  .notes { position: absolute; left: 102px; right: 102px; bottom: 76px; border-top: 1px solid var(--line);
-    padding-top: 16px; display: flex; gap: 48px; font-size: 15px; }
-  .notes b { font-weight: 700; color: var(--accent); }
+  /* v4 재설계: 패널에 담긴 정렬된 파이프라인 + 이중 안전장치 강조 */
+  .panel { position: absolute; top: 150px; left: 102px; right: 102px; bottom: 146px;
+    background: #F8FAFB; border: 1px solid #E9EDF1; border-radius: 18px; padding: 30px 34px;
+    display: flex; flex-direction: column; }
+  .panel .pt { font-size: 15px; font-weight: 700; color: var(--sub); }
+  .panel .pt b { color: var(--ink); }
+  .pipe { flex: 1; display: flex; align-items: center; gap: 0; margin-top: 8px; }
+  .node { padding: 18px 16px; text-align: center; }
+  .node .ichip { margin: 0 auto 10px; }
+  .node h4 { font-size: 16.5px; font-weight: 700; letter-spacing: -0.3px; }
+  .node p { font-size: 13px; color: var(--sub); margin-top: 5px; line-height: 1.5; }
+  .n1 { width: 158px; flex: none; }
+  .n2 { width: 224px; flex: none; border: 1.5px solid var(--accent); background: #F0F5F8; }
+  .n2 .badge, .lane .badge { display: inline-block; font-size: 11.5px; font-weight: 700; color: var(--accent);
+    background: #fff; border: 1px solid var(--accent); border-radius: 999px; padding: 2px 10px; margin-bottom: 7px; }
+  .arr { display: flex; align-items: center; padding: 0 14px; color: #9CA3AF; font-size: 22px; }
+  .lanes { flex: 1; display: flex; flex-direction: column; gap: 16px; justify-content: center; }
+  .lane { display: flex; align-items: center; gap: 14px; }
+  .lane .tag { width: 88px; flex: none; text-align: center; font-size: 13px; font-weight: 700;
+    border-radius: 999px; padding: 6px 0; }
+  .lane .tag.c { background: #FBEAE7; color: var(--warn); }
+  .lane .tag.n { background: #EDF0F3; color: var(--sub); }
+  .lane .lbox { flex: 1; padding: 14px 20px 13px; display: flex; align-items: center; gap: 16px; }
+  .lane .lbox.crisis { border: 1.5px solid var(--warn); background: #FDF6F5; }
+  .lane .lbox .tx { flex: 1; }
+  .lane .lbox h4 { font-size: 16.5px; font-weight: 700; letter-spacing: -0.3px; }
+  .lane .lbox.crisis h4 { color: var(--warn); }
+  .lane .lbox p { font-size: 13px; color: var(--sub); margin-top: 4px; line-height: 1.5; }
+  .lane .badge.w { color: var(--warn); border-color: var(--warn); }
+  /* 밴드 3원칙 */
+  .band .cols { margin: 0 102px; display: flex; width: 1076px; }
+  .band .cols .c { flex: 1; font-size: 14.5px; padding-left: 18px; border-left: 3px solid var(--accent); margin-right: 26px; }
+  .band .cols .c:last-child { margin-right: 0; }
+  .band .cols .c b { color: var(--accent); }
 </style></head><body>
 <div class="slide">
-  <div class="util"><span>03 · 신뢰</span><span>10 / 12</span></div>
-  <h1 class="head">AI는 <b>안전 규칙 아래에서만</b> 말합니다</h1>
-  <div class="flow">
-    <div class="fb"><h4>학생 입력</h4><p>기록 · 대화</p></div>
-    <div class="arr">→</div>
-    <div class="fb" style="border-color:#1B4965;background:#F5F8FA"><h4>① 위기 신호 판정</h4><p>앞서 본 세 겹의 신호(6장) —<br>AI보다 먼저 규칙이 판정</p></div>
-    <div class="arr">→</div>
-    <div class="branch">
-      <div class="lane"><div class="lanetag c">위기 신호</div>
-        <div class="fb crisis" style="flex:1"><h4>AI를 거치지 않는 고정 안전 안내</h4><p>사전 확정 문구 + 전문기관(109) 연결 — 오작동 여지 원천 차단 · 상담 연계 신호 발신</p></div></div>
-      <div class="lane"><div class="lanetag n">일반 대화</div>
-        <div class="fb" style="flex:1"><h4>서버 내 AI 응답 → ② 후처리 재검증</h4><p>길이·금칙어·어투를 한 번 더 걸러서 전달</p></div></div>
+  <div class="util"><span class="sec">03 · 신뢰</span><span>10 / 12</span></div>
+  <h1 class="head">AI는 <b>두 겹의 안전장치 아래에서만</b> 말합니다</h1>
+  <div class="rule"></div>
+
+  <div class="panel">
+    <div class="pt">응답 파이프라인 — <b>위기는 AI에 닿기 전에 분기됩니다</b></div>
+    <div class="pipe">
+      <div class="node n1 card">
+        <div class="ichip"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 3.5 H6.5 a2 2 0 0 0-2 2 v13 a2 2 0 0 0 2 2 h11 a2 2 0 0 0 2-2 V9.5"/>
+          <path d="M19.6 3.2 a1.6 1.6 0 0 1 2.2 2.2 L15 12.2 l-3 0.8 0.8-3 Z" stroke="#5F9268"/>
+          <path d="M8 12 H11 M8 15.5 H14"/></svg></div>
+        <h4>학생 입력</h4><p>마음 기록 · 대화</p>
+      </div>
+      <div class="arr">→</div>
+      <div class="node n2 card" style="box-shadow:0 2px 10px rgba(26,35,50,.08)">
+        <div class="badge">안전장치 ①</div>
+        <div class="ichip" style="background:#fff"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6" stroke-dasharray="1.6 2.4"/>
+          <path d="M12 12 L17.5 6.7"/><circle cx="15" cy="14.6" r="0.6" fill="#C0392B" stroke="#C0392B"/></svg></div>
+        <h4>위기 신호 판정</h4><p>세 겹의 신호(6장) —<br>AI보다 먼저 규칙이 판정</p>
+      </div>
+      <div class="arr">→</div>
+      <div class="lanes">
+        <div class="lane">
+          <div class="tag c">위기 신호</div>
+          <div class="lbox crisis" style="border-radius:14px">
+            <div class="ichip" style="background:#fff"><svg viewBox="0 0 24 24" fill="none" stroke="#C0392B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.8 L19.5 5.6 V11.5 C19.5 16.6 16.4 19.9 12 21.4 C7.6 19.9 4.5 16.6 4.5 11.5 V5.6 Z"/>
+              <path d="M8.8 11.8 l2.2 2.2 4.2-4.6"/></svg></div>
+            <div class="tx"><h4>AI를 거치지 않는 고정 안전 안내</h4>
+              <p>사전 확정 문구 + 전문기관(109) 즉시 연결 — 오작동 여지 원천 차단 · 상담 연계 신호 발신</p></div>
+          </div>
+        </div>
+        <div class="lane">
+          <div class="tag n">일반 대화</div>
+          <div class="lbox card">
+            <div class="ichip"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="6" width="12" height="12" rx="2"/>
+              <path d="M9.5 2.8 V6 M14.5 2.8 V6 M9.5 18 v3.2 M14.5 18 v3.2 M2.8 9.5 H6 M2.8 14.5 H6 M18 9.5 h3.2 M18 14.5 h3.2"/>
+              <path d="M9.6 12 l1.6 1.6 3.2-3.2" stroke="#5F9268"/></svg></div>
+            <div class="tx"><span class="badge">안전장치 ②</span><h4>서버 내 AI 응답 → 후처리 재검증</h4>
+              <p>길이·금칙어·어투를 한 번 더 걸러서 전달 — 검증 실패 시 안전 문구로 대체</p></div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
-  <div class="notes">
-    <span><b>비의료 경계</b> — 진단·치료를 표방하지 않습니다</span>
-    <span><b>임상 전문가 검수</b> — 위기 문구·사전은 검수 후 도입</span>
-    <span><b>한국어 특화 LLM</b> — 자체 서버 구동·외부 미전송</span>
-  </div>
+
+  <div class="band"><div class="cols">
+    <div class="c"><b>비의료 경계</b> — 진단·치료를 표방하지 않습니다</div>
+    <div class="c"><b>임상 전문가 검수</b> — 위기 문구·사전은 검수 후 도입</div>
+    <div class="c"><b>한국어 특화 LLM</b> — 자체 서버 구동·외부 미전송</div>
+  </div></div>
 </div></body></html>

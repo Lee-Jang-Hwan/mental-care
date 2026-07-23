@@ -5,46 +5,67 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="_base.css">
 <style>
-  text { font-family: Pretendard, sans-serif; }
-
-  .wrap2 { display: flex; gap: 60px; margin-top: 150px; align-items: center; }
-  .fence { width: 520px; flex: none; border: 2.5px solid var(--accent); border-radius: 18px; padding: 26px 28px 22px; position: relative; }
-  .fence .flabel { position: absolute; top: -13px; left: 24px; background: #fff; padding: 0 10px;
-    font-size: 14px; font-weight: 700; color: var(--accent); }
+  .wrap { position: absolute; top: 150px; left: 102px; right: 102px; bottom: 146px;
+    display: flex; gap: 56px; align-items: center; }
+  .fenceCol { width: 560px; flex: none; }
+  .fence { border: 2.5px solid var(--accent); border-radius: 18px; padding: 40px 28px 24px; position: relative;
+    background: #fff; box-shadow: 0 2px 10px rgba(26,35,50,.08); }
+  .fence .flabel { position: absolute; top: -15px; left: 26px; background: var(--accent); color: #fff;
+    padding: 5px 18px; font-size: 14.5px; font-weight: 700; border-radius: 999px; }
   .inner { display: flex; gap: 14px; }
-  .ib { flex: 1; background: #F5F8FA; border-radius: 12px; padding: 16px 14px; text-align: center; }
-  .ib h5 { font-size: 15px; font-weight: 700; }
+  .ib { flex: 1; background: #F5F8FA; border-radius: 12px; padding: 18px 14px 16px; text-align: center; }
+  .ib .ichip { margin: 0 auto 12px; background: #fff; }
+  .ib h5 { font-size: 15.5px; font-weight: 700; }
   .ib p { font-size: 12.5px; color: var(--sub); margin-top: 6px; line-height: 1.5; }
-  .outside { margin-top: 18px; font-size: 14px; color: var(--sub); text-align: center; }
+  .outside { margin-top: 18px; font-size: 14.5px; color: var(--sub); text-align: center; }
   .outside b { color: var(--warn); font-weight: 700; }
-  .pts { flex: 1; display: flex; flex-direction: column; gap: 22px; }
+  .pts { flex: 1; display: flex; flex-direction: column; gap: 26px; }
   .pt { border-left: 3px solid var(--line); padding-left: 18px; }
   .pt h4 { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
   .pt h4 b { color: var(--accent); }
-  .pt p { font-size: 15px; color: var(--sub); line-height: 1.55; margin-top: 6px; }
+  .pt p { font-size: 14.5px; color: var(--sub); line-height: 1.55; margin-top: 6px; }
 </style></head><body>
 <div class="slide">
-  <div class="util"><span>03 · 신뢰</span><span>9 / 12</span></div>
+  <div class="util"><span class="sec">03 · 신뢰</span><span>9 / 12</span></div>
   <h1 class="head">학생의 마음 기록은 <b>교육청 밖으로 나가지 않습니다</b></h1>
-  <div class="wrap2">
-    <div>
+  <div class="rule"></div>
+
+  <div class="wrap">
+    <div class="fenceCol">
       <div class="fence">
         <div class="flabel">강원특별자치도교육청 자체 서버</div>
         <div class="inner">
-          <div class="ib"><h5>마음 기록</h5><p>감정·대화 원문<br>필드 단위 암호화</p></div>
-          <div class="ib"><h5>AI 엔진</h5><p>서버 안에서 자체 구동<br>외부 전송 없음</p></div>
-          <div class="ib"><h5>신호</h5><p>상담 연계용<br>등급·빈도만</p></div>
+          <div class="ib">
+            <div class="ichip"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.2 10.5 V8 a3.8 3.8 0 0 1 7.6 0 v2.5"/>
+              <circle cx="12" cy="15" r="1.3" stroke="#5F9268"/><path d="M12 16.3 V17.6" stroke="#5F9268"/></svg></div>
+            <h5>마음 기록</h5><p>감정·대화 원문<br>필드 단위 암호화</p></div>
+          <div class="ib">
+            <div class="ichip"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="6" width="12" height="12" rx="2"/>
+              <path d="M9.5 2.8 V6 M14.5 2.8 V6 M9.5 18 v3.2 M14.5 18 v3.2 M2.8 9.5 H6 M2.8 14.5 H6 M18 9.5 h3.2 M18 14.5 h3.2"/>
+              <path d="M9.6 12 l1.6 1.6 3.2-3.2" stroke="#5F9268"/></svg></div>
+            <h5>AI 엔진</h5><p>서버 안에서 자체 구동<br>외부 전송 없음</p></div>
+          <div class="ib">
+            <div class="ichip"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="18" r="1.2" fill="#1B4965"/><path d="M8.5 14.5 a5 5 0 0 1 7 0"/>
+              <path d="M5.6 11.6 a9 9 0 0 1 12.8 0" stroke="#5F9268"/></svg></div>
+            <h5>신호</h5><p>상담 연계용<br>등급·빈도만</p></div>
         </div>
       </div>
       <div class="outside">외부 클라우드 <b>✕</b> &emsp; 외부 AI 기업 <b>✕</b> &emsp; 제3자 제공 <b>✕</b></div>
     </div>
     <div class="pts">
       <div class="pt"><h4>원문은 <b>학생 본인만</b> 열람합니다</h4>
-        <p>암호화 저장으로 운영자·교사·교육청 누구도 기록 원문을 볼 수 없습니다 — 학생이 안심하고 솔직해지는 전제</p></div>
+        <p>암호화 저장으로 운영자·교사·교육청 누구도 원문을 볼 수 없습니다<br>— 학생이 안심하고 솔직해지는 전제</p></div>
       <div class="pt"><h4>상담교사에게는 <b>신호만</b></h4>
         <p>위기 등급·시각·빈도만 전달 — 무엇을 썼는지는 전달되지 않습니다</p></div>
       <div class="pt"><h4>접근은 <b>전부 기록</b>됩니다</h4>
         <p>권한 격리(학교 단위) · 전 열람 감사 로그 · 자동 백업과 즉시 파기 정책</p></div>
     </div>
   </div>
+
+  <div class="band"><div class="in">
+    <b>서버도, 데이터도, AI도 교육청 안에 있습니다</b> — 데이터 주권을 전제로 한 설계입니다.
+  </div></div>
 </div></body></html>

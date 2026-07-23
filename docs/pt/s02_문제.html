@@ -5,31 +5,26 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="_base.css">
 <style>
-  .grid { display: flex; gap: 56px; margin-top: 62px; align-items: flex-start; }
-  .kpi { width: 280px; flex: none; padding-top: 8px; }
-  .kpi .num { font-size: 84px; font-weight: 700; color: var(--accent); letter-spacing: -2px; line-height: 1; }
-  .kpi .num span { font-size: 34px; font-weight: 600; letter-spacing: 0; }
-  .kpi .desc { font-size: 18px; line-height: 1.55; margin-top: 16px; }
-  .kpi .desc b { color: var(--warn); font-weight: 600; }
-  .chart { flex: 1; }
-  .chart h3 { font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: 10px; }
+  /* 정렬: 3열 그리드 — KPI(고정폭) + 차트 카드 2장(등폭), 상하 중앙 정렬 */
+  .grid { position: absolute; top: 150px; left: 102px; right: 102px; bottom: 146px;
+    display: flex; gap: 26px; align-items: stretch; }
+  .kpi { width: 268px; flex: none; display: flex; flex-direction: column; justify-content: center; }
+  .kpi .num { font-size: 78px; font-weight: 700; color: var(--accent); letter-spacing: -2px; line-height: 1; }
+  .kpi .num span { font-size: 31px; font-weight: 600; letter-spacing: 0; }
+  .kpi .desc { font-size: 16.5px; line-height: 1.55; margin-top: 20px; }
+  .kpi .desc b { color: var(--warn); font-weight: 700; }
+  .chart { flex: 1; padding: 22px 24px 16px; display: flex; flex-direction: column; align-items: center; }
+  .chart h3 { font-size: 15px; font-weight: 700; color: var(--ink); align-self: flex-start; }
   .chart .legend { font-size: 12.5px; color: var(--sub); margin-left: 8px; font-weight: 400; }
   .chart .legend i { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin: 0 4px 2px 10px; }
-  .band {
-    position: absolute; left: 102px; right: 102px; bottom: 76px;
-    border-top: 1px solid var(--line); padding-top: 16px;
-    font-size: 17px; color: var(--ink);
-  }
-  .band b { font-weight: 600; }
-  .band .hl { font-size: 25px; font-weight: 700; color: var(--warn); }
-  text { font-family: Pretendard, sans-serif; }
+  .chart svg { margin-top: 14px; }
 </style>
 </head>
 <body>
 <div class="slide">
-  <div class="util"><span>01 · 문제</span><span>2 / 12</span></div>
-
-  <h1 class="head">위기는 커지고 있습니다 — <b>강원은 더 가파릅니다</b></h1>
+  <div class="util"><span class="sec">01 · 문제</span><span>2 / 12</span></div>
+  <h1 class="head">강원 학폭 피해는 3년 연속 늘어, <b>매년 전국을 웃돕니다</b></h1>
+  <div class="rule"></div>
 
   <div class="grid">
     <div class="kpi">
@@ -37,9 +32,9 @@
       <div class="desc">2025년, 학교폭력 피해를 답한<br>강원 학생 수 — <b>1년 새 531명 증가</b></div>
     </div>
 
-    <div class="chart" style="max-width:330px">
+    <div class="chart card">
       <h3>피해응답률 3년 추이 <span class="legend">(%)<i style="background:#C0392B"></i>강원<i style="background:#9CA3AF"></i>전국</span></h3>
-      <svg width="330" height="238" viewBox="0 0 330 238">
+      <svg width="330" height="252" viewBox="0 0 330 252">
         <line x1="42" y1="180" x2="320" y2="180" stroke="#E5E7EB" stroke-width="1"/>
         <line x1="42" y1="134" x2="320" y2="134" stroke="#F1F3F5" stroke-width="1"/>
         <line x1="42" y1="88"  x2="320" y2="88"  stroke="#F1F3F5" stroke-width="1"/>
@@ -59,13 +54,13 @@
         <text x="80" y="202" font-size="12.5" fill="#6B7280" text-anchor="middle">2023</text>
         <text x="180" y="202" font-size="12.5" fill="#6B7280" text-anchor="middle">2024</text>
         <text x="280" y="202" font-size="12.5" fill="#6B7280" text-anchor="middle">2025</text>
-        <text x="42" y="228" font-size="13" fill="#1A2332">3년 연속 증가, 매년 전국을 상회</text>
+        <text x="165" y="240" font-size="13.5" font-weight="600" fill="#1A2332" text-anchor="middle">3년 연속 증가, 매년 전국을 상회</text>
       </svg>
     </div>
 
-    <div class="chart" style="max-width:420px">
+    <div class="chart card">
       <h3>학년별 피해응답률 <span class="legend">(2025, %)</span></h3>
-      <svg width="420" height="238" viewBox="0 0 420 238">
+      <svg width="420" height="252" viewBox="0 0 420 252">
         <line x1="20" y1="180" x2="410" y2="180" stroke="#E5E7EB" stroke-width="1"/>
         <!-- 초4 6.9 초5 5.8 초6 4.0 중1 3.2 중2 2.4 중3 2.3 고1 1.6 고2 0.9 고3 0.7 (max 7 → 150px) -->
         <rect x="30"  y="32.1"  width="28" height="147.9" fill="#C0392B"/>
@@ -90,15 +85,15 @@
         <text x="296" y="200" font-size="12.5" fill="#6B7280" text-anchor="middle">고1</text>
         <text x="338" y="200" font-size="12.5" fill="#6B7280" text-anchor="middle">고2</text>
         <text x="380" y="200" font-size="12.5" fill="#6B7280" text-anchor="middle">고3</text>
-        <text x="20" y="228" font-size="13" fill="#1A2332">어릴수록 높다 — 초등 4학년이 전 학년 최고</text>
+        <text x="210" y="240" font-size="13.5" font-weight="600" fill="#1A2332" text-anchor="middle">어릴수록 높다 — 초등 4학년이 전 학년 최고</text>
       </svg>
     </div>
   </div>
 
-  <div class="band">
-    전국적으로도 청소년 사망원인 1위는 <span class="hl">14년째 자살</span>, 중·고생 <span class="hl">27.7%</span>가 최근 1년 내 우울감을 경험했습니다.
-  </div>
-
+  <div class="band"><div class="in">
+    전국적으로도 청소년 사망원인 1위는 <span class="w" style="font-size:22px">14년째 자살</span>,
+    중·고생 <span class="w" style="font-size:22px">27.7%</span>가 최근 1년 내 우울감을 경험했습니다.
+  </div></div>
   <div class="src">출처: 강원특별자치도교육청 「2025년 1차 학교폭력 실태조사」(2025.9.) · 통계청 사망원인통계 · 청소년건강행태조사(2024)</div>
 </div>
 </body>

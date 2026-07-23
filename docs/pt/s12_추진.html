@@ -5,37 +5,38 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="_base.css">
 <style>
-  text { font-family: Pretendard, sans-serif; }
-
-  .cols { display: flex; gap: 56px; margin-top: 46px; }
-  .role { flex: 1; }
-  .role h4 { font-size: 16px; font-weight: 700; color: var(--accent); margin-bottom: 12px; }
-  .role table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  .role th { text-align: left; font-weight: 700; padding: 9px 12px; background: #F5F8FA; width: 120px;
-    border-bottom: 1px solid var(--line); }
-  .role td { padding: 9px 12px; border-bottom: 1px solid var(--line); color: var(--ink); }
-  .tl { flex: 1.2; }
-  .tl h4 { font-size: 16px; font-weight: 700; color: var(--accent); margin-bottom: 18px; }
+  .cols { position: absolute; top: 140px; left: 102px; right: 102px; display: flex; gap: 56px; }
+  .role { width: 470px; flex: none; }
+  .role h4, .tl h4, .effT { font-size: 15.5px; font-weight: 700; color: var(--accent); margin-bottom: 14px; }
+  .role table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  .role th { text-align: left; font-weight: 700; padding: 11px 14px; background: #F5F8FA; width: 104px;
+    border-bottom: 1px solid var(--line); font-size: 14.5px; }
+  .role td { padding: 11px 14px; border-bottom: 1px solid var(--line); color: var(--ink); line-height: 1.45; }
+  .tl { flex: 1; }
   .tsteps { display: flex; }
-  .ts { flex: 1; position: relative; padding-top: 20px; }
-  .ts:before { content: ""; position: absolute; top: 5px; left: 0; right: 4px; height: 4px; background: #E5E7EB; }
-  .ts.on:before { background: var(--accent); }
+  .ts { flex: 1; position: relative; padding-top: 18px; margin-right: 8px; }
+  .ts:last-child { margin-right: 0; }
+  /* 추진 일정 바 — 계약 전 단계이므로 5개 전부 반투명 통일 */
+  .ts:before { content: ""; position: absolute; top: 4px; left: 0; right: 0; height: 4px;
+    background: rgba(27, 73, 101, 0.22); border-radius: 2px; }
   .ts h5 { font-size: 14.5px; font-weight: 700; }
   .ts p { font-size: 12.5px; color: var(--sub); margin-top: 4px; line-height: 1.45; }
-  .effects { position: absolute; left: 102px; right: 102px; bottom: 232px; }
-  .effects h4 { font-size: 16px; font-weight: 700; color: var(--accent); margin-bottom: 12px; }
-  .effects .list { display: flex; gap: 18px; }
-  .eff { flex: 1; background: #F8FAFB; border: 1px solid #E9EDF1; border-radius: 12px;
-    padding: 13px 16px; font-size: 13.5px; color: var(--sub); line-height: 1.5; }
-  .eff b { display: block; font-size: 15px; color: var(--ink); margin-bottom: 4px; }
-  .fin { position: absolute; left: 102px; right: 102px; bottom: 84px; border-top: 1px solid var(--line); padding-top: 22px; }
-  .fin .q { font-size: 15px; color: var(--sub); }
-  .fin .msg { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; margin-top: 12px; }
+  .effects { position: absolute; top: 356px; left: 102px; right: 102px; }
+  .elist { display: flex; gap: 20px; }
+  .eff { flex: 1; padding: 16px 18px 14px; display: flex; gap: 14px; align-items: flex-start; }
+  .eff .tx b { display: block; font-size: 15.5px; font-weight: 700; margin-bottom: 4px; }
+  .eff .tx p { font-size: 13.5px; color: var(--sub); line-height: 1.5; }
+  .fin { position: absolute; left: 0; right: 0; bottom: 62px; height: 106px; background: var(--bandbg); }
+  .fin .in { margin: 17px 102px 0; padding-left: 22px; border-left: 4px solid var(--accent); }
+  .fin .q { font-size: 13.5px; color: var(--sub); }
+  .fin .msg { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; margin-top: 8px; }
   .fin .msg b { color: var(--accent); }
 </style></head><body>
 <div class="slide">
-  <div class="util"><span>04 · 실행</span><span>12 / 12</span></div>
-  <h1 class="head">추진 체계와 일정</h1>
+  <div class="util"><span class="sec">04 · 실행</span><span>12 / 12</span></div>
+  <h1 class="head">추진 체계와 일정 — <b>시범 1학기, 검증 후 도내 확대</b></h1>
+  <div class="rule"></div>
+
   <div class="cols">
     <div class="role">
       <h4>역할 분담</h4>
@@ -46,27 +47,44 @@
       </table>
     </div>
     <div class="tl">
-      <h4>추진 일정</h4>
+      <h4>추진 일정 <span style="font-weight:400;color:var(--sub);font-size:12.5px">(제안 — 계약 시 확정)</span></h4>
       <div class="tsteps">
-        <div class="ts on"><h5>계약</h5><p>용역 범위·보안 협의</p></div>
-        <div class="ts on"><h5>개발·검수</h5><p>학교 에디션 구축<br>임상 전문가 검수</p></div>
-        <div class="ts"><h5>시범 운영</h5><p>1~2개교 · 1학기</p></div>
-        <div class="ts"><h5>결과 보고</h5><p>검증 보고서 제출</p></div>
-        <div class="ts"><h5>확대</h5><p>도내 단계적 확대</p></div>
+        <div class="ts"><h5>계약</h5><p>용역 범위·<br>보안 협의</p></div>
+        <div class="ts"><h5>개발·검수</h5><p>학교 에디션 구축<br>임상 전문가 검수</p></div>
+        <div class="ts"><h5>시범 운영</h5><p>1~2개교<br>1학기</p></div>
+        <div class="ts"><h5>결과 보고</h5><p>검증 보고서<br>제출</p></div>
+        <div class="ts"><h5>확대</h5><p>도내 단계적<br>확대</p></div>
       </div>
     </div>
   </div>
+
   <div class="effects">
-    <h4>기대 효과</h4>
-    <div class="list">
-      <div class="eff"><b>사각지대 커버</b>상담실이 닫힌 하교 이후의 시간과, 말이 서툰 저학년의 신호까지 닿습니다</div>
-      <div class="eff"><b>조기 개입 기회</b>연 1회 검사 사이의 공백을 365일 상시 관찰로 — 위기를 하루라도 먼저 상담으로 연결합니다</div>
-      <div class="eff"><b>정책 근거 축적</b>시범사업 결과 보고서가 데이터 기반의 확대·예산 판단 근거가 됩니다</div>
+    <div class="effT">기대 효과</div>
+    <div class="elist">
+      <div class="eff card">
+        <div class="ichip g sm"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 12 a8.5 8.5 0 0 1 17 0 Z"/><path d="M12 3.5 V2.6"/>
+          <path d="M12 12 v6.4 a2 2 0 0 1-4 0" stroke="#5F9268"/></svg></div>
+        <div class="tx"><b>사각지대 커버</b><p>상담실이 닫힌 하교 이후의 시간과,<br>말이 서툰 저학년의 신호까지 닿습니다</p></div>
+      </div>
+      <div class="eff card">
+        <div class="ichip g sm"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12.5" r="8"/><path d="M12 8 V12.5 L15.4 14.5" stroke="#5F9268"/>
+          <path d="M4.5 4.5 L6.5 3 M19.5 4.5 L17.5 3"/></svg></div>
+        <div class="tx"><b>조기 개입 기회</b><p>연 1회 검사 사이 공백을 365일 관찰로<br>— 하루라도 먼저 상담으로 연결</p></div>
+      </div>
+      <div class="eff card">
+        <div class="ichip g sm"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 2.8 h8.5 L19 7.3 V19 a2.2 2.2 0 0 1-2.2 2.2 H6 A2.2 2.2 0 0 1 3.8 19 V5 A2.2 2.2 0 0 1 6 2.8 Z"/>
+          <path d="M14.5 2.8 V7.3 H19"/><path d="M7.6 17 v-3.4 M11 17 v-5.6 M14.4 17 v-2" stroke="#5F9268"/></svg></div>
+        <div class="tx"><b>정책 근거 축적</b><p>시범 결과 보고서가 데이터 기반의<br>확대·예산 판단 근거가 됩니다</p></div>
+      </div>
     </div>
   </div>
-  <div class="fin">
+
+  <div class="fin"><div class="in">
     <div class="q">"학교 현장에서 체감할 수 있는 실질적 예방 시스템" (도교육청, 2025 실태조사 발표) — 그 시스템의 눈과 손이 되겠습니다.</div>
     <div class="msg">한 명의 위기라도, <b>하루라도 먼저</b> 알아차리겠습니다.</div>
-  </div>
-  <div class="src">위미(Wemii) · 제안자 이장환</div>
+  </div></div>
+  <div class="src" style="bottom: 22px">위미(Wemii) · 제안자 이장환</div>
 </div></body></html>

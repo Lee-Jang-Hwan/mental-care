@@ -5,48 +5,78 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="_base.css">
 <style>
-  text { font-family: Pretendard, sans-serif; }
-
-  .big { margin-top: 34px; font-size: 36px; font-weight: 700; letter-spacing: -0.8px; line-height: 1.4; }
-  .big b { color: var(--wemii); }
-  .pillars { display: flex; gap: 20px; margin-top: 28px; }
-  .pillar { flex: 1; background: #F8FAFB; border: 1px solid #E9EDF1; border-radius: 16px;
-    border-top: 4px solid var(--wemii); padding: 16px 20px 18px; }
-  .pillar .no { display: inline-block; background: var(--wemii); color: #fff; font-size: 12px;
-    font-weight: 700; border-radius: 999px; padding: 3px 12px; letter-spacing: 0.5px; }
-  .pillar h3 { font-size: 18.5px; font-weight: 700; margin-top: 10px; letter-spacing: -0.3px; }
-  .pillar p { font-size: 14px; color: var(--ink); line-height: 1.55; margin-top: 8px; }
+  .left { position: absolute; left: 102px; top: 148px; width: 796px; }
+  .pillar { display: flex; align-items: center; gap: 18px; padding: 14px 20px; margin-bottom: 14px; }
+  .pillar .tx { flex: 1; }
+  .pillar h3 { font-size: 17.5px; font-weight: 700; letter-spacing: -0.3px; }
+  .pillar p { font-size: 14.5px; line-height: 1.5; margin-top: 4px; }
   .pillar p span { color: var(--sub); }
-  .vs { margin-top: 26px; border-collapse: collapse; width: 100%; font-size: 14.5px; }
-  .vs th, .vs td { padding: 8px 16px; border-bottom: 1px solid var(--line); text-align: left; }
-  .vs thead th { font-size: 13.5px; font-weight: 700; border-bottom: 1.5px solid var(--ink); padding-bottom: 7px; }
+  .vs { margin-top: 26px; }
+  .vs table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .vs th, .vs td { text-align: left; padding: 8px 14px; }
+  .vs thead th { font-size: 13.5px; font-weight: 700; border-bottom: 1.5px solid var(--ink); padding-bottom: 8px; }
+  .vs thead th.old { color: var(--sub); }
   .vs thead th.wm { color: var(--wemii); }
-  .vs td.k { width: 96px; font-weight: 700; color: var(--sub); font-size: 13px; }
-  .vs td.old { color: var(--sub); width: 420px; }
-  .vs td.new { font-weight: 600; }
+  .vs td { border-bottom: 1px solid var(--line); }
+  .vs td.k { width: 84px; font-weight: 700; color: var(--sub); font-size: 12.5px; padding-left: 0; }
+  .vs td.old { color: var(--sub); width: 330px; }
+  .vs td.new { font-weight: 600; background: #F2F7F3; }
+  .vs thead th.wm { background: #F2F7F3; border-radius: 8px 8px 0 0; }
+  .mock { position: absolute; right: 102px; top: 146px; width: 216px; }
+  .mock .cap { margin-top: 12px; text-align: center; font-size: 12.5px; color: var(--sub); }
 </style></head><body>
 <div class="slide">
-  <div class="util"><span>02 · 제안</span><span>4 / 12</span></div>
-  <h1 class="head">제안 — 마음 돌봄 플랫폼 「위미(Wemii)」</h1>
-  <div class="big">위기학생을 위한,<br><b>위기학생처럼 보이지 않는</b> 앱을 만듭니다.</div>
-  <div class="pillars">
-    <div class="pillar"><div class="no">01</div><h3>낙인이 없는 형식</h3>
-      <p>겉모습은 평범한 '펫 키우기' 앱.<br>대상 학생에게 배포해도
-      <span>누구도 "위기학생용 앱"인 줄 모릅니다.</span></p></div>
-    <div class="pillar"><div class="no">02</div><h3>365일의 위기 신호 감지</h3>
-      <p>하루 1분 마음 기록과 펫과의 대화가 일상의 신호가 됩니다.
-      <span>연 1회 검사가 놓치는 변화를, 매일 알아차립니다.</span></p></div>
-    <div class="pillar"><div class="no">03</div><h3>사람에게 연결</h3>
-      <p>감지는 앱이, 개입은 사람이.<br>위기 신호는 담당 상담 체계로 연결되어
-      <span>전문적 위기 관리로 이어집니다.</span></p></div>
+  <div class="util"><span class="sec">02 · 제안</span><span>4 / 12</span></div>
+  <h1 class="head">위기학생을 위한, <b class="g">위기학생처럼 보이지 않는</b> 앱 「위미」</h1>
+  <div class="rule"></div>
+
+  <div class="left">
+    <div class="pillar card">
+      <div class="ichip g"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="13" r="7.2"/><path d="M5.8 8.6 L4.4 4.6 L8.4 6.2"/><path d="M18.2 8.6 L19.6 4.6 L15.6 6.2"/>
+        <circle cx="9.6" cy="12" r="0.4" fill="#1B4965"/><circle cx="14.4" cy="12" r="0.4" fill="#1B4965"/>
+        <path d="M9.8 15.4 Q12 17.2 14.2 15.4" stroke="#5F9268"/></svg></div>
+      <div class="tx"><h3>낙인이 없는 형식</h3>
+        <p>겉모습은 평범한 '펫 키우기' 앱 — <span>누구도 "위기학생용 앱"인 줄 모릅니다</span></p></div>
+    </div>
+    <div class="pillar card">
+      <div class="ichip g"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.5" y="5" width="17" height="15" rx="2.4"/><path d="M3.5 9.6 H20.5"/><path d="M8 3 V6.4"/><path d="M16 3 V6.4"/>
+        <path d="M12 17.2 L9.8 15 a1.55 1.55 0 0 1 2.2-2.2 L12 12.9 l0-0.1 a1.55 1.55 0 0 1 2.2 2.2 Z" stroke="#5F9268"/></svg></div>
+      <div class="tx"><h3>365일의 위기 신호 감지</h3>
+        <p>하루 1분 마음 기록과 펫과의 대화가 <span>일상의 신호가 됩니다</span></p></div>
+    </div>
+    <div class="pillar card">
+      <div class="ichip g"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="7.5" cy="8.5" r="3"/><path d="M2.8 19.5 Q3.4 14.3 7.5 14.3 Q11.6 14.3 12.2 19.5"/>
+        <circle cx="17.5" cy="8.5" r="2.4" stroke="#5F9268"/><path d="M14 18 Q14.4 13.9 17.5 13.9 Q20.6 13.9 21 18" stroke="#5F9268"/>
+        <path d="M11.5 9 H14.2"/><path d="M13 7.7 L14.4 9 L13 10.3"/></svg></div>
+      <div class="tx"><h3>사람에게 연결</h3>
+        <p>감지는 앱이, 개입은 사람이 — <span>위기 신호는 담당 상담 체계로</span></p></div>
+    </div>
+
+    <div class="vs">
+      <table>
+        <thead><tr><th></th><th class="old">기존 정서 검사·설문 방식</th><th class="wm">위미</th></tr></thead>
+        <tbody>
+          <tr><td class="k">주기</td><td class="old">연 1회 — 검사 사이 공백</td><td class="new">365일, 매일의 일상 기록</td></tr>
+          <tr><td class="k">방식</td><td class="old">자기보고 설문 — 숨기기 쉬움</td><td class="new">일상 대화에서 새는 자연 신호</td></tr>
+          <tr><td class="k">범위</td><td class="old">검사 시점 · 학교 시간</td><td class="new">하교 이후, 말이 서툰 저학년까지</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
-  <table class="vs">
-    <thead><tr><th></th><th>기존 정서 검사·설문 방식</th><th class="wm">위미</th></tr></thead>
-    <tbody>
-      <tr><td class="k">주기</td><td class="old">연 1회 — 다음 검사까지 공백</td><td class="new">365일, 매일의 일상 기록</td></tr>
-      <tr><td class="k">방식</td><td class="old">자기보고 설문 — "아니요"에 체크하면 숨겨집니다</td><td class="new">무의식적 일상 대화에서 새어 나오는 자연 신호</td></tr>
-      <tr><td class="k">닿는 범위</td><td class="old">검사 시점 · 학교 시간</td><td class="new">하교 이후, 말이 서툰 저학년까지</td></tr>
-    </tbody>
-  </table>
-  <div class="src">기존 검사·상담 체계를 대체하지 않습니다 — 검사와 검사 사이의 공백을 메우는 보완 장치입니다</div>
+
+  <div class="mock">
+    <div class="phone" style="width: 216px;">
+      <div class="notch"></div>
+      <div class="scr" style="width: 198px; height: 428px;"><img src="img/04-home.png" alt=""></div>
+      <div class="homebar"></div>
+    </div>
+    <div class="cap">예상 홈 화면</div>
+  </div>
+
+  <div class="band"><div class="in">
+    <b>기존 검사·상담 체계를 대체하지 않습니다</b> — 검사와 검사 사이의 공백을 메우는 보완 장치입니다.
+  </div></div>
 </div></body></html>

@@ -5,53 +5,77 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="_base.css">
 <style>
-  text { font-family: Pretendard, sans-serif; }
-
-  .flow { display: flex; align-items: stretch; gap: 0; margin-top: 76px; }
-  .fbox { flex: 1; background: #F8FAFB; border: 1px solid #E9EDF1; border-radius: 14px; padding: 18px; }
+  .flow { position: absolute; top: 148px; left: 102px; right: 102px; display: flex; align-items: stretch; }
+  .fbox { flex: 1; padding: 16px 18px 14px; }
   .fbox.hot { border: 2px solid var(--accent); background: #F0F5F8; }
+  .fbox .fh { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
   .fbox .step { font-size: 11.5px; font-weight: 700; color: var(--sub); letter-spacing: 1px; }
   .fbox.hot .step { color: var(--accent); }
-  .fbox h4 { font-size: 17.5px; font-weight: 700; letter-spacing: -0.3px; margin-top: 6px; }
-  .fbox p { font-size: 13.5px; color: var(--sub); line-height: 1.55; margin-top: 8px; }
-  .fbox p b { color: var(--warn); font-weight: 600; }
-  .arr { display: flex; align-items: center; padding: 0 10px; color: #9CA3AF; font-size: 22px; }
-  .org { margin-top: 92px; display: flex; gap: 40px; align-items: flex-start; }
-  .tree { display: flex; align-items: center; gap: 14px; font-size: 15.5px; font-weight: 600; }
-  .tnode { border: 1.5px solid var(--line); border-radius: 999px; padding: 8px 20px; }
-  .tnode.top { background: #1B4965; color: #fff; border-color: #1B4965; }
-  .tsep { color: #9CA3AF; }
-  .orgnotes { flex: 1; display: flex; gap: 26px; }
-  .on { font-size: 13.5px; color: var(--sub); line-height: 1.55; border-left: 3px solid var(--line); padding-left: 12px; }
-  .on b { color: var(--ink); font-weight: 600; }
+  .fbox h4 { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; margin-top: 2px; }
+  .fbox p { font-size: 13.5px; color: var(--sub); line-height: 1.55; margin-top: 6px; }
+  .fbox p b { color: var(--warn); font-weight: 700; }
+  .arr { display: flex; align-items: center; padding: 0 10px; color: #9CA3AF; font-size: 21px; }
+  .org { position: absolute; top: 408px; left: 102px; }
+  .org h5 { font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+  .tree { display: flex; align-items: center; gap: 13px; font-size: 15.5px; font-weight: 700; }
+  .tnode { border: 1.5px solid var(--line); border-radius: 999px; padding: 9px 21px; background: #fff; }
+  .tnode.top { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tsep { color: #9CA3AF; font-weight: 400; }
+  .orgnotes { position: absolute; top: 404px; left: 556px; right: 102px; display: flex; gap: 22px; }
+  .on { flex: 1; font-size: 13.5px; color: var(--sub); line-height: 1.5; border-left: 3px solid var(--line); padding-left: 13px; }
+  .on b { display: block; color: var(--ink); font-weight: 700; font-size: 14px; margin-bottom: 4px; }
 </style></head><body>
 <div class="slide">
-  <div class="util"><span>02 · 제안</span><span>8 / 12</span></div>
-  <h1 class="head">감지된 신호는 <b>사람에게 연결됩니다</b> — 내용이 아니라, 신호만</h1>
+  <div class="util"><span class="sec">02 · 제안</span><span>8 / 12</span></div>
+  <h1 class="head">신호는 <b>사람에게 연결</b>됩니다 — 내용이 아니라, 신호만</h1>
+  <div class="rule"></div>
+
   <div class="flow">
-    <div class="fbox"><div class="step">STEP 1</div><h4>학생의 일상 기록</h4><p>마음 날씨 · 펫과의 대화<br>(원문은 암호화, 본인만 열람)</p></div>
+    <div class="fbox card"><div class="fh">
+        <div class="ichip sm"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 3.5 H6.5 a2 2 0 0 0-2 2 v13 a2 2 0 0 0 2 2 h11 a2 2 0 0 0 2-2 V9.5"/>
+          <path d="M19.6 3.2 a1.6 1.6 0 0 1 2.2 2.2 L15 12.2 l-3 0.8 0.8-3 Z" stroke="#5F9268"/>
+          <path d="M8 12 H11 M8 15.5 H14"/></svg></div>
+        <span class="step">STEP 1</span></div>
+      <h4>학생의 일상 기록</h4><p>마음 날씨 · 펫과의 대화<br>(원문은 암호화, 본인만 열람)</p></div>
     <div class="arr">→</div>
-    <div class="fbox"><div class="step">STEP 2</div><h4>위기 신호 감지</h4><p>규칙 기반 등급 분류<br>명백 신호 / 모호 신호</p></div>
+    <div class="fbox card"><div class="fh">
+        <div class="ichip sm"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6" stroke-dasharray="1.6 2.4"/>
+          <path d="M12 12 L17.5 6.7"/><circle cx="15" cy="14.6" r="0.6" fill="#C0392B" stroke="#C0392B"/></svg></div>
+        <span class="step">STEP 2</span></div>
+      <h4>위기 신호 감지</h4><p>규칙 기반 등급 분류<br>명백 신호 / 모호 신호</p></div>
     <div class="arr">→</div>
-    <div class="fbox hot"><div class="step">STEP 3</div><h4>담당 상담교사 알림</h4><p><b>대화 내용은 전달되지 않습니다</b><br>신호 등급·시각·빈도만</p></div>
+    <div class="fbox hot" style="border-radius:14px; box-shadow:0 2px 10px rgba(26,35,50,.08)"><div class="fh">
+        <div class="ichip sm" style="background:#fff"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 16.5 v-5.3 a6 6 0 0 1 12 0 v5.3 l1.6 2.3 H4.4 Z"/><path d="M10.2 21 a2 2 0 0 0 3.6 0"/></svg></div>
+        <span class="step">STEP 3</span></div>
+      <h4>담당 상담교사 알림</h4><p><b>대화 내용은 전달되지 않습니다</b><br>신호 등급·시각·빈도만</p></div>
     <div class="arr">→</div>
-    <div class="fbox"><div class="step">STEP 4</div><h4>상담 개입 · 위기 관리</h4><p>학교 상담 체계(Wee클래스)와<br>전문기관 연계</p></div>
+    <div class="fbox card"><div class="fh">
+        <div class="ichip sm"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 5.5 a2 2 0 0 1 2-2 h8 a2 2 0 0 1 2 2 v4.6 a2 2 0 0 1-2 2 H9 l-3.2 2.8 v-2.8 H5.5 a2 2 0 0 1-2-2 Z"/>
+          <path d="M18 8.5 h0.5 a2 2 0 0 1 2 2 v4.6 a2 2 0 0 1-2 2 h-0.3 v2.8 l-3.2-2.8 h-4.5 a2 2 0 0 1-1.6-0.8" stroke="#5F9268"/></svg></div>
+        <span class="step">STEP 4</span></div>
+      <h4>상담 개입 · 위기 관리</h4><p>학교 상담 체계(Wee클래스)와<br>전문기관 연계</p></div>
   </div>
+
   <div class="org">
-    <div>
-      <div style="font-size:14px;font-weight:700;margin-bottom:12px">운영 구조</div>
-      <div class="tree">
-        <div class="tnode top">교육청</div><span class="tsep">—</span>
-        <div class="tnode">학교</div><span class="tsep">—</span>
-        <div class="tnode">학급</div><span class="tsep">—</span>
-        <div class="tnode">학생</div>
-      </div>
-    </div>
-    <div class="orgnotes">
-      <div class="on"><b>최소 수집 연결</b><br>학생은 학교가 발급한 가입코드로만 연결 — 실명·명부를 수집하지 않습니다</div>
-      <div class="on"><b>권한 격리</b><br>상담교사는 자기 학교만, 교육청은 통계만 · 모든 열람은 감사 기록</div>
-      <div class="on"><b>알림 절제</b><br>즉시 알림은 명백 신호만 — 모호 신호는 집계로 (오탐 피로 방지)</div>
+    <h5>운영 구조</h5>
+    <div class="tree">
+      <div class="tnode top">교육청</div><span class="tsep">—</span>
+      <div class="tnode">학교</div><span class="tsep">—</span>
+      <div class="tnode">학급</div><span class="tsep">—</span>
+      <div class="tnode">학생</div>
     </div>
   </div>
-  <div class="src">신호 데이터는 기록 원문과 물리적으로 분리 저장됩니다</div>
+  <div class="orgnotes">
+    <div class="on"><b>최소 수집 연결</b>학교가 발급한 가입코드로만 연결 — 실명·명부를 수집하지 않습니다</div>
+    <div class="on"><b>권한 격리</b>상담교사는 자기 학교만, 교육청은 통계만 · 모든 열람은 감사 기록</div>
+    <div class="on"><b>알림 절제</b>즉시 알림은 명백 신호만, 모호 신호는 집계로 (오탐 피로 방지)</div>
+  </div>
+
+  <div class="band"><div class="in">
+    <b>신호 데이터는 기록 원문과 물리적으로 분리 저장</b> — 연계에 필요한 최소한만 만들어집니다.
+  </div></div>
 </div></body></html>

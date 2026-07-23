@@ -5,15 +5,11 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="_base.css">
 <style>
-  .note { position: absolute; top: 65px; right: 102px; font-size: 13px; color: var(--sub); }
-  .phones { display: flex; gap: 56px; margin-top: 38px; justify-content: center; }
+  .note { position: absolute; top: 88px; right: 102px; font-size: 12.5px; color: var(--sub); }
+  .phones { position: absolute; top: 138px; left: 102px; right: 102px;
+    display: flex; gap: 60px; justify-content: center; }
   .ph { width: 320px; display: flex; flex-direction: column; align-items: center; }
-  .frame {
-    width: 224px; height: 484px; border-radius: 30px; overflow: hidden;
-    border: 7px solid #2A3240; background: #2A3240;
-  }
-  .frame img { width: 210px; height: 470px; object-fit: cover; object-position: top; border-radius: 23px; display: block; }
-  .cap { font-size: 17px; font-weight: 700; color: var(--ink); margin-top: 18px; text-align: center; }
+  .cap { font-size: 17px; font-weight: 700; color: var(--ink); margin-top: 20px; text-align: center; }
   .cap b { color: var(--wemii); }
   .cap.crisis b { color: var(--warn); }
   .cap2 { font-size: 13.5px; color: var(--sub); margin-top: 6px; line-height: 1.55; text-align: center; }
@@ -21,24 +17,38 @@
 </head>
 <body>
 <div class="slide">
-  <div class="util"><span>02 · 제안</span><span>5 / 12</span></div>
+  <div class="util"><span class="sec">02 · 제안</span><span>5 / 12</span></div>
+  <h1 class="head">학생은 <b>상담이 아니라 일상으로</b> 위미를 만납니다</h1>
+  <div class="rule"></div>
   <div class="note">※ 개발 중 설계 화면</div>
-  <h1 class="head">학생은 이렇게 만납니다 — <b>상담이 아니라, 일상으로</b></h1>
+
   <div class="phones">
     <div class="ph">
-      <div class="frame"><img src="img/01-checkin.png" alt=""></div>
+      <div class="phone" style="width: 218px;">
+        <div class="notch"></div>
+        <div class="scr" style="width: 200px; height: 432px;"><img src="img/01-checkin.png" alt=""></div>
+        <div class="homebar"></div>
+      </div>
       <div class="cap">① 하루 1분, <b>마음 날씨</b></div>
       <div class="cap2">말이 서툰 초등학생도 감정 격자에서<br>고르는 것으로 충분합니다</div>
     </div>
     <div class="ph">
-      <div class="frame"><img src="img/02-reply.png" alt=""></div>
+      <div class="phone" style="width: 218px;">
+        <div class="notch"></div>
+        <div class="scr" style="width: 200px; height: 432px;"><img src="img/02-reply.png" alt=""></div>
+        <div class="homebar"></div>
+      </div>
       <div class="cap">② 펫과의 <b>판단 없는 대화</b></div>
-      <div class="cap2">나를 닮은 펫이 반응하고 되묻습니다 —<br>근거 기반 심리 기법이 대화에 내장</div>
+      <div class="cap2">나를 닮은 펫이 반응하고 되묻습니다<br>— 근거 기반 심리 기법이 대화에 내장</div>
     </div>
     <div class="ph">
-      <div class="frame"><img src="img/03-safety.png" alt=""></div>
+      <div class="phone" style="width: 218px;">
+        <div class="notch"></div>
+        <div class="scr" style="width: 200px; height: 432px;"><img src="img/03-safety.png" alt=""></div>
+        <div class="homebar"></div>
+      </div>
       <div class="cap crisis">③ 위기 신호엔 <b>즉시 안전 안내</b></div>
-      <div class="cap2">AI를 거치지 않는 고정 안내(109 등 24시간 창구)<br>+ 담당 상담 체계로 신호 연결</div>
+      <div class="cap2">AI를 거치지 않는 고정 안내(109 등)<br>+ 담당 상담 체계로 신호 연결</div>
     </div>
   </div>
 </div>

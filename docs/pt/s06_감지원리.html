@@ -5,50 +5,71 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="_base.css">
 <style>
-  .layers { display: flex; align-items: stretch; gap: 0; margin-top: 100px; }
-  .layer { flex: 1; background: #F8FAFB; border: 1px solid #E9EDF1; border-radius: 16px;
-    border-top: 4px solid var(--accent); padding: 22px 24px 24px; }
-  .layer .no { display: inline-block; background: var(--accent); color: #fff; font-size: 12px;
-    font-weight: 700; border-radius: 999px; padding: 3px 12px; letter-spacing: 0.5px; }
-  .layer h3 { font-size: 20px; font-weight: 700; margin-top: 13px; letter-spacing: -0.3px; }
-  .layer h3 span { font-size: 13.5px; font-weight: 600; color: var(--sub); margin-left: 6px; }
-  .layer p { font-size: 14.5px; line-height: 1.6; margin-top: 10px; }
-  .layer p span { color: var(--sub); }
-  .plus { display: flex; align-items: center; padding: 0 14px; color: #9CA3AF; font-size: 26px; font-weight: 300; }
-  .result { margin-top: 52px; display: flex; align-items: center; justify-content: center; gap: 16px;
-    font-size: 16px; color: var(--ink); }
+  .layers { position: absolute; top: 152px; left: 102px; right: 102px; display: flex; align-items: stretch; }
+  .layer { flex: 1; padding: 20px 22px 18px; }
+  .layer .top { display: flex; align-items: center; gap: 14px; }
+  .layer .no { font-size: 12.5px; font-weight: 700; color: var(--accent); }
+  .layer h3 { font-size: 19px; font-weight: 700; letter-spacing: -0.3px; margin-top: 2px; }
+  .layer .body { margin-top: 14px; font-size: 14.5px; line-height: 1.55; }
+  .layer .body b { font-weight: 700; }
+  .layer .body .s { color: var(--sub); font-size: 14px; }
+  .plus { display: flex; align-items: center; padding: 0 13px; color: #9CA3AF; font-size: 24px; font-weight: 300; }
+  .result { position: absolute; top: 452px; left: 102px; right: 102px;
+    display: flex; align-items: center; justify-content: center; gap: 16px; font-size: 16px; }
   .result .arr { color: #9CA3AF; font-size: 20px; }
   .result .box { border: 1.5px solid var(--accent); background: #F0F5F8; border-radius: 999px;
-    padding: 8px 24px; font-weight: 700; color: var(--accent); }
-  .band { position: absolute; left: 102px; right: 102px; bottom: 76px;
-    border-top: 1px solid var(--line); padding-top: 16px; font-size: 16.5px; }
-  .band b { font-weight: 700; color: var(--accent); }
+    padding: 9px 26px; font-weight: 700; color: var(--accent); font-size: 15px; }
+  .result .ref { color: var(--sub); font-size: 14px; }
 </style></head><body>
 <div class="slide">
-  <div class="util"><span>02 · 제안</span><span>6 / 12</span></div>
-  <h1 class="head">어떻게 알아차리는가 — <b>세 겹의 신호</b>를 봅니다</h1>
+  <div class="util"><span class="sec">02 · 제안</span><span>6 / 12</span></div>
+  <h1 class="head"><b>세 겹의 신호</b>를 겹쳐 위기를 알아차립니다</h1>
+  <div class="rule"></div>
+
   <div class="layers">
-    <div class="layer"><div class="no">신호 1</div>
-      <h3>순간의 표현<span>위기 표현 사전</span></h3>
-      <p>마음 기록·대화 속 위기 표현을 <b>규칙</b>으로 판정합니다.
-      AI가 아니라 사람이 만든 사전이 먼저 —
-      <span>판정 기준을 설명하고 감사(監査)할 수 있습니다. 명백 신호는 즉시, 모호 신호는 집계로.</span></p></div>
+    <div class="layer card">
+      <div class="top">
+        <div class="ichip"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 6.5 a2.5 2.5 0 0 1 2.5-2.5 h11 a2.5 2.5 0 0 1 2.5 2.5 v7 a2.5 2.5 0 0 1-2.5 2.5 H10 l-3.8 3.4 v-3.4 H6.5 A2.5 2.5 0 0 1 4 13.5 Z"/>
+          <path d="M8.4 10 h0.01 M12 10 h0.01 M15.6 10 h0.01" stroke-width="2.2"/></svg></div>
+        <div><div class="no">신호 1</div><h3>순간의 표현</h3></div>
+      </div>
+      <div class="body">마음 기록·대화 속 위기 표현을<br><b>사람이 만든 규칙 사전</b>이 먼저 판정<br>
+        <span class="s">— 판정 기준을 설명·감사(監査)할 수 있습니다<br>명백 신호는 즉시, 모호 신호는 집계로</span></div>
+    </div>
     <div class="plus">+</div>
-    <div class="layer"><div class="no">신호 2</div>
-      <h3>반복의 패턴<span>빈도·추세</span></h3>
-      <p>한 번의 표현이 아니라 <b>반복과 흐름</b>을 봅니다.
-      <span>단발성 오탐은 거르고, 며칠째 이어지는 가라앉음 — 사람 눈에 잘 안 보이는 변화를 붙잡습니다.</span></p></div>
+    <div class="layer card">
+      <div class="top">
+        <div class="ichip"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12 h3.2 l2-4.4 3.4 8.8 2.4-6.4 1.4 2 H21"/>
+          <circle cx="18.4" cy="12" r="0.5" fill="#C0392B" stroke="#C0392B"/></svg></div>
+        <div><div class="no">신호 2</div><h3>반복의 패턴</h3></div>
+      </div>
+      <div class="body">한 번의 표현이 아니라<br><b>반복과 흐름</b>을 봅니다<br>
+        <span class="s">— 단발 오탐은 거르고, 며칠째 이어지는<br>가라앉음 같은 변화를 붙잡습니다</span></div>
+    </div>
     <div class="plus">+</div>
-    <div class="layer"><div class="no">신호 3</div>
-      <h3>주기적 측정<span>검증된 척도</span></h3>
-      <p><b>WHO-5 웰빙 척도</b> — 세계보건기구가 개발하고 국제적으로 타당성이 검증된 도구*를 앱 안에서 주기적으로.
-      <span>연 1회 검사 사이의 공백을 메웁니다.</span></p></div>
+    <div class="layer card">
+      <div class="top">
+        <div class="ichip"><svg viewBox="0 0 24 24" fill="none" stroke="#1B4965" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="3.6" width="14" height="16.8" rx="2.2"/><path d="M9.4 3.6 v-1 h5.2 v1"/>
+          <path d="M8.4 9 l1.3 1.3 2.2-2.6" stroke="#5F9268"/><path d="M14 9.4 H16"/>
+          <path d="M8.4 14 l1.3 1.3 2.2-2.6" stroke="#5F9268"/><path d="M14 14.4 H16"/></svg></div>
+        <div><div class="no">신호 3</div><h3>주기적 측정</h3></div>
+      </div>
+      <div class="body"><b>WHO-5 웰빙 척도</b> — 세계보건기구가<br>개발한 국제 검증 도구*를 주기적으로<br>
+        <span class="s">— 연 1회 검사 사이의 공백을<br>앱 안에서 메웁니다</span></div>
+    </div>
   </div>
+
   <div class="result">
-    <span>세 신호를 겹쳐</span> <span class="arr">→</span> <span class="box">위기 신호 등급 판정</span>
-    <span class="arr">→</span> <span>담당 상담 체계로 연결</span> <span style="color:var(--sub);font-size:14px">(8장)</span>
+    <span>세 신호를 겹쳐</span> <span class="arr">→</span>
+    <span class="box">위기 신호 등급 판정</span>
+    <span class="arr">→</span> <span>담당 상담 체계로 연결</span> <span class="ref">(8장)</span>
   </div>
-  <div class="band">위기 표현 사전과 판정 기준은 <b>임상 전문가 검수</b>를 거쳐 확정하고,
-    감지 성능은 <b>시범사업 결과 보고서</b>로 검증해 제출합니다.</div>
+
+  <div class="band"><div class="in">
+    판정 기준은 <b>임상 전문가 검수</b>로 확정하고, 감지 성능은 <b>시범사업 결과 보고서</b>로 검증합니다.
+  </div></div>
   <div class="src">* Topp CW et al. (2015). The WHO-5 Well-Being Index: A Systematic Review of the Literature. <i>Psychotherapy and Psychosomatics</i>, 84(3).</div>
 </div></body></html>

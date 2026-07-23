@@ -5,54 +5,58 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="_base.css">
 <style>
-  text { font-family: Pretendard, sans-serif; }
-
-  .grid { display: flex; gap: 64px; margin-top: 58px; }
-  .kpi { width: 340px; flex: none; }
-  .kpi .num { font-size: 84px; font-weight: 700; color: var(--warn); letter-spacing: -2px; line-height: 1; }
-  .kpi .desc { font-size: 18px; line-height: 1.55; margin-top: 14px; }
-  .kpi .desc b { font-weight: 600; }
-  .facts { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .fact { background: #F8FAFB; border: 1px solid #E9EDF1; border-radius: 14px; padding: 18px 20px; }
-  .fact .fn { font-size: 32px; font-weight: 700; color: var(--accent); letter-spacing: -0.5px; }
-  .fact .ft { font-size: 14.5px; line-height: 1.5; margin-top: 8px; }
+  /* KPI 블록을 우측 카드 그리드 높이에 맞춰 확대 */
+  .grid { position: absolute; top: 150px; left: 102px; right: 102px; bottom: 146px;
+    display: flex; gap: 44px; align-items: center; }
+  .kpi { width: 350px; flex: none; }
+  .kpi .num { font-size: 118px; font-weight: 700; color: var(--warn); letter-spacing: -4px; line-height: 1; }
+  .kpi .desc { font-size: 19px; line-height: 1.55; margin-top: 22px; }
+  .kpi .desc b { font-weight: 700; }
+  .kpi svg { margin-top: 26px; }
+  .facts { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .fact { padding: 20px 22px 16px; }
+  .fact .fn { font-size: 31px; font-weight: 700; color: var(--accent); letter-spacing: -0.5px; }
+  .fact .ft { font-size: 14.5px; line-height: 1.5; margin-top: 9px; }
+  .fact .ft b { font-weight: 700; }
   .fact .ft span { color: var(--sub); font-size: 12.5px; }
-  .band { position: absolute; left: 102px; right: 102px; bottom: 76px;
-    border-top: 1px solid var(--line); padding-top: 16px; font-size: 18px; }
-  .band b { font-weight: 700; color: var(--accent); }
+  .fact .ft .s { color: var(--sub); font-size: 14.5px; }
 </style></head><body>
 <div class="slide">
-  <div class="util"><span>01 · 문제</span><span>3 / 12</span></div>
-  <h1 class="head">아파도, <b>아무에게도 말하지 않습니다</b></h1>
+  <div class="util"><span class="sec">01 · 문제</span><span>3 / 12</span></div>
+  <h1 class="head">아파도 <b>아무에게도 말하지 않는 학생</b>이 3년째 늘고 있습니다</h1>
+  <div class="rule"></div>
+
   <div class="grid">
     <div class="kpi">
       <div class="num">7.6%</div>
-      <div class="desc">피해 응답 중 <b>"아무에게도 알리지<br>않았다"</b> — 3년 연속 증가</div>
-      <svg width="230" height="66" viewBox="0 0 230 66" style="margin-top:16px">
-        <rect x="0"   y="30" width="56" height="18" fill="#E5E7EB"/>
-        <rect x="72"  y="26" width="56" height="22" fill="#D98880"/>
-        <rect x="144" y="20" width="56" height="28" fill="#C0392B"/>
-        <text x="28"  y="24" font-size="12" fill="#6B7280" text-anchor="middle">7.0</text>
-        <text x="100" y="20" font-size="12" fill="#6B7280" text-anchor="middle">7.2</text>
-        <text x="172" y="14" font-size="13" font-weight="700" fill="#C0392B" text-anchor="middle">7.6</text>
-        <text x="28"  y="62" font-size="11" fill="#6B7280" text-anchor="middle">2023</text>
-        <text x="100" y="62" font-size="11" fill="#6B7280" text-anchor="middle">2024</text>
-        <text x="172" y="62" font-size="11" fill="#6B7280" text-anchor="middle">2025</text>
+      <div class="desc">피해 응답 중 <b>"아무에게도<br>알리지 않았다"</b> — 3년 연속 증가</div>
+      <svg width="330" height="96" viewBox="0 0 330 96">
+        <rect x="0"   y="44" width="80" height="26" fill="#E5E7EB"/>
+        <rect x="104" y="38" width="80" height="32" fill="#D98880"/>
+        <rect x="208" y="29" width="80" height="41" fill="#C0392B"/>
+        <text x="40"  y="36" font-size="15" fill="#6B7280" text-anchor="middle">7.0</text>
+        <text x="144" y="30" font-size="15" fill="#6B7280" text-anchor="middle">7.2</text>
+        <text x="248" y="21" font-size="17" font-weight="700" fill="#C0392B" text-anchor="middle">7.6</text>
+        <text x="40"  y="90" font-size="13.5" fill="#6B7280" text-anchor="middle">2023</text>
+        <text x="144" y="90" font-size="13.5" fill="#6B7280" text-anchor="middle">2024</text>
+        <text x="248" y="90" font-size="13.5" fill="#6B7280" text-anchor="middle">2025</text>
       </svg>
     </div>
     <div class="facts">
-      <div class="fact"><div class="fn">6.6%</div>
-        <div class="ft">피해를 학교상담실(Wee클래스)에 알린 비율 — 상담실은 가장 먼 창구입니다</div></div>
-      <div class="fact"><div class="fn">12.1%</div>
-        <div class="ft">피해의 12.1%는 <b>상담실이 닫힌 '하교 이후'</b>에 일어납니다</div></div>
-      <div class="fact"><div class="fn">8 / 10</div>
-        <div class="ft">자살 학생 10명 중 8명은 정서·행동특성검사 관심군 밖 —
-          연 1회 설문은 숨길 수 있습니다 <span>(언론 보도, 교육부 자료 기반)</span></div></div>
-      <div class="fact"><div class="fn">44.7%</div>
-        <div class="ft">초등학교 전문상담인력 배치율 — 피해가 가장 많은 초등에 손이 가장 부족합니다</div></div>
+      <div class="fact card"><div class="fn">6.6%</div>
+        <div class="ft">피해를 학교상담실(Wee클래스)에 알린 비율<br><span class="s">— 상담실은 가장 먼 창구입니다</span></div></div>
+      <div class="fact card"><div class="fn">12.1%</div>
+        <div class="ft">피해의 12.1%는 <b>상담실이 닫힌</b><br><b>'하교 이후'</b>에 일어납니다</div></div>
+      <div class="fact card"><div class="fn">8 / 10</div>
+        <div class="ft">자살 학생 10명 중 8명은 관심군 밖<br><span class="s">— 연 1회 설문은 숨길 수 있습니다</span><br>
+          <span>(언론 보도, 교육부 자료 기반)</span></div></div>
+      <div class="fact card"><div class="fn">44.7%</div>
+        <div class="ft">초등학교 전문상담인력 배치율 —<br>피해가 가장 많은 초등에<br><span class="s">손이 가장 부족합니다</span></div></div>
     </div>
   </div>
-  <div class="band">위기 신호는 일상에서 새어 나오는데, <b>일상을 지켜보는 장치가 없습니다.</b>
-    가장 아픈 초등 저학년은, 감정을 말로 꺼내기 가장 어려운 나이입니다.</div>
+
+  <div class="band"><div class="in">
+    위기 신호는 일상에서 새어 나오는데, <b>일상을 지켜보는 장치가 없습니다.</b>
+  </div></div>
   <div class="src">출처: 강원특별자치도교육청 「2025년 1차 학교폭력 실태조사」 · 경향신문(2025.10) · 2025 국정감사 보도</div>
 </div></body></html>
