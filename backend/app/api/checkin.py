@@ -16,7 +16,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.auth.deps import get_current_user, get_db
-from app import account, acorns, decor, photos
+from app import account, acorns, decor, memory as memory_mod, photos
 from app.api.chat import _chat_turns
 from app.care import followup_for
 from app.context import persona as persona_mod
@@ -28,6 +28,7 @@ from app.emotions import EMOTIONS, coords_for, pet_state_for
 from app.llm import ollama_client
 from app.prompt.assemble import build_messages
 from app.safety.classify import classify, route
+from app.safety.frequency import record_l2_repeat
 from app.safety.responses import crisis_response_for
 from app.safety.review import shadow_review
 
@@ -91,6 +92,7 @@ async def create_checkin(
             recent_turns=_chat_turns(db, user["id"], 3),  # 통합 기억 — 체크인·후속·채팅 한 흐름
             birthday=account.is_birthday_today(user),
             gender=user["gender"] if "gender" in user.keys() else "none",
+            memory=memory_mod.memory_block(db, user["id"], body.free_text),
         )
         pet_reply = await ollama_client.chat(
             messages,
@@ -165,6 +167,11 @@ async def create_checkin(
     new_count = context["count"] + 1
     ctx.save_context(db, user["id"], profile, ctx.build_summary(db, user["id"]), new_count)
     db.commit()
+
+    # 신호 2층 — L2 반복·빈도 마킹 (내부 전용, 사용자 노출 없음)
+    if decision == "crisis_l2":
+        if record_l2_repeat(db, user["id"], "checkin", checkin_id):
+            db.commit()
 
     # 감지 계측(해자 B) — 자유텍스트가 있을 때만, 응답 후 백그라운드로 미탐 검토
     if body.free_text:

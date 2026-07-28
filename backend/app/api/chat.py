@@ -13,7 +13,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from app import account, acorns, aftercare, anniversary, decor, needs
+from app import account, acorns, aftercare, anniversary, decor, memory as memory_mod, needs
 from app.auth.deps import get_current_user, get_db
 from app.db.database import get_conn
 from app.context import persona as persona_mod
@@ -26,12 +26,15 @@ import asyncio
 from app.llm import ollama_client
 from app.prompt.assemble import build_messages
 from app.safety.classify import classify, route
+from app.safety.frequency import record_l2_repeat
 from app.safety.responses import crisis_response_for
 from app.safety.review import shadow_review
 
 router = APIRouter(tags=["chat"])
 
-_HISTORY_TURNS = 4  # 프롬프트에 넣는 최근 대화 수 (길면 소형 모델 프리필 느려짐)
+# 프롬프트에 넣는 최근 대화 수 — 기억 M1에서 4→8 (M0 실측: 프리필 여유 있음.
+# KV 프리픽스 캐시 덕에 히스토리는 재사용되어 체감 증가는 첫 턴뿐)
+_HISTORY_TURNS = 8
 
 # fire-and-forget 백그라운드 태스크 참조 보관 (GC로 중간에 취소되는 것 방지)
 _bg_tasks: set[asyncio.Task] = set()
@@ -122,6 +125,7 @@ async def chat(
             long_input=long_input,
             birthday=account.is_birthday_today(user),
             gender=user["gender"] if "gender" in user.keys() else "none",
+            memory=memory_mod.memory_block(db, user["id"], body.text),
         )
         reply = await ollama_client.chat(
             messages,
@@ -132,6 +136,10 @@ async def chat(
         )
 
     msg_id = _persist_turn(db, user, body.text, reply, signal, decision, context)
+    # 신호 2층 — L2 반복·빈도 마킹 (내부 전용, 사용자 노출 없음)
+    if decision == "crisis_l2":
+        if record_l2_repeat(db, user["id"], "message", msg_id):
+            db.commit()
     # 감지 계측(해자 B) — 응답 후 백그라운드로 미탐 후보 검토 (사용자 지연 0)
     background.add_task(
         shadow_review, user["id"], "message", msg_id,
@@ -204,7 +212,10 @@ async def chat_stream(
             yield _sse({"delta": reply})
             conn = get_conn()
             try:
-                _persist_turn(conn, user, body.text, reply, signal, decision)
+                msg_id = _persist_turn(conn, user, body.text, reply, signal, decision)
+                if decision == "crisis_l2":
+                    if record_l2_repeat(conn, user["id"], "message", msg_id):
+                        conn.commit()
             finally:
                 conn.close()
             yield _sse({"done": True, "reply": reply, "route": decision,
@@ -234,7 +245,8 @@ async def chat_stream(
         mode="chat",
         long_input=long_input,
         birthday=account.is_birthday_today(user),
-            gender=user["gender"] if "gender" in user.keys() else "none",
+        gender=user["gender"] if "gender" in user.keys() else "none",
+        memory=memory_mod.memory_block(db, user["id"], body.text),
     )
 
     async def gen():
@@ -486,6 +498,9 @@ def pet_home(
             _generate_murmurs, user["id"], user["pet_name"] or "토리"
         )
 
+    # 장기 기억 — 추출 안 된 최근 날들을 백그라운드로 처리 (사용자 지연 0)
+    background_tasks.add_task(memory_mod.extract_pending, user["id"])
+
     # 위기 후 팔로업(①)·걱정 주머니(②) — 플래그 뒤 (전문가 검수 후 활성화).
     # 발화 우선순위: 팔로업 > 걱정 꺼내기 > 감사 (세션당 펫 주도 표면 1개)
     crisis_followup = (
@@ -504,6 +519,30 @@ def pet_home(
         (user["id"],),
     ).fetchone()
 
+    # 감사 초대 (기존 우선순위: 팔로업 > 걱정 > 감사)
+    gratitude = (
+        None if crisis_followup or worry
+        else _gratitude_invite_and_mark(db, user["id"])
+    )
+
+    # 기억 기반 선제 질문("어제 발표 어떻게 됐어?") — 플래그 OFF 기본.
+    # 케어 게이트는 pending_open_loop 안에서 전부 검사. 펫 주도 표면은 세션당 1개 원칙.
+    memory_question = None
+    if (settings.FEATURE_MEMORY_PROACTIVE
+            and not crisis_followup and not worry and not gratitude):
+        loop = memory_mod.pending_open_loop(db, user["id"])
+        if loop:
+            memory_mod.mark_loop_asked(db, loop["episode_id"])
+            db.commit()
+            # 결과 '보고' 압박을 빼는 문구 (케어 검수 ② — 최종 문구는 전문가 검수)
+            memory_question = {
+                "question": (
+                    f"그러고 보니 {loop['text']}, 그거 어떻게 됐어?"
+                    " 말하기 귀찮으면 패스해도 돼ㅎㅎ"
+                ),
+                "day": loop["day"],
+            }
+
     return {
         "pet_name": user["pet_name"] or "토리",
         "pet_species": user["pet_species"],
@@ -521,10 +560,8 @@ def pet_home(
         "murmurs": day_murmurs,
         "crisis_followup": crisis_followup,
         "worry": worry,
-        "gratitude_invite": (
-            None if crisis_followup or worry
-            else _gratitude_invite_and_mark(db, user["id"])
-        ),
+        "gratitude_invite": gratitude,
+        "memory_question": memory_question,  # 플래그 OFF 동안 항상 None
         "treat_basket": db.execute(
             "SELECT treat_basket FROM users WHERE id = ?", (user["id"],)
         ).fetchone()["treat_basket"],

@@ -180,6 +180,37 @@ CREATE TABLE IF NOT EXISTS user_context (
     updated_at       TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
+-- 장기 기억 (docs/기능검토_기억설계_계획_2026-07-27.md Part A)
+-- 에피소드 = 하루 요지(180일 보존), 사실 = 오래가는 정보(갱신형).
+-- ⚠️ 위기(crisis) 턴은 추출 입력에서 제외 — 여기로 절대 유입되지 않는다.
+CREATE TABLE IF NOT EXISTS memory_episodes (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER NOT NULL REFERENCES users(id),
+    day           TEXT NOT NULL,                 -- 'YYYY-MM-DD'
+    gist_enc      BLOB,                          -- 그날 요지 (NULL = 내용 없음/실패 마커)
+    topics        TEXT,                          -- 키워드 JSON (주입 후보 선택용)
+    people_enc    BLOB,                          -- 언급 인물 JSON
+    open_loop_enc BLOB,                          -- 진행 중인 일 {text,valence,asked,resolved}
+    valence       TEXT,                          -- pos|neu|neg (게이트용 — 사용자 노출 금지)
+    loop_asked_at TEXT,                          -- 선제 질문한 날 (하루 1회 게이트)
+    created_at    TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    expires_at    TEXT NOT NULL,                 -- day + 180일
+    UNIQUE(user_id, day)
+);
+CREATE INDEX IF NOT EXISTS idx_memep_user_day ON memory_episodes(user_id, day);
+
+CREATE TABLE IF NOT EXISTS memory_facts (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    kind        TEXT NOT NULL,                   -- person|preference|situation|routine
+    key         TEXT NOT NULL,
+    value_enc   BLOB NOT NULL,
+    confidence  INTEGER NOT NULL DEFAULT 1,
+    last_seen   TEXT,
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_memfact_user ON memory_facts(user_id, last_seen);
+
 -- 감지 계측 (해자 B): 규칙 감지의 미탐/오탐 후보를 사람이 검토·태깅하는 큐.
 -- ⚠️ 라벨·판정만 저장 — 원문 텍스트는 넣지 않는다 (프라이버시 원칙: 라벨 not 원문).
 -- ⚠️ 로그 전용 — 실제 위기 라우팅/응답은 이 표로 절대 바뀌지 않는다 (결정론 유지).

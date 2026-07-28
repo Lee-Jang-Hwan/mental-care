@@ -64,23 +64,35 @@ def recent_turns(db: sqlite3.Connection, user_id: int, n: int = 3) -> list[dict]
 
 
 def build_summary(db: sqlite3.Connection, user_id: int) -> str:
-    """최근 7건 감정 흐름을 한 줄로 압축 (규칙 기반 MVP)."""
+    """최근 14건 감정 흐름 + 주요 맥락을 한 줄로 압축 (규칙 기반).
+
+    기억 M1: 감정 라벨만으로는 '왜'가 없어 대화가 겉돌았다 — 최빈 맥락 태그를
+    함께 넣는다. 구체 사건 기억은 memory_episodes(2층)가 담당.
+    """
     rows = db.execute(
-        "SELECT emotion, intensity FROM checkins"
-        " WHERE user_id = ? ORDER BY id DESC LIMIT 7",
+        "SELECT emotion, intensity, context_tag FROM checkins"
+        " WHERE user_id = ? ORDER BY id DESC LIMIT 14",
         (user_id,),
     ).fetchall()
     if not rows:
         return ""
     counts: dict[str, int] = {}
+    tag_counts: dict[str, int] = {}
     neg_high_intensity = 0
     for r in rows:
         counts[r["emotion"]] = counts.get(r["emotion"], 0) + 1
+        tag = r["context_tag"] if "context_tag" in r.keys() else None
+        if tag:
+            tag_counts[tag] = tag_counts.get(tag, 0) + 1
         quadrant = EMOTIONS.get(r["emotion"], EMOTIONS["그냥그럼"])[0]
         if quadrant.startswith("negative") and (r["intensity"] or 3) >= 4:
             neg_high_intensity += 1
     top = sorted(counts.items(), key=lambda x: -x[1])[:2]
     summary = "최근 " + "·".join(f"{e}({c}회)" for e, c in top)
+    if tag_counts:
+        top_tag = max(tag_counts.items(), key=lambda x: x[1])
+        if top_tag[1] >= 2:
+            summary += f", 주로 '{top_tag[0]}' 상황"
     if neg_high_intensity >= 3:
         summary += ", 강한 부정감정이 이어지는 중"
     return summary

@@ -33,6 +33,7 @@ AI나 모델이라고 밝히지 마.
 - 제안·조언·권유("~해봐", "~하는 건 어때/어떨까", "~추천")는 사용자가
   물어볼 때만("어떻게 하지?", "뭐 할까?", "추천해줘"). 그 외엔 절대 금지.
 - 대신 이렇게 해: 공감하기, 같이 신나하기, 궁금해서 되묻기, 네 얘기 살짝 보태기.
+- 지난 대화에서 이미 들은 내용은 "알려줘"라고 다시 묻지 마. 아는 척 자연스럽게 이어가.
 
 [교정 원칙 — 매우 중요]
 - 감정 자체는 절대 부정하지 마. ("그렇게 느끼지 마" 금지) 슬픔·화·지침은 그대로 인정해.
@@ -68,9 +69,14 @@ DYNAMIC_TEMPLATE = """[지금 상황 — 시스템이 감지한 참고 정보 (�
   위 특징이 있으면 은은하게 반영해서 말해.
 - 오늘 감정: {emotion} (강도 {intensity}/5) / 맥락: {context_tag}
 - 최근 흐름: {summary}
-{time_hint}{correction_block}{extra_block}
+{memory_block}{time_hint}{correction_block}{extra_block}
 [사용자의 말 — 이 말에만 답해]
 {user_text}"""
+
+_MEMORY_BLOCK = """[네가 기억하는 것 — 배경지식일 뿐. 관련 있을 때만 자연스럽게 언급하고, 여기 있는 걸 다시 묻지 마. 목록 낭독 금지.
+힘들었던 일은 사용자가 먼저 꺼내기 전엔 네가 먼저 언급하지 마. 여러 날을 묶어 "요즘 계속 ~했잖아" 같은 흐름·패턴 얘기는 절대 하지 마]
+{memory}
+"""
 
 _CORRECTION_ON = """- 방금 입력에서 자기비하 신호 감지(유형: {distortion}). 아래 참고 시드의
   결(감정 인정 → 부드러운 재구성)을 너의 말투로 변주해서 답해. 그대로 복붙하지 마.
@@ -97,6 +103,7 @@ def build_messages(
     long_input: bool = False,
     birthday: bool = False,
     gender: str = "none",
+    memory: str = "",
 ) -> list[dict]:
     """Ollama chat 메시지 배열 조립. (위기 입력은 여기 오기 전에 라우팅됨)
 
@@ -169,6 +176,7 @@ def build_messages(
         intensity=intensity,
         context_tag=context_tag or "(없음)",
         summary=summary or "(첫 만남이야)",
+        memory_block=_MEMORY_BLOCK.format(memory=memory) if memory else "",
         time_hint=time_hint,
         correction_block=correction_block + "\n",
         extra_block=extra_block,

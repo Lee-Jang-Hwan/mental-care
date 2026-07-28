@@ -10,7 +10,7 @@ import sqlite3
 
 from fastapi import HTTPException
 
-CONSENT_VERSION = "2026-07-15"  # 의견 보내기(선택) 수집 항목 신설
+CONSENT_VERSION = "2026-07-28"  # 대화·기록 요약(펫의 기억) 수집 항목 신설 — 180일 보존·열람·삭제권
 MIN_AGE = 14
 
 UNDER_AGE_MSG = "지금은 만 14세 이상만 가입할 수 있어요. 조금만 기다려줘 — 그때 꼭 다시 만나."
@@ -40,7 +40,7 @@ USER_DATA_TABLES = [
     "wellbeing", "tales", "good_moments", "retros", "pet_needs",
     "murmurs", "user_context", "detection_review", "decor_items",
     "plus_waitlist", "anniversaries", "feedbacks", "gratitude_log",
-    "followup_log", "worries",
+    "followup_log", "worries", "memory_episodes", "memory_facts",
 ]
 
 

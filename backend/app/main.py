@@ -19,6 +19,7 @@ from app.api.admin import router as admin_router
 from app.api.insights import router as insights_router
 from app.api.tale import router as tale_router
 from app.api.wellbeing import router as wellbeing_router
+from app.api.memory import router as memory_router
 from app.api.mission import router as mission_router
 from app.api.plus import router as plus_router
 from app.api.aftercare import router as aftercare_router
@@ -62,6 +63,7 @@ app.include_router(insights_router)
 app.include_router(admin_router)
 app.include_router(chat_router)
 app.include_router(mission_router)
+app.include_router(memory_router)
 app.include_router(social_router)
 app.include_router(retro_router)
 app.include_router(plus_router)

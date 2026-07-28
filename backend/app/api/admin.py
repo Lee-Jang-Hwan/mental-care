@@ -53,6 +53,12 @@ def stats(db: sqlite3.Connection = Depends(get_db)):
         "wellbeing": q("SELECT COUNT(*) FROM wellbeing"),
         "crisis_events": q("SELECT COUNT(*) FROM checkins WHERE route LIKE 'crisis%'")
         + q("SELECT COUNT(*) FROM messages WHERE route LIKE 'crisis%' AND role='user'"),
+        # 신호 2층 — 7일 창에서 L2 반복 임계에 걸린 사용자 수 (내부 집계)
+        "l2_repeat_users_7d": q(
+            "SELECT COUNT(DISTINCT user_id) FROM detection_review"
+            " WHERE llm_flag='l2_repeat'"
+            " AND created_at>=datetime('now','localtime','-7 days')"
+        ),
         "corrections": q("SELECT COUNT(*) FROM checkins WHERE route='correction'")
         + q("SELECT COUNT(*) FROM messages WHERE route='correction' AND role='user'"),
         # 수익화 1단계 — 플러스 사전등록 (지원사업 지표)
